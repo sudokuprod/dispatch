@@ -149,7 +149,7 @@ const reports = (() => {
       const origin = run.automatic == null ? 'Linked' : run.automatic ? 'Automatic' : 'Manual';
       if (owners.has(run.sessionId)) {
         const session = link('session/' + run.sessionId, run.automatic == null ? 'Session' : origin + ' · Session');
-        session.setAttribute('aria-label', origin + ' · Open session · ' + date(run.at));
+        session.setAttribute('aria-label', session.textContent + ' · ' + date(run.at));
         session.insertAdjacentHTML('beforeend',icon('next'));
         row.append(session);
       } else row.append(text(run.automatic == null ? '—' : origin));
