@@ -1,0 +1,55 @@
+"""Project a private workspace into a read model safe for the local UI."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from .previews import Previews
+from .workspace import Workspace
+
+
+def version(data, key):
+    # Bind an existing process to both the files and the startup recipe.
+    value = (data["tasks"][key]["version"], data["commands"])
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+class Board:
+    def __init__(self, workspace: Workspace, pool: Previews):
+        self.workspace = workspace
+        self.pool = pool
+
+    def _row(self, data, key):
+        row = self.workspace.describe(data, key)
+        run = self.pool.status(key).copy()
+        stamp = run.pop("stamp")
+        if row["stale"] or (stamp and stamp != version(data, key)):
+            run["url"] = None
+            if run["state"] in ("starting", "ready"):
+                run["state"] = "outdated"
+        return dict(row, preview=run)
+
+    def view(self):
+        data = self.workspace.read()
+        return {"project": Path(data["repo"]).name, "demo": data["demo"],
+                "tasks": [self._row(data, k) for k in data["tasks"]]}
+
+    def action(self, action, key):
+        data = self.workspace.read()
+        self.workspace.get(data, key)
+        if action == "stop":
+            self.pool.stop(key)
+        elif action == "start":
+            if self.workspace.describe(data, key)["stale"]:
+                raise ValueError("Files changed or checkout unavailable. Run a full check first.")
+            commands = data["commands"]
+            self.pool.start(key, self.workspace.root(key), commands["preview"],
+                            commands["route"], version(data, key))
+        elif action != "open":
+            raise ValueError("Unknown action.")
+        row = self._row(self.workspace.read(), key)
+        if action == "open" and row["preview"]["state"] != "ready":
+            raise ValueError("Preview changed. Check its current status before opening.")
+        return row

@@ -1,0 +1,130 @@
+"""Loopback HTTP adapter. Only the CLI can register executables or paths."""
+
+from __future__ import annotations
+
+import json
+import signal
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .board import Board
+from .previews import Previews
+
+WEB = Path(__file__).resolve().parents[1] / "web"
+ASSETS = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
+          "/app.js": ("app.js", "text/javascript")}
+ACTIONS = {"/api/start": "start", "/api/stop": "stop", "/api/open": "open"}
+
+
+def unique_keys(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("Duplicate JSON key.")
+    return dict(pairs)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Dispatch"
+    sys_version = ""
+    timeout = 8
+
+    def log_message(self, *args):
+        pass  # Avoid writing request contents to disk.
+
+    def send(self, code, body, kind="application/json"):
+        if not isinstance(body, bytes):
+            body = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
+                         "frame-ancestors 'none'; object-src 'none'; frame-src http://127.0.0.1:*")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def allowed(self, write=False):
+        if self.headers.get_all("Host") != [self.server.address]:
+            return False
+        origin = self.headers.get_all("Origin")
+        if write or origin:
+            return origin == ["http://" + self.server.address]
+        return True
+
+    def do_GET(self):
+        if not self.allowed():
+            return self.send(403, {"error": "Local requests only."})
+        path = urlsplit(self.path).path
+        if path in ASSETS:
+            name, mime = ASSETS[path]
+            return self.send(200, (WEB / name).read_bytes(), mime)
+        if path == "/api/board":
+            try:
+                view = self.server.board.view()
+            except (OSError, ValueError):
+                return self.send(503, {"error": "Workspace unavailable. Check the CLI."})
+            return self.send(200, view)
+        self.send(404, {"error": "Unknown route."})
+
+    def do_POST(self):
+        if not self.allowed(True) or self.headers.get_all("X-Dispatch") != ["1"]:
+            return self.send(403, {"error": "Use the local dashboard."})
+        if self.path not in ACTIONS:
+            return self.send(404, {"error": "Unknown action."})
+        try:
+            if ("Transfer-Encoding" in self.headers or self.headers.get_content_type() != "application/json"
+                    or len(self.headers.get_all("Content-Length", [])) != 1):
+                raise ValueError
+            size = int(self.headers["Content-Length"])
+            if not 0 < size <= 256:
+                raise ValueError
+            payload = json.loads(self.rfile.read(size), object_pairs_hook=unique_keys)
+            if (not isinstance(payload, dict) or set(payload) != {"id"}
+                    or not isinstance(payload["id"], str)):
+                raise ValueError
+        except ValueError:
+            return self.send(400, {"error": "Expected a single task ID."})
+        try:
+            result = self.server.board.action(ACTIONS[self.path], payload["id"])
+        except ValueError as exc:
+            return self.send(409, {"error": str(exc)})
+        except OSError:
+            return self.send(503, {"error": "Workspace unavailable. Check the CLI."})
+        self.send(200, result)
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 32
+    daemon_threads = False
+
+    def __init__(self, board, port):
+        self.board = board
+        super().__init__(("127.0.0.1", port), Handler)
+        self.address = "127.0.0.1:" + str(self.server_port)
+
+
+def serve(workspace, port, ports, demo):
+    stopping = threading.Event()
+    pool = Previews(ports=ports)
+    board = Board(workspace, pool)
+    with workspace.lock("dashboard"), Server(board, port) as server:
+        server.timeout = 0.15
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(signum, lambda *_: stopping.set())
+        try:
+            if demo:
+                for key in workspace.read()["tasks"]:
+                    try:
+                        board.action("start", key)
+                    except ValueError:
+                        continue  # Keep stale and missing tasks visible after restart.
+            print("http://" + server.address, flush=True)
+            while not stopping.is_set():
+                server.handle_request()
+        finally:
+            pool.close()

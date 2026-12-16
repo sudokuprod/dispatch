@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Dispatch · Worktrees</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap bar">
+      <strong class="brand">
+        <svg viewBox="0 0 36 30" width="36" height="30" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+          <path d="M2 15h6C16 15 15 5 23 5h9M8 15c8 0 7 10 15 10h9"/>
+          <path d="M15 15h15"/><circle cx="31" cy="5" r="2"/><circle cx="31" cy="25" r="2"/>
+        </svg>Dispatch
+      </strong>
+      <span id="source"></span>
+      <button id="theme" class="icon" aria-label="Switch theme"></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1 id="project">Worktrees</h1>
+      <nav aria-label="Overview layout">
+        <a id="parallel" href="#parallel">Side by side</a>
+        <a id="review" href="#review">Review</a>
+      </nav>
+    </div>
+    <p id="connection" role="alert" hidden></p>
+    <p id="announce" class="sr" role="status"></p>
+    <div id="board" aria-label="Tasks">Reading worktrees…</div>
+    <noscript>Enable JavaScript to manage previews.</noscript>
+  </main>
+</body>
+</html>

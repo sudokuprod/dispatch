@@ -5,3 +5,5 @@ __pycache__/
 .dispatch-state/
 dist/
 .env*
+
+.impeccable/
