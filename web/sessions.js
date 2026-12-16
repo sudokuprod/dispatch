@@ -201,7 +201,7 @@ function createRow(session) {
   item.querySelector('.branch').insertAdjacentHTML('afterbegin', icon('branch'));
   item.querySelector('.go').insertAdjacentHTML('beforeend', icon('next'));
   const parts = {};
-  for (const selector of ['a bdi', '.agent-name', '.project', '.branch', 'code', '.state', '.activity', 'time']) {
+  for (const selector of ['a bdi', '.agent-name', '.project', '.unlinked', '.branch', 'code', '.state', '.activity', 'time']) {
     parts[selector] = item.querySelector(selector);
   }
   return {item, parts, link};
@@ -211,6 +211,9 @@ function update(row, session) {
   const {item, parts, link} = row;
   const {title, project, branch, status, action, updated, helpers} = session;
   projectMark(item.querySelector('.project-mark'), project);
+  const unlinked = center.unlinked(session);
+  parts['.unlinked'].hidden = !unlinked;
+  item.classList.toggle('unmatched',unlinked);
   const label = labels[status];
   const activity = helpers ? action + ' · ' + helpers + (helpers === 1 ? ' active agent' : ' active agents') : action;
   const values = {'a bdi': title, '.agent-name': agentPrefix(session), '.project': project, code: branch, '.state':label,
@@ -225,7 +228,8 @@ function update(row, session) {
     row.updated = updated;
   }
   const actionText = session.hasResult ? 'View result' : 'Details';
-  link.setAttribute('aria-label', [actionText, labeledSession(session), project, label].join(' · '));
+  link.setAttribute('aria-label', [actionText, labeledSession(session), project,
+    unlinked ? 'Unlinked folder' : '', label].filter(Boolean).join(' · '));
   parts['.agent-name'].hidden = !values['.agent-name'];
   item.querySelector('.go span').textContent = actionText;
   item.dataset.result = String(session.hasResult);

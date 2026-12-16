@@ -2,7 +2,9 @@
 
 import json
 import os
+import sqlite3
 import subprocess
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -53,6 +55,24 @@ class CenterTest(LiveCase):
             repo.rename(self.root / "moved")
             for suffix in ("/insights", "/radar"):
                 self.get(path + suffix, 404)
+
+    def test_equal_folder_names_do_not_share_checkout_activity(self):
+        repo = self.checkout()
+        other = self.root / "archive" / repo.name
+        other.mkdir(parents=True)
+        self.initialize()
+        here, _ = self.thread()
+        elsewhere, _ = self.thread()
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("UPDATE threads SET cwd=? WHERE id=?", (str(other), elsewhere))
+        with self.dashboard():
+            index = json.loads(self.get())
+            project, = index["projects"]
+            sessions = {s["id"]: s for s in index["sessions"]}
+            self.assertEqual(sessions[here]["project"], sessions[elsewhere]["project"])
+            self.assertEqual(sessions[here]["projectId"], project["id"])
+            self.assertIsNone(sessions[elsewhere].get("projectId"))
+            self.assertEqual(project["sessionId"], here)
 
     def test_completed_check_invalidates_cached_git_snapshot(self):
         service = Mock()

@@ -101,7 +101,7 @@ const reports = (() => {
     const waiting = rows.filter(s => s.status === 'waiting').length;
     const a = link('agents/' + p.id, '', 'activity-plate');
     const dates = rows.map(s => Number(s.updated)).filter(t => t > 0).sort((a,b) => b - a);
-    const head = div('plate-key', text('Agent sessions'));
+    const head = div('plate-key', text('Sessions in this checkout'));
     head.insertAdjacentHTML('beforeend', icon('arrow'));
     const copy = div('plate-copy',head,node('strong','',String(all)),
       text([active + ' working', waiting + ' waiting'].join(' · ')));
@@ -142,7 +142,9 @@ const reports = (() => {
     const head = facts?.git;
     const files = route('projects',p,head ? changes(head) : 'Git & files');
     const command = r?.checkLabel || facts?.commands.check || 'Check history';
-    const checks = route('quality',p,[command,countText(r?.check)].filter(Boolean).join(' · '));
+    const counts = countText(r?.check);
+    const checks = route('quality',p,counts ? node('span','',node('span','check-label',command + ' · '),counts) : command);
+    checks.setAttribute('aria-label',[command,counts,'Check history'].filter(Boolean).join(' · '));
     return [files,checks,route('radar',p,'Dependencies')];
   }
 

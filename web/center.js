@@ -11,6 +11,7 @@ const center = (() => {
   let cache, pending, lastCheck, disconnected = false;
   const titles = {projects:'Projects', quality:'Quality', radar:'Radar', resources:'Resources'};
   const showPreviews = () => view === 'home';
+  const unlinked = s => !s.projectId && Boolean(model?.projects?.some(p => p.name === s.project));
   const inScope = s => view !== 'agents' || !target || s.projectId === target;
   function changed() {
     if (scheduled) return;
@@ -212,6 +213,11 @@ const center = (() => {
       /^#session\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(location.hash);
     view = valid ? page : reviewPage ? 'review' : 'home';
     target = /^[a-f0-9-]{36}$/.test(id || '') ? id : '';
+    if (view === 'agents' && target && previous && !['agents','review'].includes(previous)) {
+      // A project link promises the complete list for its checkout.
+      search.value = '';
+      selected = 'all';
+    }
     desk.dataset.page = view;
     const centerPage = Object.hasOwnProperty.call(titles,view);
     hub.hidden = !centerPage;
@@ -238,5 +244,5 @@ const center = (() => {
   }
   window.addEventListener('hashchange', route);
   route();
-  return {sync,changed,disconnect,inScope,showPreviews};
+  return {sync,changed,disconnect,inScope,showPreviews,unlinked};
 })();

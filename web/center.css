@@ -24,7 +24,9 @@
   border:0; border-radius:var(--pill); padding:.5rem 1rem; max-width:100%; min-width:0
 }
 #agent-filter { background:var(--surface); width:min(21rem,100%) }
-#sessions li .project-mark, .project-activity { --plate-ink:#111 }
+#sessions .unmatched .project-mark { color:var(--muted); --folder-ink:var(--muted) }
+#sessions .unmatched .project-mark path { fill:none; stroke:currentColor; stroke-width:1.75 }
+#sessions .unlinked { font-size:.8125rem; color:var(--muted) }
 .desk .session-head { min-height:3.75rem; margin:0 0 var(--gutter); padding:.25rem .75rem }
 .desk .tools { margin:0 0 var(--gutter); gap:var(--gutter) }
 .desk .library .tools { margin-top:0 }
@@ -65,6 +67,17 @@
 .run-log a svg, .row-link svg, .index-row > svg, a.fact-line svg, .hub-add svg {
   width:1.125rem; height:1.125rem; flex:none; stroke:currentColor; stroke-width:1.75;
   fill:none; stroke-linecap:round; stroke-linejoin:round
+}
+@container project (max-width:28rem) {
+  #projects article:has(.project-activity:not([hidden])) .project-frame:not([data-version]) { order:3 }
+  .quick-report { column-gap:.875rem; padding-top:.125rem; margin-bottom:.125rem }
+  .quick-report .row-link { font-size:.875rem; text-decoration:underline; text-underline-offset:.2em }
+  .quick-report .row-link svg { display:none }
+  .quick-report .check-label { display:none }
+  .project-head h2 { font-size:1.25rem }
+  .project-head { margin-block:.5rem .125rem; column-gap:.5rem }
+  .project-head .project-stack { font-size:.8125rem }
+  .plate-key { font-size:1rem }
 }
 @container (max-width:31rem) {
   .activity-plate { grid-template-columns:minmax(0,1fr); gap:.75rem }
