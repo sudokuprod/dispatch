@@ -13,7 +13,7 @@
 #connect-actions, .session-head, .tools, .search, #filters, .state, .meta, .branch, .go, #sync {
   display: flex; align-items: center
 }
-#connect-actions { margin-left: auto; gap: .25rem; flex-wrap: wrap }
+#connect-actions { position: relative; margin-left: auto; gap: .25rem; flex-wrap: wrap }
 #connect, #agents-toggle { background: var(--surface); color: var(--ink) }
 #connect::before {
   content: ""; width: .875rem; height: .875rem;
@@ -96,15 +96,18 @@
   border-radius: var(--radius); background: var(--surface)
 }
 .project-mark {
-  display: grid; place-items: center; aspect-ratio: 1; height: auto; width: 3rem; flex: none;
-  border-radius: .5rem; color: #161616; background: #ff7446
+  display:block; aspect-ratio:1; width:3rem; flex:none; color:var(--folder-orange);
+  --folder-orange:#ff8051; --folder-rose:#fbaed2; --folder-blue:#96baff;
+  --folder-lemon:#deed64; --folder-mint:#95dfb6; --folder-violet:#bfabff;
+  --folder-ink:#111
 }
-.project-mark[data-mark="1"] { background: #ffafd8 }
-.project-mark[data-mark="2"] { background: #96baff }
-.project-mark[data-mark="3"] { background: #deed64 }
-.project-mark[data-mark="4"] { background: #95dfb6 }
-.project-mark[data-mark="5"] { background: #bfabff }
-.project-mark svg { display: block; width: 94%; height: auto; fill: currentColor; stroke: none }
+.project-mark[data-mark="1"] { color:var(--folder-rose) }
+.project-mark[data-mark="2"] { color:var(--folder-blue) }
+.project-mark[data-mark="3"] { color:var(--folder-lemon) }
+.project-mark[data-mark="4"] { color:var(--folder-mint) }
+.project-mark[data-mark="5"] { color:var(--folder-violet) }
+.project-mark svg { display:block; width:100%; height:auto; fill:currentColor; stroke:none }
+.project-mark text { fill:var(--folder-ink); font-size:18px; font-weight:600; letter-spacing:-.035em }
 .identity { display:grid; grid-column: 2 / -1; grid-template-columns: minmax(0,1fr) auto; column-gap:.5rem }
 .identity .meta { grid-column:1 / -1 }
 .open {
@@ -183,13 +186,21 @@
   .desk .brand { font-size: 1.0625rem }
   #agents-toggle { padding-inline: .75rem; font-size: .875rem }
   .workspace .intro { padding-inline: .5rem; gap: .5rem }
-  #connect-actions { width: 100% }
+  #connect-actions:has(#connect:not([hidden])) { width: 100%; justify-content: flex-end }
   #connect { margin-left: auto }
   .session-head { padding-inline: .5rem }
   #filters button { padding-inline: .4rem }
   #agents { grid-template-columns: minmax(0,1fr) }
   #sessions li { padding: .75rem; grid-template-columns: 2.5rem minmax(0,1fr) auto }
   .project-mark { width: 2.5rem }
+}
+@media (max-width: 17rem) {
+  .desk .bar { gap:.25rem }
+  .desk .brand { font-size:.9rem; gap:.3rem }
+  #agents-toggle { padding-inline:.5rem; gap:.5rem; font-size:.8rem }
+  .workspace .intro { padding-inline:0 }
+  .workspace h1 { font-size:1.65rem }
+  #to-sessions { padding-inline:.5rem; gap:.25rem; font-size:.8125rem }
 }
 @media (max-width: 23rem) {
   #filters { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0,1fr)) }

@@ -59,6 +59,10 @@ components:
 
 Use the layout and spacing principles of the Astryx table filter and work item detail templates. Group related controls, align the sources, filter counts and matching rows, and give actions, current selection, focus and press distinct roles. Implement with native HTML and local styles so an unpacked ZIP stays self-contained. No reference artwork, fonts or component code ships.
 
+**Project identity and demo placement, 17 December 2026.** The owner wants the main screen to show real projects and agent work. Offer **Try demo** alongside folder selection until the first project connects. After that, keep all demo actions in **More actions** beside **Connect project**, even while adding a folder or after disconnecting the last project. The demo runs in its own tab. Keep it separate from the live index.
+
+Use a flat folder silhouette with initials from the checkout name. Match the shape, letters and color across the session and project. A folder means a checkout. The branch symbol identifies the Git branch. Dots beside activity and checks carry state with text. A right arrow stays in Dispatch, a diagonal arrow opens a preview. Leave the two-column layout, themes and type intact.
+
 **Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. Search and keyboard focus survive polling. Keep synthetic data behind an explicit demo action.
 
 **Multiple agents, 16 December 2026.** The owner wants local and cloud agents to appear in the same list with their work, checks and previews. Identify the source on the project, in each session row and beside its timeline events. Keep Dispatch verification separate from the agent’s own reports. Search includes the agent name. Show the Codex deep link only for Codex sessions. Keep **Agent sources** in the masthead with status and setup instructions available on demand. The browser never configures hooks or approves an incoming cloud branch.
@@ -106,6 +110,7 @@ Below desktop width use document scrolling, stack the project and session areas 
 
 ### Acceptance
 
+- Connect the first project while a demo is open. Find **Open demo** and **End demo** in **More actions**. Check Escape, focus after refresh, setup for a second folder, disconnection of the last folder and a restart. Only a fresh profile should show the welcome illustration.
 - Begin with no session index. Open and end the disposable demo. Review a proposal, cancel once and then approve it. Create a second checkout via **Add worktree**. Inspect both cards and test the waiting link with the keyboard. Start both previews, open one from the associated session, edit its source, recheck, restart and stop it. Confirm the other still responds.
 
 - Open **Agent sources**, inspect enabled, inactive and unavailable sources, expand setup instructions with the keyboard and dismiss them. Filter a synthetic mixed list by agent name, review a local agent and a cloud agent and compare their events to the Dispatch check. Verify that only Codex has a chat link, including after navigating back and opening a different session.
@@ -120,5 +125,7 @@ Below desktop width use document scrolling, stack the project and session areas 
 **Automatic activity feed, 16 December 2026.** A reviewer needs to see which files changed, which checks ran and whether a previous failure passed on retry without prompting the agent to report progress. Keep the primary preview action next to the current verdict. Show the newest seven events first with their source and time, let the reviewer expand the rest, and preserve focus across refreshes. Use filenames, line counts and fixed diagnostic labels. Never put command lines, patches or transcripts on the screen. Keep the structured plan and explicit updates separate.
 
 ### Rejected
+
+17 December 2026 · “На главном экране хочу видеть только реальные проекты и работу агентов”. Keep the demo out of the connected dashboard and additional folder form. “Менее нейрослопно” — avoid interchangeable abstract badges for project identity.
 
 16 December 2026 · A rolling list of generic tool labels as the primary work history. The owner could not identify the work or determine what had passed. Keep the state visible while waiting for recognizable evidence.

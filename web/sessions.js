@@ -170,6 +170,30 @@ function since(seconds) {
   return date.toLocaleDateString('en', {month:'short', day:'numeric', year});
 }
 
+// The folder identifies a checkout by name, never its check or agent.
+function folderInitials(name) {
+  const words = name.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').match(/[\p{L}\p{N}]+/gu);
+  if (!words) return '';
+  const abbreviated = words.length === 1 ? words[0] :
+    Array.from(words[0])[0] + Array.from(words[words.length - 1])[0];
+  return Array.from(abbreviated.toUpperCase()).slice(0, 2).join('');
+}
+
+function projectMark(container, name) {
+  if (container.projectName === name) return;
+  container.projectName = name;
+  const label = (name || '').normalize();
+  let hash = 0;
+  for (const char of label) hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
+  container.dataset.mark = String(hash % 6);
+  container.title = 'Project folder · ' + label;
+  container.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M0 8Q0 4 4 4H17Q19 4 20.5 5.5L24 9Q25.5 10.5 28 10.5H44Q48 10.5 48 14.5V40Q48 44 44 44H4Q0 44 0 40Z"/>
+    <text x="5" y="38"></text>
+  </svg>`;
+  container.querySelector('text').textContent = folderInitials(label);
+}
+
 function createRow(session) {
   const item = $('#session').content.firstElementChild.cloneNode(true);
   const link = item.querySelector('a');
@@ -292,7 +316,11 @@ function unavailable(state) {
     $('#comparison').hidden = true;
     for (const card of connectedCards.values()) card.suspend();
     layoutProjects();
+    closeMenus();
+    demoError.hidden = true;
     $('#connect-actions').hidden = true;
+    $('#setup').hidden = true;
+    wasEmpty = undefined;
   }
   if ($('#announce').textContent !== messages[state][0]) $('#announce').textContent = messages[state][0];
 }

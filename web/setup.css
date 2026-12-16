@@ -1,5 +1,8 @@
 .snippet,.demo-actions,.modal-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .8rem }
 #setup { display:grid; gap:var(--gutter); margin-bottom:var(--gutter); grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+#setup:has(.guide[hidden]) { grid-template-columns: minmax(0,1fr) }
+#setup:has(.guide[hidden]) .choose { padding:var(--padding) }
+#setup:has(.guide[hidden]) #terminal { max-width:52rem }
 .choose,.guide { padding:clamp(1.25rem,2.3vw,2.5rem); min-width:0; background:var(--surface); border-radius:var(--radius) }
 .choose { display:flex; flex-direction:column; justify-content:center; align-items:flex-start }
 #setup h2 { font-size:clamp(1.5rem,2.3vw,2.25rem) }
@@ -23,6 +26,8 @@
 .snippet { display:flex; background:var(--soft); border-radius:var(--radius); padding:.25rem .25rem .25rem .85rem; margin-top:.55rem }
 .snippet code { flex:1 1 13rem; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere }
 #copy-command { color:var(--action); margin-left:auto }
+#setup #sample-error { color:var(--bad) }
+#dashboard-menu #sample-error { width:min(16rem,70vw); margin:.5rem .75rem; font-size:.875rem }
 #sample-error,#manage-error,.project-error { color:var(--bad); margin-block:.85rem; font-size:.94rem }
 #message:has(button[hidden]) { text-align:left; background:transparent; padding:1.25rem .75rem; border:0;
   border-top:1px solid var(--line); border-radius:0 }

@@ -2,6 +2,7 @@
 
 const $ = selector => document.querySelector(selector);
 const icons = {
+  more: '<g fill="currentColor" stroke="none"><circle cx="4.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19.5" cy="12" r="1.8"/></g>',
   next: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   back: '<path d="M20 12H4m7 7-7-7 7-7"/>',
   branch: '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 8v8m0 0c0-6 12 0 12-7"/>',
@@ -31,25 +32,3 @@ $('#theme').onclick = () => {
   theme(document.documentElement.dataset.theme !== 'dark');
   localStorage.setItem('theme', document.documentElement.dataset.theme);
 };
-
-// The same project has the same mark in the index and its preview caption.
-// Every path is local artwork. Project text only selects a variant.
-const repeatPath = (count, path) => Array.from({length:count}, (_, i) => path(i)).join('');
-const symbols = [
-  repeatPath(12, i => `<path transform="rotate(${i * 30} 32 32)" d="M32 32V5h8l-3 27Z"/>`),
-  repeatPath(6, i => `<path transform="translate(${i*7} 0)" d="M12 20 17 10v34L12 54Z"/>`),
-  repeatPath(5, i => `<ellipse cx="32" cy="${12 + i * 10}" rx="25" ry="5"/>`),
-  repeatPath(4, i => `<path transform="rotate(${i*90} 32 32)" d="M32 32V6a26 26 0 0 1 26 26H45a13 13 0 0 0-13-13v13Z"/>`),
-  repeatPath(4, i => `<path transform="translate(0 ${i*10})" d="M7 17 20 7l12 10L45 7l12 10v9L45 16 32 26 20 16 7 26Z"/>`),
-  repeatPath(8, i => `<ellipse transform="rotate(${i*45} 32 32)" cx="32" cy="19" rx="6" ry="14"/>`),
-];
-
-function projectMark(container, name) {
-  if (container.dataset.mark !== undefined && container.projectName === name) return;
-  container.projectName = name;
-  let hash = 0;
-  for (const char of name || '') hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
-  const variant = hash % symbols.length;
-  container.dataset.mark = String(variant);
-  container.innerHTML = '<svg aria-hidden="true" viewBox="0 0 64 64">' + symbols[variant] + '</svg>';
-}

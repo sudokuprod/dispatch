@@ -1,8 +1,9 @@
 'use strict';
 
-
-let welcome;
+let wasEmpty, firstRun = true;
 let demoBusy = false;
+const demoError = $('#sample-error');
+bindActions($('#more-actions'), $('#dashboard-menu'));
 
 function verdictText(result, state) {
   if (result?.queued) return 'Checking…';
@@ -227,14 +228,15 @@ function checkoutCard(project) {
   launch.onclick = () => action(result?.preview.state === 'ready' ? 'open' : 'start');
   stop.onclick = () => action('stop');
   retry.onclick = () => action('check');
-  el('.more').onclick = () => {
-    const menu = el('.project-menu');
-    menu.hidden = !menu.hidden;
-    el('.more').setAttribute('aria-expanded', String(!menu.hidden));
-  };
+  bindActions(el('.more'), el('.project-menu'));
   el('.fork').onclick = () => manageProject(project,result,true);
   el('.forget').onclick = () => manageProject(project,result,false);
-  const dispose = () => { suspend(); item.remove(); choice.remove(); };
+  const dispose = () => {
+    if (item.contains(openActions?.trigger)) closeMenus();
+    suspend();
+    item.remove();
+    choice.remove();
+  };
   return {item, choice, update, renderFrame, suspend, dispose, canStart, canFork, start:() => action('start'),
     fork:() => manageProject(project,result,true)};
 }
@@ -244,11 +246,21 @@ function updateSetup(data) {
   const visible = new Set(projects.map(p => p.id));
   const empty = !projects.length;
   showSources(data);
-  $('#connect-actions').hidden = empty;
+  // Older running servers may not send firstRun until they restart.
+  const showGuide = empty && (data.firstRun ?? firstRun);
+  if (firstRun !== showGuide) {
+    closeMenus();
+    firstRun = showGuide;
+    demoError.hidden = true;
+    $(firstRun ? '.guide' : '#dashboard-menu').append(demoError);
+  }
+  $('#connect-actions').hidden = firstRun;
+  $('#connect').hidden = empty;
+  $('.guide').hidden = !firstRun;
   if (!demoBusy) showDemo(data.demoUrl);
-  $('#dashboard-title').textContent = empty ? 'Compare live branches' : 'Projects';
-  if (welcome !== empty || (projects.length && !connectedCards.size)) {
-    welcome = empty;
+  $('#dashboard-title').textContent = firstRun ? 'Compare live branches' : 'Projects';
+  if (wasEmpty !== empty) {
+    wasEmpty = empty;
     toggleSetup(empty);
   }
   if (connecting && projects.length) {
@@ -283,22 +295,28 @@ function showDemo(url) {
 async function sampleAction(stop) {
   if (demoBusy) return;
   demoBusy = true;
+  const fromGuide = firstRun;
+  if (!fromGuide) $('#more-actions').focus({preventScroll:true});
   const tab = stop ? null : waitingTab();
-  $('#sample-error').hidden = true;
+  demoError.hidden = true;
   const buttons = [$('#sample'),$('#end-demo'),$('#try-demo'),$('#close-demo')];
   for (const button of buttons) button.disabled = true;
   try {
     const {url} = await callReview(null, stop ? 'stop' : 'start', null, 'demo');
     showDemo(url);
     if (!stop) visitPreview(tab, {url, port:Number(new URL(url).port), state:'ready'});
-    else (welcome ? $('#try-demo') : $('#sample')).focus();
+    if (openActions?.panel === $('#dashboard-menu')) closeMenus(true);
   } catch {
     tab?.close();
-    $('#sample-error').textContent = 'Demo unavailable. Check that Git is installed and temporary storage is writable.';
-    $('#sample-error').hidden = false;
+    if (fromGuide === firstRun && wasEmpty !== undefined) {
+      demoError.textContent = stop ? 'Could not stop the demo. Try again.' :
+        'Demo unavailable. Check that Git is installed and temporary storage is writable.';
+      demoError.hidden = false;
+    }
   } finally {
     demoBusy = false;
     for (const button of buttons) button.disabled = false;
+    if (firstRun && document.activeElement === document.body) $('#try-demo').focus();
   }
 }
 $('#sample').onclick = $('#try-demo').onclick = () => sampleAction(false);

@@ -4,9 +4,11 @@
 
 Start in the [Dispatch folder](../README.md#try-the-demo). For your own projects, run `python3 dispatch.py`. On macOS you can also open **Dispatch.command**. The browser opens on `127.0.0.1`. Use `--no-open` to print the URL instead. Press Ctrl+C to stop the server and its previews.
 
-**Try demo** opens two running branches in a temporary workspace. Choose **End demo** in the original tab to discard the sample. For an isolated demo that persists between launches, run `python3 dispatch.py demo` instead.
+Before you connect your first project, **Try demo** opens two running branches in a temporary workspace. After your first connection, use **More actions** (the three dots beside **Connect project**) for **Try demo**, **Open demo** and **End demo**. Ending the demo from the original tab discards the sample. For an isolated demo that persists between launches, run `python3 dispatch.py demo` instead.
 
 ## Connect a project
+
+Folder icons match each session to a project. They use the first letters of the first and last words in the folder name, or the first two letters of a single word. The same name gets the same color. Names can share initials, so check the name and Git branch before opening a preview. Status dots and labeled checks show what is happening.
 
 1. Select **Choose folder**. If a project is already connected, select **Connect project** first. Choose the top folder of a **trusted Git checkout** with at least one commit. Review the branch, revision, preview and check. Only approve code you control. Project scripts, including future edits, run as your user.
 2. Select **Trust and connect**. Dispatch runs the first check when the project is ready. Leave **Start preview** enabled to see the app when it passes. Use **Open preview** to interact in a separate tab. A failed check includes a next step and stays visible while you debug.

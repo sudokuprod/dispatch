@@ -25,15 +25,19 @@
 #projects article { container: project / inline-size }
 #projects article > * { min-width:0 }
 #projects article:not(:has(.project-frame[data-version])) .project-mark { width:3.75rem }
-#projects .project-mark { width:2.25rem; border-radius:.4rem }
+#projects .project-mark { width:2.25rem }
 .project-head,.project-version,.project-check { padding:0 var(--padding) }
 .project-head { position:relative; gap:.25rem .625rem; margin-block:.875rem .25rem }
 .project-head h2 { font-size:1.5rem; flex:1 1 5rem; min-width:0 }
-.project-head .more { margin-right:-.7rem; font-size:.8rem; letter-spacing:.06em }
+.project-head .more { margin-right:-.7rem; min-width:44px }
 .project-stack,.project-time { color:var(--muted); font-size:.875rem }
-.project-menu { position:absolute; z-index:2; right:1.1rem; top:100%; display:grid; padding:.35rem;
-  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 10px 24px rgb(0 0 0 / .15) }
-.project-menu button { justify-content:flex-start }
+.more[aria-expanded=true] { background:var(--soft) }
+.action-menu { position:absolute; z-index:3; top:calc(100% + .25rem); right:0; display:grid;
+  min-width:min(10rem, 80vw); padding:.375rem; background:var(--surface);
+  border:1px solid var(--line); border-radius:var(--radius) }
+.project-menu { right:1.1rem }
+.action-menu button { justify-content:flex-start; border-radius:calc(var(--radius) - .375rem); padding-inline:.75rem }
+.action-menu button:focus-visible { outline-offset:-3px }
 .related { margin:0 var(--padding) .25rem; align-self:flex-start; color:var(--action); min-height:44px;
   max-width:calc(100% - var(--padding) * 2); padding:.3rem 0; font-size:.9rem; text-align:left }
 .related:hover,#link-project:hover { text-decoration:underline; text-underline-offset:.2em }
@@ -82,8 +86,10 @@
 }
 @container project (max-width: 23rem) {
   .project-actions .address { width:100% }
-  .project-head .project-stack { order:3; width:100% }
-  .project-head h2 { flex-basis:50% }
+  .project-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto }
+  .project-head h2 { grid-area:2/1/3/-1; font-size:1.35rem; text-wrap:wrap }
+  .project-head .project-menu { grid-area:1/1/2/-1; right:0 }
+  #projects article:not(:has(.project-frame[data-version])) .project-mark { width:2.5rem }
   .project-actions .launch { margin-left:auto }
 }
 @media (max-width: 53rem) {

@@ -10,13 +10,15 @@ Dispatch runs locally. Follow Codex, [Claude Code and DeepSeek TUI](docs/AGENTS-
 
 ![Two Tidepool branches with separate preview ports and checks. A Codex session is waiting for input.](docs/projects.png)
 
-*Two live Git checkouts with synthetic Codex activity. Select a session to see its work and checks.*
+*Two live Git checkouts with synthetic Codex activity. Match a session to its project by the folder initials and name. Select a session to see its work and checks.*
 
 ## Try the demo
 
 You need **macOS or Linux**, Python 3.9+ with SQLite, Git 2.28+ and a browser. Dispatch needs no extra packages, API keys or accounts.
 
-Open a terminal in the writable folder containing `dispatch.py`. No installer or `pip` step is needed. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
+On first launch, choose **Try demo** beside the folder picker. Once you connect a project, find the demo in **More actions** beside **Connect project**.
+
+To launch the demo directly, open a terminal in the writable folder containing `dispatch.py`. No installer or `pip` step is needed. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
 
 ```sh
 python3 dispatch.py demo

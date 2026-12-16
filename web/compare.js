@@ -55,16 +55,48 @@ $('#start-all').onclick = () => {
 };
 $('#add-worktree').onclick = () => connectedCards.values().next().value?.fork();
 
-function closeMenus(except) {
-  for (const card of connectedCards.values()) {
-    if (card.item === except) continue;
-    card.item.querySelector('.project-menu').hidden = true;
-    card.item.querySelector('.more').setAttribute('aria-expanded','false');
-  }
+// One disclosure can be open at a time. Both menus use ordinary buttons
+// so Tab works with the rest of the dashboard, including after a refresh.
+let openActions;
+function closeMenus(restoreFocus = false) {
+  if (!openActions) return;
+  const {trigger, panel} = openActions;
+  openActions = null;
+  panel.hidden = true;
+  trigger.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) trigger.focus({preventScroll:true});
 }
-document.addEventListener('click', e => closeMenus(e.target.closest('.more')?.closest('article')));
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  const open = $('#projects .more[aria-expanded=true]');
-  if (open) { closeMenus(); open.focus(); }
+
+function bindActions(trigger, panel) {
+  trigger.innerHTML = icon('more');
+  trigger.onclick = () => {
+    const opening = panel.hidden;
+    closeMenus();
+    if (!opening) return;
+    openActions = {trigger, panel};
+    panel.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+  };
+  function navigate(event) {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    if (panel.hidden) trigger.click();
+    const items = [...panel.querySelectorAll('button:not([hidden]):enabled')];
+    if (!items.length) return;
+    const index = items.indexOf(event.target);
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    const start = index < 0 && step < 0 ? 0 : index;
+    items[(start + step + items.length) % items.length].focus();
+  }
+  trigger.onkeydown = panel.onkeydown = navigate;
+}
+
+function dismissOutside(event) {
+  if (openActions && !openActions.panel.contains(event.target) &&
+      !openActions.trigger.contains(event.target)) closeMenus();
+}
+document.addEventListener('click', dismissOutside);
+document.addEventListener('focusin', dismissOutside);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeMenus(true);
 });

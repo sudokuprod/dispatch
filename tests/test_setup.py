@@ -450,6 +450,20 @@ exec python3 -BS check.py
             self.assertEqual(result["check"]["state"], "pass")
             self.assertEqual(service.results.metadata(key)["connected"], service.registry.list()[0]["connected"])
 
+    def test_only_first_connection_retires_the_demo_prompt_across_restarts(self):
+        with self.dashboard("--project", self.repo, "--no-open"):
+            ticket = self.proposal()["ticket"]
+            self.assertTrue(self.view()["firstRun"])
+            key = self.post("/api/setup/" + ticket + "/manual")["id"]
+            self.assertFalse(self.view()["firstRun"])
+            self.checked("/api/projects/" + key)
+            self.post("/api/projects/" + key + "/disconnect")
+            empty = self.view()
+            self.assertEqual(empty["projects"], [])
+            self.assertFalse(empty["firstRun"])
+        with self.dashboard("--no-open"):
+            self.assertFalse(self.view()["firstRun"])
+
     def test_manual_project_can_fork_only_a_named_sibling_at_the_reviewed_version(self):
         peer = self.root / "sample app-review"
         with self.dashboard("--project", self.repo, "--no-open"):

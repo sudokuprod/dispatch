@@ -79,6 +79,7 @@ class SessionReviews:
             except (OSError, ValueError):
                 row["hasResult"] = False
         view["projects"] = self.connections.list()
+        view["firstRun"] = not view["projects"] and self.connections.registry.first_run()
         if view["projects"]:
             links = {project["id"]: key for key, project in connected.items()}
             matches = self.connections.registry.matches({key: loc[0] for key, loc in locations.items()})

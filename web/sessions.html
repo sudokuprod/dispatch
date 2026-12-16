@@ -88,12 +88,14 @@
           <h1 id="dashboard-title" tabindex="-1">Projects</h1>
           <button id="to-sessions" class="jump">Sessions</button>
           <div id="connect-actions" hidden>
-            <button id="sample">Try demo</button>
-            <button id="end-demo" hidden>End demo</button>
             <button id="connect" class="primary" aria-expanded="false" aria-controls="setup">Connect project</button>
+            <button id="more-actions" class="more icon" title="More actions" aria-label="More actions" aria-controls="dashboard-menu" aria-expanded="false"></button>
+            <div class="action-menu" id="dashboard-menu" role="group" aria-label="Demo actions" hidden>
+              <button id="sample">Try demo</button>
+              <button id="end-demo" hidden>End demo</button>
+            </div>
           </div>
         </div>
-        <p id="sample-error" hidden role="alert"></p>
         <section id="setup" aria-labelledby="setup-title" hidden>
           <div class="choose">
             <h2 id="setup-title">Connect a Git project</h2>
@@ -134,6 +136,7 @@
               <button id="try-demo">Try demo</button>
               <button id="close-demo" hidden>End demo</button>
             </div>
+            <p id="sample-error" hidden role="alert"></p>
           </div>
         </section>
         <p id="setup-status" role="status" hidden></p>
@@ -280,8 +283,8 @@
         <span class="project-mark" aria-hidden="true"></span>
         <h2><bdi></bdi></h2>
         <span class="project-stack"></span>
-        <button class="more icon" aria-label="Project actions" aria-expanded="false">•••</button>
-        <div class="project-menu" hidden>
+        <button class="more icon" aria-label="Project actions" title="Project actions" aria-expanded="false"></button>
+        <div class="action-menu project-menu" hidden>
           <button class="fork">Add worktree</button>
           <button class="forget">Disconnect</button>
         </div>

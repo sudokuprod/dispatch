@@ -62,13 +62,19 @@ def _validated(rows):
     return rows
 
 
-def _load(directory):
+def _has_registry(directory):
     if directory is None:
-        return []
+        return False
     try:
-        # A JSON null must not be mistaken for an absent file on the next write.
         os.stat(_FILE, dir_fd=directory, follow_symlinks=False)
+        return True
     except FileNotFoundError:
+        return False
+
+
+def _load(directory):
+    # A JSON null must not be mistaken for an absent file on the next write.
+    if not _has_registry(directory):
         return []
     try:
         value = _read(directory, _FILE)
@@ -197,6 +203,11 @@ class Projects:
             rows = [r for r in rows if r is not previous] + [row]
             _write(directory, _FILE, {"schema": 1, "projects": _validated(rows)})
             return _project(row)
+
+    def first_run(self) -> bool:
+        # Disconnecting the last project leaves an empty registry on disk.
+        with self._store() as directory:
+            return not _has_registry(directory)
 
     def list(self) -> list[dict]:
         """Include unavailable registrations so the user can disconnect them."""
