@@ -146,3 +146,32 @@ class CommandEventsTest(unittest.TestCase):
             self.assertNotIn("passed", event(output=output)[0])
         row, _ = event(duration={"secs": -1, "nanos": 0}, duration_ms=True)
         self.assertNotIn("ms", row)
+
+    def test_test_retry_followed_by_checkout_inspection(self):
+        suite = "pnpm test src/format.test.ts"
+        chain = suite + " && git diff --check && git diff && cat package.json && wc -l file"
+        passed = " Test Files  1 passed (1)\n      Tests  6 passed (6)\n"
+        _, failed_key = event(suite, 1, "Tests  2 failed | 4 passed (6)")
+        row, key = event(chain, 0, passed, duration_ms=4200)
+        self.assertEqual((row["state"], row["passed"], key), ("pass", 6, failed_key))
+        self.assertNotIn("ms", row)
+        self.assertNotEqual(event(chain.replace("format", "other"), 0, passed)[1], key)
+        for cmd, code, output in ((chain, 1, passed), (chain, 0, ""), (chain, 0, passed * 2),
+                                  (chain, 0, passed + "Tests  2 failed (2)"),
+                                  (chain, 0, passed + "12 passed in 0.1s"),
+                                  (chain, 0, passed + "т" * 16360),
+                                  (chain + " && custom-runner", 0, passed),
+                                  (chain + " && git show", 0, passed),
+                                  (chain + " && env pnpm test", 0, passed),
+                                  (suite + " && pnpm --filter app test", 0, passed),
+                                  (chain + " || true", 0, passed), (chain + "; true", 0, passed),
+                                  (chain + " && npm test", 0, passed), (chain + " | cat", 0, passed)):
+            with self.subTest(cmd=cmd):
+                row, retry = event(cmd, code, output)
+                self.assertEqual(row["state"], "unknown")
+                self.assertIsNone(retry)
+
+    def test_environment_preamble_on_its_own_line(self):
+        row, _ = event("export CI=1 NO_COLOR=true\npnpm lint && pnpm typecheck && pnpm test && pnpm build")
+        self.assertEqual(row["state"], "pass")
+        self.assertEqual(row["title"], "Lint → Type check → pnpm test → Build")

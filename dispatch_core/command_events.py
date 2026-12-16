@@ -74,7 +74,7 @@ _CAPTURE = re.compile(
     r""">\s*(?P<log>[a-zA-Z0-9_./-]+)\s+2>&1\s*;\s*(?P<rc>[a-zA-Z_]\w*)=\$\?\s*;\s*"""
     r"""tail\s+-(?:n\s*)?\d+\s+(?P=log)\s*;\s*exit\s+\$(?P=rc)\s*;?\s*\Z"""
 )
-_EXPORT = re.compile(r"""export(?:\s+[a-zA-Z_]\w*=(?:[\w./:@,-]*|"[\w./:@,-]*"|'[\w./:@,-]*'))+\s*(?:;|&&)\s*""")
+_EXPORT = re.compile(r"""export(?:\s+[a-zA-Z_]\w*=(?:[\w./:@,-]*|"[\w./:@,-]*"|'[\w./:@,-]*'))+\s*(?:;|&&|\n)\s*""")
 
 
 def _command(command):
@@ -212,6 +212,52 @@ def _identity(item):
     return hashlib.sha256(data).digest()
 
 
+def _leading_suite(item, command):
+    """Recognize a passing test followed by independent inspection commands.
+
+    In a simple AND-list, exit zero proves the first command ran successfully.
+    Require a complete matching suite summary before attributing counts. Never
+    infer which command failed in a chain with a nonzero exit.
+    """
+    script = command[-1] if isinstance(command, list) and len(command) == 3 else command
+    if not isinstance(script, str) or "&&" not in script:
+        return None
+    parts = [piece.strip(" ") for piece in script.split("&&")]
+    if not all(re.fullmatch(r"[a-zA-Z0-9_./:= +@,-]+", piece) for piece in parts):
+        return None
+    first = parts[0]
+    runner = _summarize(first.split())
+    if runner not in ("pnpm test", "npm test", "yarn test", "Vitest", "Unit tests"):
+        return None
+    # Keep the trailing grammar closed. Wrappers can run another test suite.
+    for piece in parts[1:]:
+        words = piece.split()
+        if words[:2] in (["git", "diff"], ["git", "status"]):
+            continue
+        if words[0] not in ("cat", "wc", "df", "ls", "pwd", "head", "tail", "stat"):
+            return None
+    output = item.get("aggregated_output", item.get("aggregatedOutput"))
+    if not isinstance(output, str) or len(output) > 32768:
+        return None
+    sample = output.encode("utf-8", "replace")
+    if len(sample) > 32768:
+        return None
+    # Require one adjacent pair. Don't attribute a later summary to this run.
+    lines = re.sub(rb"\x1b\[[\d;]*m", b"", sample).lower()
+    summary = re.search(
+        rb"(?m)^[ \t]*test files[ \t]+([1-9]\d{0,5}) passed \(\1\)[ \t]*\r?\n"
+        rb"[ \t]*tests[ \t]+([1-9]\d{0,5}) passed \(\2\)[ \t]*\r?$", lines)
+    if not summary or int(summary[2]) < int(summary[1]):
+        return None
+    other = lines[:summary.start()] + lines[summary.end():]
+    if (re.search(rb"(?m)^[ \t]*(?:test files|tests)\b", other) or
+            _test_summary(other) or _passed(other) is not None):
+        return None
+    argv = [*command[:2], first] if isinstance(command, list) else first
+    row = dict(kind="check", title=runner, state="pass", code=0, passed=int(summary[2]))
+    return row, _identity(dict(item, command=argv))
+
+
 def command_event(item):
     """Return a public row and a private retry key, or skip an uninteresting command."""
     if not isinstance(item, dict):
@@ -220,12 +266,16 @@ def command_event(item):
     if not parsed:
         return None
     title, certain, sequence = parsed
-    if not certain:
-        return dict(kind="check", title=title, state="unknown"), None
     code = item.get("exit_code", item.get("exitCode"))
     if type(code) is not int or not -127 <= code <= 255:
         code = None
     state = _state(item, code)
+    if not certain:
+        if state == "pass":
+            suite = _leading_suite(item, item["command"])
+            if suite:
+                return suite
+        return dict(kind="check", title=title, state="unknown"), None
     if not title and state != "fail":
         return None
     row = dict(kind="check" if title else "error", title=title or "Command", state=state)

@@ -81,7 +81,7 @@ Reconnect to change approved commands. For a built-in static site, stop Dispatch
 Give Codex your normal task. No special prompt, agent skill or CLI call is needed. The feed can show work before you connect a project. Approval is required for Dispatch to run your project's check or start a preview.
 
 - **Codex** marks work recorded by the agent. File rows show relative paths and, when available, the lines added and removed. An unrecognized or sensitive path stays hidden. Shell-only edits may leave no structured file record.
-- Recognized test, lint, build and type-check commands show an outcome and available counts or timing. A command chain gets a single outcome. **No verdict** means the result could not be established. A failed search is usually omitted.
+- Recognized test, lint, build and type-check commands show an outcome and available counts or timing. A chain of checks gets one outcome. A successful test followed by simple inspections can count as a retry when a complete Vitest summary confirms it. **No verdict** means the result could not be established. A failed search is usually omitted.
 - **Passed after edits** means the same check failed, an edit was observed and a repeat succeeded. **Passed on retry** means the repeat succeeded without an observed edit. A different filter or working directory is a different command. This evidence does not establish which edit fixed a bug.
 - **Dispatch** marks separate checks of the approved checkout. Always look at **Checks** for the current verdict. Earlier results can refer to older code. If a change makes a preview outdated, **Open preview** restarts it after a fresh check.
 

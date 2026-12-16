@@ -44,6 +44,22 @@ class ActivityFeedTest(LiveCase):
             self.assertNotIn(text, public)
         return feed["entries"]
 
+    def test_filtered_retry_with_git_and_file_inspection_after_a_fix(self):
+        suite = " src/counter.test.ts"
+        self.edit(1, "src/counter.test.ts")
+        self.command(2, 1, suffix=suite, aggregated_output="Tests  2 failed | 4 passed (6)")
+        self.edit(3, "src/counter.ts")
+        self.command(4, 0, suffix=suite + " && git diff --check && git diff && cat a && df -h .",
+                     aggregated_output=" Test Files  1 passed (1)\n      Tests  6 passed (6)\n" + PRIVATE)
+        self.command(5, 0, command=["/bin/zsh", "-lc",
+                     "export CI=1\npnpm lint && pnpm typecheck && pnpm test && pnpm build"])
+        rows = [r for r in self.read() if r["kind"] == "check"]
+        self.assertEqual([r["state"] for r in rows], ["fail", "pass", "pass"])
+        self.assertEqual((rows[0]["failed"], rows[0]["passed"], rows[1]["passed"]), (2, 4, 6))
+        self.assertTrue(rows[1]["recovered"] and rows[1]["afterEdits"])
+        self.assertNotIn("recovered", rows[2])
+        self.assertNotIn("passed", rows[2])
+
     def test_selected_http_session_reports_real_sequence_without_cli(self):
         self.command(1, 1)
         self.edit(2)
