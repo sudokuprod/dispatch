@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote
 
+from .detect import current_static
 from .diagnostics import describe, diagnose
 from .previews import Previews, validate_preview
 from .source import snapshot
@@ -225,11 +226,15 @@ class Handoffs:
             raise ValueError(_INVALID) from None
 
     def stage(self, session: str, text: str):
+        from datetime import datetime, timezone
+
         text = _text(text, 240)
         with self._directory(session, write=True) as directory:
             with _lock(directory, session + ".stages", writer=True, wait=True):
                 stages = _stages(directory, session)
-                stages.append({"text": text, "at": now()})
+                # Two turns may straddle a CLI update within the same second.
+                at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+                stages.append({"text": text, "at": at})
                 _write(directory, session + ".stages.json", stages[-_HISTORY:])
 
     def stages(self, session: str) -> list:
@@ -368,14 +373,34 @@ class Handoffs:
                 "rev": version["rev"], "branch": branch,
                 "stale": stale, "gone": current is None, "preview": preview, "check": check}
 
-    def detail(self, session: str) -> dict | None:
+    @staticmethod
+    def _result_record(directory, session, project):
+        record = _read(directory, session + ".json")
+        if not record or project is None:
+            return record
+        # Existing results also contain an absolute preview command. Bind both
+        # the version token and the launch to the active, trusted registration.
+        _validate(record)
+        commands = project["commands"]
+        if (_attribution(record).get("connected") != project["connected"]
+                or record["version"]["identity"] != project["identity"]
+                or record["version"]["root"] != project["root"]
+                or record["route"] != commands["route"]):
+            raise ValueError("Registration changed.")
+        if project["stack"] == "Static HTML":
+            record["preview"] = current_static(record["preview"])
+        if record["preview"] != commands["preview"]:
+            raise ValueError("Preview changed. Run a fresh check.")
+        return record
+
+    def detail(self, session: str, *, project=None) -> dict | None:
         with self._directory(session) as directory:
             if directory is None:
                 return None
-            record = _read(directory, session + ".json")
+            record = self._result_record(directory, session, project)
             return self._view(directory, session, record) if record is not None else None
 
-    def action(self, session: str, action: str, expected: str | None = None) -> dict:
+    def action(self, session: str, action: str, expected: str | None = None, *, project=None) -> dict:
         if action not in ("start", "open", "stop"):
             raise ValueError("Unknown preview action.")
         with self._directory(session) as directory:
@@ -389,7 +414,7 @@ class Handoffs:
             if directory is None:
                 raise ValueError("No registered result.")
             with _lock(directory, session):
-                record = _read(directory, session + ".json")
+                record = self._result_record(directory, session, project)
                 if not record:
                     raise ValueError("No registered result.")
                 if expected is not None and expected != _stamp(record):

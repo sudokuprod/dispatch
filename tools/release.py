@@ -2,13 +2,12 @@
 
 import argparse
 import ast
-import gzip
 import hashlib
 import io
 import os
 import re
 import subprocess
-import tarfile
+import zipfile
 from pathlib import Path
 
 
@@ -76,6 +75,7 @@ tests/test_preview_errors.py
 tests/test_previews.py
 tests/test_projects.py
 tests/test_review.py
+tests/test_release.py
 tests/test_server.py
 tests/test_setup.py
 tests/test_source.py
@@ -150,12 +150,13 @@ def version(contents):
 
 def archive(prefix, entries):
     output = io.BytesIO()
-    with gzip.GzipFile(fileobj=output, mode="wb", filename="", mtime=0, compresslevel=9) as stream:
-        with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
-            for name, (mode, data) in sorted(entries.items()):
-                member = tarfile.TarInfo(f"{prefix}/{name}")
-                member.size, member.mode = len(data), mode
-                tar.addfile(member, io.BytesIO(data))
+    # Stored entries keep the digest independent of the platform's zlib version.
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as bundle:
+        for name, (mode, data) in sorted(entries.items()):
+            member = zipfile.ZipInfo(f"{prefix}/{name}", date_time=(1980, 1, 1, 0, 0, 0))
+            member.create_system = 3
+            member.external_attr = (0o100000 | mode) << 16
+            bundle.writestr(member, data)
     return output.getvalue()
 
 
@@ -171,8 +172,8 @@ def build(destination):
     if clean_head() != revision:
         raise ValueError("HEAD moved while building. Retry.")
     destination.mkdir(parents=True, exist_ok=True)
-    artifact = destination / (prefix + ".tar.gz")
-    sidecar = artifact.with_suffix(".gz.sha256")
+    artifact = destination / (prefix + ".zip")
+    sidecar = artifact.with_suffix(".zip.sha256")
     checksum = f"{hashlib.sha256(payload).hexdigest()}  {artifact.name}\n"
     if sidecar.exists() or sidecar.is_symlink():
         raise FileExistsError
@@ -186,7 +187,7 @@ def build(destination):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("destination", type=Path, help="External directory for a new tar.gz and SHA-256")
+    cli.add_argument("destination", type=Path, help="External directory for a new ZIP and SHA-256")
     args = cli.parse_args()
     try:
         build(args.destination)

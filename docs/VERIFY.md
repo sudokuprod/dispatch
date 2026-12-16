@@ -1,47 +1,30 @@
 # Verify Dispatch
 
-**Choose the download you want to test.** The ZIP from **Code → Download ZIP** follows the current branch. For the exact build tested below, use the `dispatch-0.1.0-rc.6.tar.gz` asset and its `.sha256` file from the **v0.1.0-rc.6** pre-release. GitHub’s automatic source archives have a different layout and digest.
-
-## Tested archive
-
-| Item | Value |
-| --- | --- |
-| Git revision | `e25e80bae0e32d04fee3ffdefa810241cef72049` |
-| Archive size | 2,087,137 bytes |
-| SHA-256 | `783773624af7cee7d12aa087e04b7a0fafec297a12ac0338722fe19fa972ceb8` |
-
-The archive is unchanged. Its bundled README predates the independent Linux run on December 16, 2026.
-
-| Tested system | Python / Git | Tests | First preview | Both live | Both after restart |
-| --- | --- | --- | --- | --- | --- |
-| macOS 27.2.1 arm64 | 3.9.6 / 2.54.0 | 132 passed | 1.422 s | 1.423 s | 0.775 s |
-| Ubuntu 24.04.5 LTS x86_64 | 3.12.3 / 2.43.0 | 132 passed | 0.898 s | 0.899 s | 0.494 s |
-
-Each run used an empty home and system tools. Ubuntu ran on a separate VPS with an isolated user and network. Times measure one run per machine from CLI launch to matching HTTP responses for the sample app. They exclude browser rendering and setup of your own project.
+Use the [RC7 release](https://github.com/sudokuprod/dispatch/releases/tag/v0.1.0-rc.7) for a specific, reproducible build. Download [dispatch-0.1.0-rc.7.zip](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.7/dispatch-0.1.0-rc.7.zip) and its [SHA-256 file](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.7/dispatch-0.1.0-rc.7.zip.sha256) into an empty directory. GitHub’s automatic source archives have a different layout and digest. **Code → Download ZIP** follows the branch.
 
 ## Run from the release archive
 
-Use macOS or Linux with Python 3.9+ including SQLite, Git 2.28+ and a modern browser. Put the two files in an empty directory and compare the checksum file to a trusted copy of the digest above. On macOS run
+Use macOS or Linux with Python 3.9+ including SQLite, Git 2.28+ and a modern browser. Compare the digest in the checksum file to the one published in the release notes. On macOS run
 
 ```sh
-shasum -a 256 -c dispatch-0.1.0-rc.6.tar.gz.sha256
+shasum -a 256 -c dispatch-0.1.0-rc.7.zip.sha256
 ```
 
 On Linux run
 
 ```sh
-sha256sum -c dispatch-0.1.0-rc.6.tar.gz.sha256
+sha256sum -c dispatch-0.1.0-rc.7.zip.sha256
 ```
 
 Only continue if verification prints `OK`.
 
 ```sh
-tar -xzf dispatch-0.1.0-rc.6.tar.gz
-cd dispatch-0.1.0-rc.6
+unzip -q dispatch-0.1.0-rc.7.zip
+cd dispatch-0.1.0-rc.7
 cat REVISION
 ```
 
-Compare the revision with the table. Then run `python3 dispatch.py demo`, open the printed URL and [try the two previews](../README.md#try-the-demo). Press Ctrl+C to stop. Use `python3 dispatch.py --state /absolute/path/to/new-folder demo` to keep demo state elsewhere. Put `--state` before the subcommand.
+Compare the revision with the commit in the release notes. Then run `python3 dispatch.py demo`, open the printed URL and [try the two previews](../README.md#try-the-demo). Press Ctrl+C to stop. Use `python3 dispatch.py --state /absolute/path/to/new-folder demo` to keep demo state elsewhere. Put `--state` before the subcommand.
 
 ## Repeat the acceptance tests
 
@@ -61,6 +44,6 @@ env -i HOME="$(mktemp -d)" PATH=/usr/bin:/bin sh tools/verify.sh --require-linux
 
 ## Build from Git
 
-From a clean checkout run `python3 -IBS tools/release.py ../release-output` with a fresh output directory outside the checkout. The builder checks an explicit file list, writes `REVISION` and produces a SHA-256 file. Only a build from the exact tested commit can carry the revision above. The workflow compares two builds on each runner separately.
+From a clean checkout run `python3 -IBS tools/release.py ../release-output` with a fresh output directory outside the checkout. The builder checks an explicit file list, writes `REVISION` and produces a SHA-256 file. For RC7, check out the commit tagged `v0.1.0-rc.7` and compare your ZIP with the published digest. The [workflow](../.github/workflows/verify.yml) compares two builds per runner, extracts the ZIP and tests the extracted files on macOS and Ubuntu.
 
 [Contributing](../CONTRIBUTING.md) · [Source and distribution review](PROVENANCE.md) · [Security](../SECURITY.md)

@@ -29,9 +29,13 @@
 #check { margin-top: 1rem; font-size: 1rem; gap: .55rem }
 #checked { margin-top: .5rem; font-variant-numeric: tabular-nums }
 #stage-source { margin-top: .55rem }
-#updates ol { list-style: none; padding: 0 }
-#updates li { display: flex; padding: .5rem 0; gap: .75rem; justify-content: space-between }
-#updates span { color: var(--muted); font-variant-numeric: tabular-nums }
+#update-history { border-top: 1px solid var(--line); margin-top: .75rem }
+#update-history summary { color: var(--action) }
+#updates ol, #update-history ol { list-style: none; padding: 0 }
+#updates li, #update-history li { display: flex; flex-wrap: wrap; padding: .5rem 0;
+  gap: .2rem .75rem; justify-content: space-between }
+#updates bdi, #update-history bdi { flex: 1 1 10rem; min-width: 0 }
+#updates span, #update-history span { color: var(--muted); font-variant-numeric: tabular-nums }
 #timeline, #steps { list-style: none; margin: 1.25rem 0 0; padding: 0 }
 #steps li, #timeline li { align-items: baseline; justify-content: space-between; gap: .2rem .7rem }
 #steps bdi, #timeline bdi { flex: 1 1 11rem; min-width: 0 }

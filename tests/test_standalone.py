@@ -2,11 +2,14 @@
 
 import http.client
 import json
+import shlex
+import shutil
 import sqlite3
 import subprocess
 import time
 from contextlib import closing
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from tests.test_live import CLI, PRIVATE, LiveCase
@@ -158,6 +161,77 @@ class StandaloneTest(LiveCase):
         with self.dashboard("--no-open"):
             self.assertEqual(set(self.projects()), {self.repo.name})
             self.assertEqual(self.checked(first)["preview"]["state"], "off")
+
+    def test_static_check_and_cached_preview_survive_a_moved_distribution(self):
+        old = self.root / "previous zip"
+        source = Path(CLI[-1]).parent
+        shutil.copytree(source / "dispatch_core", old / "dispatch_core", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copyfile(source / "dispatch.py", old / "dispatch.py")
+        previous = [*CLI[:-1], str(old / "dispatch.py")]
+        (self.repo / "check.py").rename(self.root / "unused.py")
+        public = self.repo / "public"
+        public.mkdir()
+        (public / "index.html").write_text("Approved site")
+        subprocess.run([*previous, "connect", self.repo, "--yes"], cwd=self.root, env=self.env,
+                       check=True, timeout=15, stdout=subprocess.DEVNULL)
+        with self.dashboard("--no-open", cli=previous):
+            path = "/api/projects/" + self.projects()[self.repo.name]["id"]
+            original = self.checked(path)
+            self.assertTrue(original["smoke"])
+
+        old.rename(self.root / "moved")
+        # A file replacing the previous helper must never be read or run.
+        (old / "dispatch_core").mkdir(parents=True)
+        (old / "dispatch_core/static_site.py").write_text("open('previous-helper-ran', 'w').close()")
+        with self.dashboard("--no-open"):
+            current = self.checked(path)
+            self.assertNotEqual(current["token"], original["token"])
+            self.post(path, "start", 409, **{"X-Dispatch-Version": original["token"]})
+            self.post(path, "start", **{"X-Dispatch-Version": current["token"]})
+            self.read_preview(path, b"Approved site")
+            self.post(path, "stop")
+            self.assertIn("Smoke check: pass", self.cli("recheck", self.repo))
+            self.post(path, "start")
+            self.read_preview(path, b"Approved site")
+        self.assertFalse((self.repo / "previous-helper-ran").exists())
+
+    def test_explicit_preview_and_check_are_preserved_even_if_they_resemble_built_ins(self):
+        helper = self.root / "custom/dispatch_core/static_site.py"
+        helper.parent.mkdir(parents=True)
+        helper.write_text("""import sys
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+if sys.argv[-1] == '--check':
+    open('custom-check-ran', 'w').close()
+else:
+    HTTPServer(('127.0.0.1', int(sys.argv[-1])), SimpleHTTPRequestHandler).serve_forever()
+""")
+        (self.repo / ".gitignore").write_text("custom-check-ran\n")
+        (self.repo / "public").mkdir()
+        (self.repo / "public/index.html").write_text("Built-in preview")
+        base = shlex.join([CLI[0], "-IBS", str(helper), "--site", "public"])
+        self.cli("connect", self.repo, "--yes", "--preview", base + " --port {port}", "--check", base + " --check")
+        self.assertTrue((self.repo / "custom-check-ran").exists())
+        with self.dashboard("--no-open"):
+            path = "/api/projects/" + self.projects()[self.repo.name]["id"]
+            self.assertFalse(self.checked(path)["smoke"])
+            self.post(path, "start")
+            self.read_preview(path, b"Original")
+
+    def test_modified_cached_preview_cannot_replace_the_approved_command(self):
+        store = self.root / "private"
+        self.env["DISPATCH_RESULTS_DIR"] = str(store)
+        self.cli("connect", self.repo, "--yes")
+        with self.dashboard("--no-open"):
+            key = self.projects()[self.repo.name]["id"]
+            path = "/api/projects/" + key
+            record = store / "checks" / (key + ".json")
+            data = json.loads(record.read_text())
+            data["preview"][4] = "public"
+            record.write_text(json.dumps(data))
+            self.post(path, "start", 409)
+            self.get(path, 409)
+            self.cli("recheck", self.repo)
+            self.assertEqual(self.checked(path)["preview"]["state"], "off")
 
     def test_agent_created_top_level_chat_owns_its_recheck_and_preview(self):
         self.initialize()

@@ -80,7 +80,7 @@ function expectProject() {
   connecting = true;
   toggleSetup(false);
   reviewProject(null);
-  setupStatus('Running the first check…');
+  setupStatus('Preparing the project…');
   refresh();
 }
 
@@ -115,7 +115,7 @@ function manageProject(project, result, fork) {
   $('#manage-source').textContent = fork
     ? 'Create a separate checkout from ' + project.name + ' at ' + result.rev.slice(0,8) + '.'
     : 'Stop the preview and forget ' + project.name + '. Your files and Git branch will stay in place.';
-  $('#manage-confirm').textContent = fork ? 'Create and check' : 'Disconnect';
+  $('#manage-confirm').textContent = fork ? 'Create worktree' : 'Disconnect';
   $('#manage-error').hidden = true;
   $('#worktree-fields').hidden = !fork;
   $('#worktree-preview').checked = true;

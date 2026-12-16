@@ -55,6 +55,12 @@ function renderSteps(selector, items) {
 
 function showStages(data) {
   const {stages, stageSource} = data;
+  const history = $('#update-history');
+  history.hidden = !data.updateHistory?.length;
+  if (history.hidden) history.open = false;
+  renderSteps('#update-history ol', (data.updateHistory || []).map(s => ({
+    text:s.text, detail:clock(s.at, true),
+  })));
   $('#updates').hidden = !data.updates?.length;
   renderSteps('#updates ol', (data.updates || []).map(s => ({
     text:s.text, detail:clock(s.at), title:clock(s.at, true),
@@ -154,6 +160,7 @@ function display(data) {
   setText('#last', since(data.updated));
   $('#chat').href = 'codex://threads/' + data.id;
   $('#chat').hidden = false;
+  if (first) $('#update-history').open = false;
   showStages(data);
   showPreview(data);
   showCheck(data.result);

@@ -148,13 +148,37 @@ def _node(root, scripts, declared, result):
         break
 
 
+def _static_base(folder):
+    helper = Path(__file__).resolve().with_name("static_site.py")
+    if not _regular(helper):
+        raise ValueError("Restore the built-in HTML helper from the Dispatch archive.")
+    return [sys.executable, "-IBS", str(helper), "--site", folder]
+
+
+def current_static(argv, *, check=False):
+    """Relocate only the exact static command shape shipped by Dispatch.
+
+    Never open the previous installation, search PATH, or redetect the checkout.
+    The approved choice of public/ versus the repository root must not change.
+    """
+    ending = ["--check"] if check else ["--port", "{port}"]
+    if (len(argv) == 5 + len(ending) and argv[1] == "-IBS" and argv[3] == "--site"
+            and argv[4] in ("public", ".") and argv[5:] == ending
+            and Path(argv[0]).is_absolute()
+            and (argv[0] == sys.executable or re.fullmatch(r"(?:python|pypy)(?:3(?:\.\d+)?)?[dt]?",
+                                                         Path(argv[0]).name, re.I))
+            and Path(argv[2]).is_absolute() and ".." not in Path(argv[2]).parts
+            and argv[2].endswith("/dispatch_core/static_site.py")):
+        return _static_base(argv[4]) + ending
+    return argv
+
+
 def _static(root, result):
     for folder in ("public", "."):
         site = root / folder
         if site.is_symlink() or not _regular(site / "index.html"):
             continue
-        helper = str(Path(__file__).with_name("static_site.py").resolve())
-        base = shlex.join([sys.executable, "-IBS", helper, "--site", folder])
+        base = shlex.join(_static_base(folder))
         result["stack"] = "Static HTML"
         result["preview"] = base + " --port {port}"
         result["notes"].append("Serves a restricted set of web assets. Keep private data outside the site.")

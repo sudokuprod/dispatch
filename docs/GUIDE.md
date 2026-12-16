@@ -9,7 +9,7 @@ Start in the [Dispatch folder](../README.md#try-the-demo). For your own projects
 ## Connect a project
 
 1. Choose the top folder of a **trusted Git checkout** with at least one commit. Review the branch, revision, preview and check. Only approve code you control. Project scripts, including future edits, run as your user.
-2. Select **Trust and connect**. Dispatch runs the first check. Leave **Start preview** enabled to see the app when it passes. Use **Open preview** to interact in a separate tab. A failed check includes a next step and stays visible while you debug.
+2. Select **Trust and connect**. Dispatch runs the first check when the project is ready. Leave **Start preview** enabled to see the app when it passes. Use **Open preview** to interact in a separate tab. A failed check includes a next step and stays visible while you debug.
 3. Choose **Add worktree**, enter `search` and review the new branch and folder. For an app called `weather`, this creates `weather-search` beside it on branch `dispatch/search`. It starts at the selected commit with the same commands and check mode. Uncommitted edits and installed dependencies stay in the original checkout.
 4. Give one folder to each agent. Compare the live cards in **Side by side**. Switch to **Review** to enlarge one version. **Stop** affects only that card. After a restart, **Start both previews** is available when both checks pass and neither preview is running.
 5. Look for **Waiting** above the cards. Open a session to inspect its stages, branch, preview and check. After a manual edit use **Run check**, then **Restart preview** if needed. The project menu (**•••**) adds another worktree or disconnects this checkout. Git files and branches remain yours.
@@ -49,7 +49,11 @@ python3 dispatch.py connect /path/to/app --no-auto \
   --check 'python3 -m unittest discover' --route /
 ```
 
-A **project check** means the approved command exited successfully. Review its coverage. A **smoke check** is only a basic check. Dependencies must already be available in each checkout. If the first check fails, inspect the suggested fix. Run the approved command in the checkout for full output, then choose **Run check**.
+A **project check** means the approved command exited successfully. Review its coverage. A **smoke check** is only a basic check. Prepare dependencies in every checkout. If the first check fails, inspect the suggested fix. Run the approved command in the checkout for full output, then choose **Run check**.
+
+**Setup needed.** For standard Next.js, Vite and Astro recipes, Dispatch checks the package manager and local framework launcher before the first run. Prepare the checkout using its own setup instructions. Dispatch never installs packages. If the manager is missing, restart Dispatch with it on your PATH. When the card says **Ready to check**, choose **Run check**. A pending first preview starts on success if the dashboard has stayed open. After a restart use **Start preview**. This preflight cannot detect every missing dependency or a broken installation.
+
+The CLI saves an incomplete connection and exits with status 2 when preparation is needed. After setup run `python3 dispatch.py recheck /path/to/app` to explicitly run the approved check, or use the dashboard.
 
 **Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Clear **Check after Codex finishes a turn** or use `connect --no-auto` to disable completion-triggered checks. While the dashboard runs, it looks for a recent, timestamped Codex completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](../SECURITY.md).
 
@@ -59,14 +63,14 @@ python3 dispatch.py recheck /path/to/app
 python3 dispatch.py disconnect /path/to/app
 ```
 
-Reconnect to change approved commands. Keep the unpacked Dispatch directory in place for the HTML helper. Disconnect each checkout separately. Git worktrees and branches remain yours.
+Reconnect to change approved commands. For a built-in static site, stop Dispatch and launch the new copy to move or upgrade the ZIP. Dispatch resolves its own HTML helper in that copy. Keep paths in custom commands valid. Disconnect each checkout separately. Git worktrees and branches remain yours.
 
 ## Review Codex sessions
 
 ![The local session list with a waiting question, an active change and completed turns. All session data is synthetic.](sessions.png)
 
 1. Start a chat in Codex on this computer. The visible list refreshes every 1.2 seconds with connected projects and every 2.5 seconds otherwise. **Waiting** comes first, then **Working**, then recent history. Search by name, project or branch.
-2. Select a session to see **Work stages**. Look for an agent plan, reported updates or a short history of recognized events. **Open in Codex** goes to the conversation via the local `codex://` handler.
+2. Select a session to see **Work stages**. Look for the latest turn’s plan, reported updates or recognized events. **Update history** keeps older updates and entries whose turn cannot be confirmed. **Open in Codex** goes to the conversation via the local `codex://` handler.
 3. Use **Results** to find registered work. Choose **View result**, check the branch, revision and **Checks**, then **Open preview**. Dispatch starts the registered server if necessary and opens its page after checking the version and HTTP response. **Stop** closes only that managed preview.
 4. **Done** describes a turn. Read the check label to see the scope of verification. Changed files disable stale previews. **All sessions** returns to the list with your search preserved.
 

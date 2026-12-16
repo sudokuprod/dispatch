@@ -195,6 +195,90 @@ class SetupTest(LiveCase):
             self.post("/api/setup/" + proposal["ticket"] + "/auto", 409)
             self.assert_unconnected()
 
+    def node_fixture(self):
+        manifest = {"scripts": {"dev": "next dev -p 3000", "test": "vitest run"}}
+        (self.repo / "package.json").write_text(json.dumps(manifest))
+        (self.repo / ".gitignore").write_text("node_modules/\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Node app")
+        manager = self.home / "npm"
+        manager.write_text("""#!/bin/sh
+set -eu
+[ "$*" = "run test" ]
+exec python3 -BS check.py
+""")
+        manager.chmod(0o755)
+        self.env["PATH"] = str(self.home) + os.pathsep + self.env["PATH"]
+
+    def prepare_node(self, repo):
+        folder = repo / "node_modules" / ".bin"
+        folder.mkdir(parents=True)
+        executable = folder / "next"
+        executable.write_text("""#!/bin/sh
+set -eu
+[ "$*" = "dev --hostname 127.0.0.1 --port $PORT" ]
+exec python3 -BS -m http.server "$PORT" --bind 127.0.0.1
+""")
+        executable.chmod(0o755)
+
+    def test_unprepared_node_fork_does_not_run_or_fail_until_ready(self):
+        self.node_fixture()
+        self.prepare_node(self.repo)
+        peer = self.root / "sample app-new"
+        with self.dashboard("--project", self.repo, "--no-open"):
+            ticket = self.proposal()["ticket"]
+            key = self.post("/api/setup/" + ticket + "/auto")["id"]
+            original = "/api/projects/" + key
+            version = self.checked(original)["token"]
+            added = self.post(original + "/fork", payload={"name": "new", "startPreview": True},
+                              **{"X-Dispatch-Version": version})
+            path = "/api/projects/" + added["id"]
+            pending = self.public(self.get(path))["result"]
+            self.assertEqual(pending["check"], {"state": "setup"})
+            self.assertIn("npm", pending["setup"])
+            self.assertTrue(pending["startPreview"])
+            self.assertEqual(pending["branch"], "dispatch/new")
+            self.post(path + "/start", 409)
+            self.assertEqual(self.post(path + "/check")["result"]["kind"], "preparation")
+            self.assertFalse((peer / "node_modules").exists())
+            self.assertEqual((self.home / "runs").read_text().splitlines(), ["Original"])
+            self.prepare_node(peer)
+            self.assertEqual(self.public(self.get(path))["result"]["setup"], "")
+            self.post(path + "/check")
+            self.checked(path, ready=True)
+            self.post(path + "/stop")
+            self.post(path + "/check")
+            self.assertEqual(self.checked(path)["preview"]["state"], "off")
+            self.assertEqual((self.home / "runs").read_text().splitlines(), ["Original"] * 3)
+            self.assertEqual(self.checked(original)["token"], version)
+
+    def test_missing_node_dependencies_survive_restart_without_implicit_preview(self):
+        self.node_fixture()
+        with self.dashboard("--project", self.repo, "--no-open"):
+            ticket = self.proposal()["ticket"]
+            key = self.post("/api/setup/" + ticket + "/manual", payload={"startPreview": True})["id"]
+            path = "/api/projects/" + key
+            self.assertEqual(self.public(self.get(path))["result"]["kind"], "preparation")
+            self.assertFalse((self.home / "runs").exists())
+        with self.dashboard("--no-open"):
+            self.assertFalse(self.public(self.get(path))["result"]["startPreview"])
+            self.prepare_node(self.repo)
+            self.post(path + "/check")
+            self.assertEqual(self.checked(path)["preview"]["state"], "off")
+
+    def test_node_cli_distinguishes_preparation_from_a_failed_check(self):
+        self.node_fixture()
+        run = subprocess.run([*CLI, "connect", self.repo, "--yes"], cwd=self.root, env=self.env,
+                             capture_output=True, text=True, timeout=10)
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("No check has run", run.stdout)
+        self.assertIn("recheck", run.stdout)
+        self.assertFalse((self.home / "runs").exists())
+        self.prepare_node(self.repo)
+        subprocess.run([*CLI, "recheck", self.repo], cwd=self.root, env=self.env,
+                       check=True, capture_output=True, timeout=10)
+        self.assertEqual((self.home / "runs").read_text().splitlines(), ["Original"])
+
     def test_fixed_port_folder_uses_checkout_cli_and_reviewed_package_check(self):
         package = self.repo / "package.json"
         package.write_text(json.dumps({"scripts": {"dev": "next dev --port 3300", "test": "vitest run"}}))

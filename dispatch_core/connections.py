@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import signal
+import shutil
 import stat
 import subprocess
 import threading
@@ -18,6 +19,7 @@ from .activity import _open
 from .codex import _text
 from .handoffs import Handoffs
 from .projects import Projects
+from .source import git
 
 
 def _completion(sessions, log):
@@ -66,8 +68,11 @@ def _completion(sessions, log):
 
 
 def _summary(project):
-    return "Static site smoke check" if project["smoke"] and project["stack"] == "Static HTML" else (
-        "Build check" if project["smoke"] else "Project check")
+    if not project["smoke"]:
+        return "Project check"
+    if project["stack"] in ("Static HTML", "Static HTML (custom preview)"):
+        return "Static site smoke check"
+    return "Build check"
 
 
 def run_check(argv, root, env, cancelled, sink=subprocess.DEVNULL, timeout=900):
@@ -104,6 +109,31 @@ def run_check(argv, root, env, cancelled, sink=subprocess.DEVNULL, timeout=900):
         return "cancelled" if cancelled.is_set() else "timeout"
 
 
+def node_setup(project):
+    """Preflight conventional Node recipes without executing tools or installing anything.
+
+    None means a custom or non-Node command. An empty string means ready.
+    """
+    cli = {"Next.js": "next", "Vite": "vite", "Astro": "astro"}.get(project["stack"])
+    check, preview = (project["commands"][key] for key in ("check", "preview"))
+    manager = check[0]
+    if (not cli or manager not in ("npm", "pnpm", "yarn") or len(check) != 3
+            or check[1] != "run" or check[2] not in ("test", "check", "build")):
+        return None
+    local = "./node_modules/.bin/" + cli
+    if preview[0] != local and preview[:3] != [manager, "run", "dev"]:
+        return None
+    root = Path(project["root"])
+    if not shutil.which(manager):
+        return f"Start Dispatch with {manager} on PATH, then run the check."
+    if manager == "yarn" and preview[0] != local and any((root / p).is_file() for p in (".pnp.cjs", ".pnp.js")):
+        return ""
+    if not (root / local).is_file() or not os.access(root / local, os.X_OK):
+        return (f"Prepare dependencies with {manager} in this folder using the project’s setup instructions. "
+                f"Dispatch needs node_modules/.bin/{cli} here. No packages were installed.")
+    return ""
+
+
 class Connections:
     def __init__(self, directory, codex, pool):
         self.registry = Projects(directory)
@@ -113,6 +143,7 @@ class Connections:
         self.lock = threading.Lock()
         self.jobs = {}
         self.errors = set()
+        self.first_previews = {}
         self.monitor = None
 
     def _live(self, project):
@@ -143,6 +174,11 @@ class Connections:
         registered = self.registry.match(project["root"])
         if not registered or registered != project:
             raise ValueError("This checkout changed. Reconnect it explicitly.")
+        if node_setup(registered):
+            with self.lock:
+                if start_preview:
+                    self.first_previews[registered["id"]] = registered["connected"]
+            return
         self._queue(registered, start_preview=start_preview)
 
     def _queue(self, project, owner=None, turn=None, completed=None, *, start_preview=False):
@@ -150,6 +186,9 @@ class Connections:
         with self.lock:
             if self.stop.is_set():
                 return
+            if self.first_previews.get(key) == project["connected"]:
+                start_preview = True
+                self.first_previews.pop(key)
             if key in self.jobs:
                 # Reconnecting preserves the ID but replaces the registration. Run
                 # only the newest one once the current writer releases its lock.
@@ -183,6 +222,10 @@ class Connections:
         projects = self.registry.list()
         live = self.registry.matches({p["id"]: p["root"] for p in projects})
         self.results.pool.prune_sessions(set(live), prefix="project:")
+        with self.lock:
+            for key, stamp in list(self.first_previews.items()):
+                if live.get(key, {}).get("connected") != stamp:
+                    self.first_previews.pop(key)
         if not any(p["auto"] for p in projects):
             return
         locations = {}
@@ -222,6 +265,8 @@ class Connections:
                 continue
             if (prior.get("connected") == project["connected"]
                     and (prior.get("turn") == turn or at <= (prior.get("completed") or 0))):
+                continue
+            if prior.get("connected") != project["connected"] and node_setup(project):
                 continue
             self._queue(project, owner, turn, at)
 
@@ -283,22 +328,30 @@ class Connections:
         if meta.get("connected") != project["connected"]:
             # Setup may have stopped before publishing even its running record.
             # Only a project action can start the first check, never a session.
-            if not owner and action == "check":
-                self.begin(project)
-                return None
-            if not owner and action is None:
+            if not owner and action in (None, "check"):
                 with self.lock:
                     if key in self.jobs:
                         return None
+                    launch = self.first_previews.get(key) == project["connected"]
+                setup = node_setup(project)
+                if action == "check" and not setup:
+                    self.begin(project)
+                    return None
+                if setup is not None:
+                    root = Path(project["root"])
+                    branch = _text(git(root, "rev-parse", "--abbrev-ref", "HEAD"), 255)
+                    return dict(kind="preparation", projectId=key, setup=setup, startPreview=launch,
+                                branch=branch, rev=git(root, "rev-parse", "HEAD"),
+                                queued=False, check={"state": "setup"}, preview={"state": "off"})
             raise ValueError("Registration changed.")
         if owner and meta.get("owner") != owner:
             raise ValueError("Registration changed.")
         if action == "check":
             self._queue(project, meta.get("owner"))
         if action in ("start", "open"):
-            result = self.results.action(key, action, expected)
+            result = self.results.action(key, action, expected, project=project)
         else:
-            result = self.results.detail(key)
+            result = self.results.detail(key, project=project)
         if not result or (owner and self.results.metadata(key).get("owner") != owner):
             raise ValueError("Result changed.")
         result.update(kind="connected", projectId=key, smoke=project["smoke"], auto=project["auto"])

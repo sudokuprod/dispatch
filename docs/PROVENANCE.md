@@ -2,7 +2,7 @@
 
 This release candidate starts with a new Git history. An existing private dashboard informed the workflow, review hierarchy, palette and regression scenarios. No source file, commit, configuration, agent rule, registry, credential, conversation, third-party skill or journal was imported. The product has its own English implementation and synthetic example.
 
-The exact archive allowlist is [FILES in the builder](../tools/release.py). The builder reads ordinary blobs from a clean Git revision and adds one generated file, `REVISION`. It refuses extra tracked paths, missing entries, links, skipped files and a dirty checkout. It writes the digest beside the archive. A digest only establishes identity relative to a trusted copy of that digest.
+The exact archive allowlist is [FILES in the builder](../tools/release.py). The builder reads ordinary blobs from a clean Git revision and adds one generated file, `REVISION`. It refuses extra tracked paths, missing entries, links, skipped files and a dirty checkout. It writes a ZIP with fixed timestamps and Unix modes, then writes the digest beside the archive. A digest only establishes identity relative to a trusted copy of that digest.
 
 | Files | Origin and distribution |
 | --- | --- |

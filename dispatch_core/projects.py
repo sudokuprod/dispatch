@@ -12,6 +12,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from .detect import current_static
 from .handoffs import _checks, _open_directory, _read, _text, _validate, _write
 from .source import _identity, git
 
@@ -80,7 +81,18 @@ def _load(directory):
 
 def _project(record):
     # The additional filesystem guards are internal to the registry.
-    return {k: v for k, v in record.items() if k in _FIELDS}
+    project = {k: v for k, v in record.items() if k in _FIELDS}
+    if project["stack"] in ("Static HTML", "Static HTML (custom preview)"):
+        # Resolve built-ins per running installation. Leave the saved registry
+        # and explicit overrides untouched, including when forking a checkout.
+        commands = project["commands"].copy()
+        if project["stack"] == "Static HTML":
+            commands["preview"] = current_static(commands["preview"])
+        if project["smoke"]:
+            commands["check"] = current_static(commands["check"], check=True)
+        _commands(commands)
+        project["commands"] = commands
+    return project
 
 
 def _checkout(root, git_dir):

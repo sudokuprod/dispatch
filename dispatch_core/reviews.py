@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from collections import Counter
-from datetime import datetime
 from pathlib import Path
 
 from .codex import CodexSessions
@@ -136,22 +135,5 @@ class SessionReviews:
         stages = self.local.stages(key)
         if self.companion:
             stages = self.companion.stages(key) + stages
-        plan, activity = timeline(self.codex.home / "sessions", log)
-        updates = sorted(stages, key=_time_key)[-12:]
-        if plan:
-            stages, source = plan, "plan"
-        elif updates:
-            stages = updates
-            source = "reported"
-        else:
-            stages, source = activity, "events"
-        return dict(row, result=result, stages=stages, stageSource=source,
-                    projectId=matched["id"] if matched else None,
-                    updates=updates if plan else [])
-
-
-def _time_key(stage):
-    try:
-        return datetime.fromisoformat(stage["at"].replace("Z", "+00:00")).timestamp()
-    except (AttributeError, KeyError, ValueError, OverflowError, OSError):
-        return 0
+        return dict(row, result=result, projectId=matched["id"] if matched else None,
+                    **timeline(self.codex.home / "sessions", log, stages))

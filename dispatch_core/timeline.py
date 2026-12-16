@@ -6,7 +6,7 @@ import json
 import os
 import re
 import stat
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .activity import _open, _signal
@@ -44,31 +44,41 @@ def _plan(payload):
     return plan
 
 
+_EARLIEST = datetime.min.replace(tzinfo=timezone.utc)
+
+
 def _timestamp(value):
     if not isinstance(value, str) or len(value) > 40:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat(timespec="seconds")
-    except ValueError:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return stamp.astimezone(timezone.utc) if stamp.tzinfo else None
+    except (ValueError, OverflowError):
         return None
 
 
-def timeline(root, log):
-    """Prefer a structured plan. Otherwise show observed event kinds for this turn."""
+def _turn(root, log):
+    """Return displayable evidence and the latest turn boundary in the same read."""
     try:
         fd = _open(root, Path(log))
         try:
             info = os.fstat(fd)
             if not stat.S_ISREG(info.st_mode):
-                return [], []
+                return [], [], None
             offset = max(0, info.st_size - _LIMIT)
             data = os.pread(fd, _LIMIT, offset)
         finally:
             os.close(fd)
     except (OSError, TypeError, ValueError):
-        return [], []
-    plan, activity = [], []
-    for line in reversed(data.split(b"\n")[int(bool(offset)) :]):
+        return [], [], None
+    plan, activity, started = [], [], None
+    lines = data.split(b"\n")
+    for i in range(len(lines) - 1, int(bool(offset)) - 1, -1):
+        line = lines[i]
+        # A plan and the six visible signals can precede the start marker in
+        # this reverse scan. Keep looking for that boundary before stopping.
+        if plan and len(activity) == 6 and b"task_started" not in line:
+            continue
         if not line or len(line) > 256 * 1024:
             continue
         try:
@@ -87,7 +97,28 @@ def timeline(root, log):
             continue
         label = signal[1]
         if len(activity) < 6 and (not activity or activity[-1]["text"] != label):
-            activity.append({"text": label, "at": _timestamp(event.get("timestamp"))})
-        if payload.get("type") == "task_started" or (plan and len(activity) == 6):
+            at = _timestamp(event.get("timestamp"))
+            activity.append({"text": label, "at": at.isoformat(timespec="seconds") if at else None})
+        if payload.get("type") == "task_started":
+            started = _timestamp(event.get("timestamp"))
+            # A legacy, untimed first line cannot have a previous turn in this
+            # log. An untimed follow-up or a clipped tail is ambiguous.
+            if i == 0 and "timestamp" not in event:
+                started = _EARLIEST
             break
-    return plan, list(reversed(activity))
+    return plan, list(reversed(activity)), started
+
+
+def timeline(root, log, reports=()):
+    """Keep earlier and unassignable reports out of the selected turn."""
+    plan, activity, started = _turn(root, log)
+    current, history = [], []
+    for report in sorted(reports, key=lambda s: _timestamp(s.get("at")) or _EARLIEST)[-12:]:
+        at = _timestamp(report.get("at"))
+        if started and at and at > started:
+            current.append(report)
+        else:
+            history.append(report)
+    source = "plan" if plan else "reported" if current else "events"
+    return dict(stages=plan or current or activity, stageSource=source,
+                updates=current if plan else [], updateHistory=history)

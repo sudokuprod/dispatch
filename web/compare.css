@@ -19,6 +19,7 @@
 #project-queue code { color:var(--muted); font-size:.82rem }
 #project-queue button[data-state=pass] span { color:var(--ok) }
 #project-queue button[data-state=fail] span { color:var(--bad) }
+#project-queue button[data-state=setup] span,
 #project-queue button[data-state=stale] span { color:var(--wait) }
 #projects article { padding-top:calc(var(--padding) - .35rem) }
 .project-head,.project-version,.project-check { padding:0 var(--padding) }
@@ -47,7 +48,7 @@
 .project-verdict { font-weight:550; font-size:.9375rem; gap:.48rem }
 .project-verdict[data-state=pass] { color:var(--ok) }
 .project-verdict[data-state=fail] { color:var(--bad) }
-.project-verdict[data-state=stale],.project-verdict[data-state=interrupted] { color:var(--wait) }
+.project-verdict[data-state=setup],.project-verdict[data-state=stale],.project-verdict[data-state=interrupted] { color:var(--wait) }
 .project-time { font-variant-numeric:tabular-nums }
 .project-actions { border-top:1px solid var(--line); padding:1rem var(--padding); gap:.4rem }
 .project-actions .address { margin-right:auto }
@@ -55,6 +56,8 @@
 .project-error,.problem { margin:0 var(--padding) 1.25rem }
 .problem { padding:1rem; border-radius:var(--radius); background:color-mix(in srgb,var(--bad) 8%,var(--surface)); font-size:.9375rem }
 .problem strong { color:var(--bad) }
+.problem.setup-note { background:var(--soft); overflow-wrap:anywhere }
+.problem.setup-note strong { color:var(--ink) }
 .problem p { margin-top:.35rem; color:var(--ink) }
 #check-problem { margin:1rem 0 0 }
 @media (min-width:53.01rem) {

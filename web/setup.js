@@ -6,6 +6,7 @@ let demoBusy = false;
 
 function verdictText(result, state) {
   if (result?.queued) return 'Checking…';
+  if (state === 'setup') return result.setup ? 'Setup needed' : 'Ready to check';
   let text = checkText[state] || checkText.missing;
   if (result?.kind === 'connected') text = text.replace('Full check', result.smoke ? 'Smoke check' : 'Project check');
   return text;
@@ -81,6 +82,7 @@ function checkoutCard(project) {
   function draw() {
     const p = result?.preview;
     const state = result?.check.state;
+    const preparing = state === 'setup';
     const unavailable = !project.available || result?.gone;
     const checking = result?.queued || state === 'running' || (!result && project.queued);
     const branch = result?.branch || '';
@@ -111,7 +113,15 @@ function checkoutCard(project) {
     el('.project-time').textContent = checking ? '' : [clock(result?.check.at, true), duration(result?.check.ms)].filter(Boolean).join(' · ');
     el('.address').dataset.state = p?.state || '';
     el('.address').textContent = p?.port ? ':' + p.port : p?.state === 'error' ? 'Failed' : 'Stopped';
-    showProblem(el('.problem'), result);
+    const message = el('.problem');
+    message.classList.toggle('setup-note', preparing);
+    if (preparing) {
+      message.hidden = false;
+      message.querySelector('strong').textContent = result.setup ? 'Set up this checkout' : 'Dependencies found';
+      message.querySelector('p').textContent = result.setup || (result.startPreview
+        ? 'Run the first check to start the preview when it passes.'
+        : 'Run the first check to verify this checkout.');
+    } else showProblem(message, result);
     if (!running && p?.state === 'error' && p.message) {
       error.textContent = p.message;
       error.hidden = false;
@@ -125,7 +135,9 @@ function checkoutCard(project) {
       p?.state === 'error' ? 'Retry preview' : 'Start preview');
     stop.hidden = !p?.port;
     stop.disabled = running;
-    retry.disabled = running || unavailable || checking;
+    launch.hidden = preparing;
+    retry.classList.toggle('primary', preparing && !result.setup);
+    retry.disabled = running || unavailable || checking || (preparing && Boolean(result.setup));
     layoutProjects();
   }
 
@@ -187,6 +199,7 @@ function checkoutCard(project) {
       if (tick !== seq) { tab?.close(); return; }
       fresh = true;
       result = data.result;
+      if (kind === 'check' && !result) project = {...project, queued:true};
       if (kind === 'open') visitPreview(tab, result.preview);
     } catch (reason) {
       tab?.close();

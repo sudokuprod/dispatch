@@ -40,23 +40,24 @@ jobs:
             (
               cd "$out"
               if [ "$RUNNER_OS" = Linux ]; then
-                sha256sum -c dispatch-*.tar.gz.sha256
+                sha256sum -c dispatch-*.zip.sha256
               else
-                shasum -a 256 -c dispatch-*.tar.gz.sha256
+                shasum -a 256 -c dispatch-*.zip.sha256
               fi
             )
           done
           cd "$RUNNER_TEMP"
-          cmp first/dispatch-*.tar.gz.sha256 second/dispatch-*.tar.gz.sha256
-          cmp first/dispatch-*.tar.gz second/dispatch-*.tar.gz
+          cmp first/dispatch-*.zip.sha256 second/dispatch-*.zip.sha256
+          cmp first/dispatch-*.zip second/dispatch-*.zip
 
       - name: Run offline acceptance and tests from the unpacked archive
         run: |
           set -eu
           cd "$RUNNER_TEMP"
           mkdir unpacked verify-home
-          tar -xzf first/dispatch-*.tar.gz -C unpacked
+          unzip -q first/dispatch-*.zip -d unpacked
           cd unpacked/dispatch-*
+          test -x Dispatch.command
           test "$(cat REVISION)" = "$GITHUB_SHA"
           if [ "$RUNNER_OS" = Linux ]; then
             set -- --require-linux

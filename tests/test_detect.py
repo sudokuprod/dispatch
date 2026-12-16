@@ -12,7 +12,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from dispatch_core.detect import detect
+from dispatch_core.detect import current_static, detect
 from dispatch_core.previews import Previews
 from dispatch_core.workspace import recipe
 
@@ -111,6 +111,25 @@ class DetectionTest(unittest.TestCase):
         other = self.package.rename(self.root / "other.json")
         self.package.symlink_to(other)
         self.assertEqual(detect(self.root)["stack"], "Unknown")
+
+    def test_only_exact_built_in_html_commands_are_portable(self):
+        (self.root / "index.html").write_text("Example")
+        detected = detect(self.root)
+        prior = ["/previous/bin/python3.9", "-IBS", "/old zip/dispatch_core/static_site.py", "--site", "."]
+        preview = prior + ["--port", "{port}"]
+        check = prior + ["--check"]
+        self.assertEqual(current_static(preview), shlex.split(detected["preview"]))
+        self.assertEqual(current_static(check, check=True), shlex.split(detected["check"]))
+        self.assertEqual(current_static(preview, check=True), preview)
+        self.assertEqual(current_static(check), check)
+        for index, value in ((0, "python3"), (0, "/custom/tool"), (1, "-B"),
+                             (2, "dispatch_core/static_site.py"), (2, "/other/static_site.py"),
+                             (2, "/old/../dispatch_core/static_site.py"), (3, "--root"), (4, "private"),
+                             (5, "--socket"), (6, "8080")):
+            custom = preview.copy()
+            custom[index] = value
+            self.assertEqual(current_static(custom), custom)
+        self.assertEqual(current_static(preview + ["--other"]), preview + ["--other"])
 
     def test_static_detection_prefers_public_and_explicit_project_check(self):
         (self.root / "index.html").write_text("wrong page")

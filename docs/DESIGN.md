@@ -105,3 +105,5 @@ At 53rem and below, stack tasks with questions first. Review puts its queue abov
 - Start both previews. Stop one and verify the other still opens. Check launch progress, failure and retry.
 - Edit a checked file. Replace the old pass with **Check outdated**. Require a fresh check before opening and offer **Restart** if the preview still serves older files.
 - When offline, mark the check unavailable and disable preview actions. On an empty board, show the command to create the first task.
+
+**Two-agent review, 16 December 2026.** A reviewer opening a session needs the latest turn’s work and the check for that checkout. Keep earlier updates in a collapsed **Update history**. Show **Setup needed** in a neutral style until the local tools are available. Then offer **Run check** as the primary action. Reserve a failed check for a command that actually ran.

@@ -7,7 +7,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from .connections import Connections
+from .connections import Connections, node_setup
 from .detect import detect
 from .projects import check_arguments
 from .reviews import local_handoffs
@@ -73,7 +73,10 @@ def _suggest(args):
                 raise ValueError("Cancelled. Nothing was connected.")
         except EOFError:
             raise ValueError("No confirmation. Nothing was connected.") from None
-    return root, commands, proposal["stack"], proposal["smoke"] and not args.check, auto
+    stack = proposal["stack"]
+    if args.preview and stack == "Static HTML":
+        stack = "Static HTML (custom preview)"
+    return root, commands, stack, proposal["smoke"] and not args.check, auto
 
 
 def fork_checkout(projects, project, name, *, path=None, manual=False, expected=None):
@@ -127,6 +130,13 @@ def run(args):
                     owner = str(uuid.UUID(owner))
                 except ValueError:
                     raise ValueError("Supply a valid Codex session UUID.") from None
+    if args.action in ("connect", "fork"):
+        setup = node_setup(project)
+        if setup:
+            print("Connected. No check has run yet.")
+            print(setup)
+            print("When ready, choose Run check or run python3 dispatch.py recheck " + shlex.quote(project["root"]))
+            return 2
     verdict = service.check(project, owner)
     label = "Smoke check" if project["smoke"] else "Project check"
     print(f"{label}: {verdict}. Open Projects in Dispatch or run python3 dispatch.py.")
