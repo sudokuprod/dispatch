@@ -182,6 +182,12 @@ $('#connect').onclick = () => {
   toggleSetup($('#setup').hidden);
   if (!$('#setup').hidden) ($('#choose').hidden ? $('#checkout') : $('#choose')).focus();
 };
+$('#setup').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || choosing || submitting || $('#connect').hidden || firstRun) return;
+  event.preventDefault();
+  toggleSetup(false);
+  $('#connect').focus();
+});
 $('#copy-command').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('#connect-command').textContent);

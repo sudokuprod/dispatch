@@ -35,8 +35,12 @@ function duration(ms) {
   return ms < 1000 ? ms + ' ms' : (ms/1000).toFixed(1) + ' s';
 }
 
+const stepLists = new WeakMap();
 function renderSteps(selector, items) {
   const el = $(selector);
+  const signature = JSON.stringify(items);
+  if (stepLists.get(el) === signature) return;
+  stepLists.set(el, signature);
   const fragment = document.createDocumentFragment();
   for (const {text, status, detail, title} of items) {
     const row = document.createElement('li');
@@ -235,6 +239,7 @@ function showFiles(entries, reset) {
   lastFileList = signature;
   const tree = $('#file-tree'), jump = $('#to-files');
   const focus = tree.contains(document.activeElement) && document.activeElement.dataset.path;
+  const scroll = reset ? 0 : tree.scrollTop;
   const folders = new Map();
   if (!reset) {
     for (const title of tree.querySelectorAll('summary')) folders.set(title.dataset.path, title.parentElement.open);
@@ -254,6 +259,7 @@ function showFiles(entries, reset) {
   if (files.hidden) scope.push('Some paths are hidden.');
   setText('#file-scope', scope.join(' '));
   tree.append(...folderList(ordered, folders, count <= 12).children);
+  tree.scrollTop = scroll;
   if (focus) {
     const next = [...tree.querySelectorAll('[data-path]')].find(el => el.dataset.path === focus);
     (next || $('#file-heading')).focus({preventScroll:true});
@@ -315,6 +321,19 @@ for (const button of eventButtons) {
 
 // Reuse unchanged entries. Polling should preserve expanded file lists and keyboard focus.
 const feedRows = new Map();
+function replaceEntry(old, row) {
+  const more = row.querySelector('details');
+  if (more && old.querySelector('details[open]')) more.open = true;
+  const focus = old.contains(document.activeElement) && document.activeElement;
+  old.replaceWith(row);
+  if (!focus) return;
+  const target = focus.matches('code')
+    ? [...row.querySelectorAll('code')].find(el => el.textContent === focus.textContent)
+    : more?.querySelector('summary');
+  if (target?.matches('code')) target.tabIndex = -1;
+  (target || feedList).focus({preventScroll:true});
+}
+
 function showFeed(data, reset) {
   const entries = data.feed?.entries || [];
   const agent = agentName(data);
@@ -343,7 +362,7 @@ function showFeed(data, reset) {
       row.dataset.issue = String(failed || interrupted || Boolean(entry.recovered));
       if (cached) {
         if (cached.row === next) next = row;
-        cached.row.replaceWith(row);
+        replaceEntry(cached.row, row);
       }
       cached = {row, signature};
       feedRows.set(entry.id, cached);
@@ -354,16 +373,20 @@ function showFeed(data, reset) {
   const focus = [...feedList.children].findIndex(row => row.contains(document.activeElement));
   limitFeed(!reset && (feedToggle.getAttribute('aria-expanded') === 'true' || focus >= recentLimit));
   showFiles(entries, reset);
-  const actions = entries.filter(entry => entry.kind !== 'turn').length;
+  const actions = entries.filter(entry => entry.kind !== 'turn');
   const summary = [];
-  if (actions) summary.push(actions + (actions === 1 ? ' action' : ' actions'));
+  // When checks are the only actions the filter already gives their count.
+  if (actions.some(entry => !['check','verification'].includes(entry.kind))) {
+    summary.push(actions.length + (actions.length === 1 ? ' action' : ' actions'));
+  }
   if (failures) summary.push(failures + ' failed');
   if (stopped) summary.push(stopped + ' stopped');
   if (retries) summary.push(retries + (retries === 1 ? ' retry passed' : ' retries passed'));
-  if (!actions) {
+  if (!actions.length) {
     summary.push(data.status === 'working' ? 'Waiting for file changes or checks.' : 'No file changes or checks recorded.');
   }
   setText('#feed-summary', summary.join(' · '));
+  $('#feed-summary').hidden = !summary.length;
   $('#feed-limit').hidden = !data.feed?.truncated;
 }
 
@@ -374,7 +397,7 @@ function showStages(data, reset) {
     stageCopy[stageSource] ? data.stages || [] : [];
   const plan = $('#session-plan');
   const isPlan = stageSource === 'plan';
-  if (reset || plan.hidden || plan.dataset.source !== stageSource) {
+  if (reset || plan.dataset.source !== stageSource) {
     plan.open = stages.length <= 4 && (stageSource !== 'events' || !data.feed?.entries?.some(e => e.kind === 'files'));
   }
   plan.dataset.source = stageSource;
@@ -385,7 +408,6 @@ function showStages(data, reset) {
   setText('#stage-progress', isPlan ? complete + ' of ' + stages.length + ' done' : String(stages.length));
   const history = $('#update-history');
   history.hidden = !data.updateHistory?.length;
-  if (history.hidden) history.open = false;
   renderSteps('#update-history ol', (data.updateHistory || []).map(s => ({
     text:s.text, detail:clock(s.at, true),
   })));
@@ -394,6 +416,7 @@ function showStages(data, reset) {
     text:s.text, detail:clock(s.at), title:clock(s.at, true),
   })));
   setText('#stage-source', isPlan ? agentName(data) + ' plan' : stageCopy[stageSource] || 'Latest turn activity');
+  $('#agent-progress').hidden = plan.hidden && history.hidden && $('#updates').hidden;
   renderSteps('#timeline', stages.map((s, i) => ({
     text:s.text, detail:phase[s.status] || clock(s.at), title:clock(s.at, true),
     status:s.status || (i === stages.length-1 ? 'latest' : ''),
@@ -412,12 +435,23 @@ function showCheck(result) {
   const command = result?.kind === 'connected' && result.checkLabel;
   $('#check-command').hidden = !command;
   setText('#check-command', command || '');
-  const facts = [check.rev?.slice(0,8), clock(check.at, true), duration(check.ms)].filter(Boolean);
+  const steps = check.steps || [];
+  const single = result?.kind === 'connected' && steps.length === 1 && steps[0].name === 'Project check'
+    && state === (steps[0].ok ? 'pass' : 'fail') ? steps[0] : null;
+  const rev = check.rev !== result?.rev ? check.rev?.slice(0,8) : '';
+  const facts = [rev, clock(check.at, true)].filter(Boolean);
+  const total = duration(check.ms);
+  const commandTime = duration(single?.ms);
+  if (commandTime && commandTime !== total) {
+    facts.push('Command ' + commandTime);
+    if (total) facts.push('Total ' + total);
+  } else if (total) facts.push(total);
   for (const outcome of ['passed','failed']) {
     if (Number.isInteger(check[outcome])) facts.push(check[outcome] + ' ' + outcome);
   }
-  setText('#checked', facts.join(' · ') || 'A finished turn alone does not verify the code.');
-  renderSteps('#steps', (check.steps || []).map(s => ({
+  setText('#checked', facts.join(' · '));
+  $('#checked').hidden = !facts.length;
+  renderSteps('#steps', (single ? [] : steps).map(s => ({
     text:s.name, status:s.ok ? 'completed' : 'failed',
     detail:[s.ok ? 'Passed' : 'Failed', duration(s.ms)].filter(Boolean).join(' · '),
   })));
@@ -434,7 +468,11 @@ function showPreview(data) {
   const ready = p.state === 'ready';
   const starting = p.state === 'starting';
   const attach = !r || r.kind === 'checks';
-  displayFrame($('#session-frame'), r, data.project, managed);
+  const connected = r?.kind === 'connected';
+  $('#result').classList.toggle('connected', connected);
+  $('#outcome-title').classList.toggle('sr', connected);
+  $('#check-title').classList.toggle('sr', connected);
+  displayFrame($('#session-frame'), r, data.project, managed && p.embed !== false);
   $('#link-project').hidden = !attach || !data.projectId;
   $('#link-project').onclick = () => {
     reviewProject(data.projectId);
@@ -447,7 +485,9 @@ function showPreview(data) {
     ? data.projectId ? 'This folder is connected. Open the project for its current preview and check.'
       : 'This session has no registered preview. You can still follow its progress here.'
     : 'Open the version registered by the agent.'));
-  setText('#version', [r?.branch, r?.rev?.slice(0,8), r?.kind === 'connected' && r.previewLabel].filter(Boolean).join(' · '));
+  const version = [r?.branch, r?.rev?.slice(0,8), connected && r.previewLabel].filter(Boolean);
+  setText('#version', version.join(' · '));
+  $('#version').hidden = !version.length;
   $('#manual').hidden = !r?.verify;
   setText('#manual p', r?.verify || '');
   $('#how').hidden = !attach || Boolean(data.projectId);
@@ -464,8 +504,11 @@ function showPreview(data) {
   primary.classList.toggle('primary', !retryFirst);
   primary.disabled = busy || starting || stale || blocked;
   const text = busy || starting ? 'Opening…' : p.state === 'error' ? 'Retry preview' : 'Open preview';
-  primary.innerHTML = icon(ready ? 'arrow' : 'play');
-  primary.append(text);
+  if (primary.textContent !== text || primary.dataset.ready !== String(ready)) {
+    primary.dataset.ready = String(ready);
+    primary.innerHTML = icon(ready ? 'arrow' : 'play');
+    primary.append(text);
+  }
   stopButton.hidden = !managed || !p.port;
   stopButton.disabled = busy;
   $('#port').hidden = !p.port;
@@ -487,8 +530,22 @@ function showPreview(data) {
   $('.review-actions').hidden = attach;
 }
 
+// A separate-tab preview leaves room for the plan alongside the event log.
+function placeProgress() {
+  const progress = $('#agent-progress');
+  const compact = $('#session-frame').hidden && $('#session-files').hidden;
+  const target = compact ? $('.outcome') : $('.stages');
+  if (target === progress.parentElement) return;
+  const focus = progress.contains(document.activeElement) ? document.activeElement : null;
+  target.insertBefore(progress, compact ? null : $('#feed-filters'));
+  focus?.focus({preventScroll:true});
+}
+
+// A failed refresh clears actionable data, not the reader's disclosures.
+let displayedSession;
 function display(data) {
-  const first = details?.id !== data.id;
+  const first = displayedSession !== data.id;
+  displayedSession = data.id;
   details = data;
   $('#loading').hidden = true;
   $('#review-content').hidden = false;
@@ -514,6 +571,7 @@ function display(data) {
   showStages(data, first);
   showPreview(data);
   showCheck(data.result);
+  placeProgress();
   if (first) $('#session-title').focus({preventScroll:true});
 }
 
@@ -620,6 +678,7 @@ function navigate() {
   document.title = active ? 'Dispatch · Session review' : 'Dispatch · Local projects';
   clearFrame($('#session-frame'));
   if (active) {
+    displayedSession = null;
     for (const card of connectedCards.values()) card.suspend();
     layoutProjects();
     if (!previous) lastRow = key;

@@ -21,20 +21,45 @@ $('#to-projects').insertAdjacentHTML('beforeend', icon('next'));
 const sourcesButton = $('#agents-toggle');
 const sourcesPanel = $('#agents');
 $('#source-alert').insertAdjacentHTML('beforeend', icon('warning'));
-sourcesButton.onclick = () => {
-  sourcesPanel.hidden = !sourcesPanel.hidden;
-  sourcesButton.setAttribute('aria-expanded', String(!sourcesPanel.hidden));
-  if (!sourcesPanel.hidden) {
-    $('.workspace').scrollTop = 0;
+function setSources(open, restore = false) {
+  sourcesPanel.hidden = !open;
+  sourcesButton.setAttribute('aria-expanded', String(open));
+  if (open) {
+    closeMenus();
+    const id = center.currentProject();
+    if (id || agentProject.options.length !== 2) {
+      // Never retain another checkout's command when the current one is unavailable.
+      agentProject.value = [...agentProject.options].some(o => o.value === id) ? id : '';
+      updateAgentCommands();
+    }
+    sourcesPanel.scrollTop = 0;
     sourcesPanel.querySelector('h2').focus({preventScroll:true});
+  } else if (restore) sourcesButton.focus({preventScroll:true});
+}
+sourcesButton.onclick = () => setSources(sourcesPanel.hidden);
+$('#close-sources').onclick = () => setSources(false,true);
+function leaveSources(event) {
+  if (!sourcesPanel.hidden && !sourcesPanel.contains(event.target) &&
+      !sourcesButton.contains(event.target)) setSources(false);
+}
+document.addEventListener('focusin', leaveSources);
+document.addEventListener('click', leaveSources);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !sourcesPanel.hidden) {
+    event.preventDefault();
+    setSources(false,true);
   }
-};
-sourcesPanel.onkeydown = event => {
-  if (event.key === 'Escape') {
-    sourcesButton.click();
-    sourcesButton.focus();
-  }
-};
+});
+for (const part of sourcesPanel.querySelectorAll('details')) {
+  part.addEventListener('toggle', () => {
+    if (!part.open) return;
+    for (const other of sourcesPanel.querySelectorAll('details[open]')) {
+      if (other !== part) other.open = false;
+    }
+    const box = part.getBoundingClientRect(), panel = sourcesPanel.getBoundingClientRect();
+    if (box.top < panel.top || box.bottom > panel.bottom) sourcesPanel.scrollTop += box.top - panel.top - 8;
+  });
+}
 
 function isCodex(session) {
   return !session.provider || session.provider === 'codex';
@@ -105,6 +130,10 @@ function updateAgentCommands() {
 }
 agentProject.onchange = updateAgentCommands;
 
+function checkoutName(projects, id, name) {
+  return projects.some(p => p.name === name && p.id !== id) ? name + ' · ' + id.slice(0,8) : name;
+}
+
 function showAgentProjects(projects = []) {
   const choices = projects.filter(p => p.available && uuid.test(p.id)).map(p => [p.id, p.name]);
   const snapshot = JSON.stringify(choices);
@@ -112,7 +141,7 @@ function showAgentProjects(projects = []) {
   const previous = agentProject.value;
   const first = !projectSnapshot || projectSnapshot === '[]';
   projectSnapshot = snapshot;
-  const options = choices.map(([id, name]) => new Option(name + ' · ' + id.slice(0, 8), id));
+  const options = choices.map(([id, name]) => new Option(checkoutName(projects,id,name), id));
   agentProject.replaceChildren(new Option('Choose a project', ''), ...options);
   if (choices.some(([id]) => id === previous)) agentProject.value = previous;
   else agentProject.value = first && choices.length === 1 ? choices[0][0] : '';
@@ -230,6 +259,8 @@ function update(row, session) {
   const actionText = session.hasResult ? 'View result' : 'Details';
   link.setAttribute('aria-label', [actionText, labeledSession(session), project,
     unlinked ? 'Unlinked folder' : '', label].filter(Boolean).join(' · '));
+  parts['.activity'].hidden = !activity || (status === 'done' && /^(Turn completed|Finished|Done)$/i.test(activity))
+    || (status === 'unknown' && activity === 'No activity data');
   parts['.agent-name'].hidden = !values['.agent-name'];
   item.querySelector('.go span').textContent = actionText;
   item.dataset.result = String(session.hasResult);
@@ -247,7 +278,10 @@ function message(title, copy, reset = false) {
   button.onclick = () => {
     search.value = '';
     selected = 'all';
-    if ($('#agent-filter').value) location.hash = 'agents';
+    if ($('#agent-filter').value && !$('#agent-scope').hidden) {
+      $('#agent-filter').value = '';
+      $('#agent-filter').onchange();
+    }
     render();
     search.focus();
   };
@@ -258,7 +292,7 @@ function included(session, filter) {
 }
 
 function render() {
-  const waiting = sessions.filter(s => s.status === 'waiting');
+  const waiting = sessions.filter(s => s.status === 'waiting' && center.inScope(s));
   const attention = $('#attention');
   attention.hidden = !waiting.length;
   if (waiting.length) {
@@ -272,7 +306,9 @@ function render() {
   for (const button of filters) {
     const filter = button.dataset.filter;
     button.setAttribute('aria-pressed', String(filter === selected));
-    button.querySelector('span').textContent = matches.filter(s => included(s, filter)).length;
+    const count = matches.filter(s => included(s, filter)).length;
+    button.querySelector('span').textContent = count;
+    button.hidden = !count && filter !== selected && filter !== 'all';
   }
   const shown = matches.filter(s => included(s, selected));
   const announcement = shown.length + ' matching sessions';
@@ -309,6 +345,7 @@ function unavailable(state) {
     offline:['Disconnected from Dispatch', 'Check the local server. If you restarted it, use the new URL in your terminal.'],
   };
   $('#sync').textContent = state === 'missing' ? 'Optional' : 'Retrying…';
+  $('#sync').removeAttribute('title');
   $('#sync').dataset.live = state === 'missing' ? 'optional' : 'false';
   $('.tools').hidden = true;
   $('#about').hidden = true;
@@ -350,7 +387,8 @@ async function refresh() {
     $('.tools').hidden = !sessions.length;
     $('#about').hidden = !sessions.length;
     $('#sync').dataset.live = 'true';
-    $('#sync').textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB');
+    $('#sync').textContent = 'Live';
+    $('#sync').title = 'Updated ' + new Date().toLocaleTimeString('en-GB');
     render();
   } catch {
     unavailable('offline');

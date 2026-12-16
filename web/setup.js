@@ -97,11 +97,11 @@ function checkoutCard(project) {
     const label = unavailable ? 'Checkout missing. Reconnect the original folder.'
       : result?.issue ? 'Check could not start. Verify the checkout.'
       : checking ? 'Checking…' : result ? verdictText(result, state) : 'Reading check…';
-    el('h2 bdi').textContent = choice.querySelector('strong').textContent = project.name;
+    el('h2 bdi').textContent = choice.querySelector('strong').textContent = project.displayName || project.name;
     projectMark(el('.project-mark'), project.name);
     el('.project-stack').textContent = [project.stack === 'Unknown' ? 'Custom' : project.stack,
       project.auto ? 'Auto' : 'Manual'].join(' · ');
-    el('.more').setAttribute('aria-label','Project actions for ' + project.name);
+    el('.more').setAttribute('aria-label','Project actions for ' + (project.displayName || project.name));
     el('.fork').disabled = !canFork();
     el('.related').hidden = !linked;
     if (linked) {
@@ -136,6 +136,8 @@ function checkoutCard(project) {
       error.dataset.retry = 'true';
     }
     const ready = p?.state === 'ready';
+    if (ready && p.embed === false) launch.title = 'Open preview in a separate tab';
+    else launch.removeAttribute('title');
     launch.disabled = !canFork() || checking || p?.state === 'starting';
     launch.innerHTML = icon(ready ? 'arrow' : 'play');
     launch.append(p?.state === 'starting' ? 'Starting…' : ready ? 'Open preview' :
@@ -285,7 +287,7 @@ function updateSetup(data) {
       $('#projects').append(card.item);
       $('#project-queue').append(card.choice);
     }
-    connectedCards.get(p.id).update(p, data.sessions.find(s => s.id === p.sessionId));
+    connectedCards.get(p.id).update({...p,displayName:checkoutName(projects,p.id,p.name)}, data.sessions.find(s => s.id === p.sessionId));
   }
   $('#comparison').hidden = !projects.length;
   layoutProjects();

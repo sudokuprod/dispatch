@@ -7,12 +7,23 @@ const center = (() => {
   const desk = $('.desk'), hub = $('#hub'), body = $('#hub-body'), index = $('#hub-list');
   const scope = $('#agent-filter'), notice = $('#hub-notice');
   let view, target, model, routeKey, scheduled = false, remembered = '';
-  let lastProject = '';
+  let lastProject = '', homeFilter, singleCheckout = '';
+  let savedSearch = '', savedFilter = 'all';
   let cache, pending, lastCheck, disconnected = false;
   const titles = {projects:'Projects', quality:'Quality', radar:'Radar', resources:'Resources'};
   const showPreviews = () => view === 'home';
+  const projectViews = ['projects','quality','radar'];
+  function currentProject() {
+    const projects = model?.projects || [];
+    if (projectViews.includes(view) || view === 'agents') return target || (projects.length === 1 ? projects[0].id : '');
+    if (view === 'home' && focusedProject) return focusedProject;
+    return projects.length === 1 ? projects[0].id : view === 'resources' ? lastProject : '';
+  }
   const unlinked = s => !s.projectId && Boolean(model?.projects?.some(p => p.name === s.project));
-  const inScope = s => view !== 'agents' || !target || s.projectId === target;
+  const inScope = s => {
+    const id = view === 'agents' ? target : view === 'home' ? homeFilter : '';
+    return !id || s.projectId === id;
+  };
   function changed() {
     if (scheduled) return;
     scheduled = true;
@@ -28,9 +39,11 @@ const center = (() => {
     const search = preserve && find('.report-search')?.value;
     const filter = preserve && find('.report-select')?.value;
     const activeRun = preserve && find('[data-filter-run][aria-pressed=true]')?.dataset.filterRun;
-    const expanded = preserve && find('details')?.open;
+    const expanded = new Set(preserve ? [...element.querySelectorAll('details[open]')].map(e=>e.className) : []);
+    const position = find('.report-search')?.selectionStart;
     const items = () => [...element.querySelectorAll('a,button,input,select,summary')];
     const focusKey = el => [el.tagName,el.getAttribute('href'),el.dataset.action,el.dataset.filterRun,
+      el.closest('details')?.className,el.closest('li')?.dataset.run,
       el.closest('[data-project]')?.dataset.project,el.className].join('|');
     const active = document.activeElement;
     const focused = preserve && element.contains(active) && active !== element ? focusKey(active) : '';
@@ -42,13 +55,17 @@ const center = (() => {
       find('.report-select').value = filter;
       find('.report-select').onchange();
     }
-    if (expanded && find('details')) find('details').open = true;
+    for (const part of element.querySelectorAll('details')) {
+      if (expanded.has(part.className)) part.open = true;
+    }
+    if (search && position != null) find('.report-search')?.setSelectionRange(position,position);
     if (activeRun) find('[data-filter-run="' + activeRun + '"]')?.click();
     if (focused) items().find(el => focusKey(el) === focused)?.focus({preventScroll:true});
   }
-  function invalidate() {
+  function invalidate(keepReport = false) {
     pending?.abort();
-    pending = cache = lastCheck = null;
+    pending = lastCheck = null;
+    if (!keepReport) cache = null;
   }
 
   function load(path, stamp) {
@@ -92,8 +109,8 @@ const center = (() => {
     const marked = card.item.querySelector('.project-mark').dataset.mark;
     plate.hidden = !(p.available && single && snap.fresh && rows.length && !frame.dataset.version);
     if (!plate.hidden) {
-      plate.dataset.mark = marked;
-      replace(plate,[p.name,rows.map(s=>[s.status,s.updated]),new Date().toDateString()],
+      card.item.querySelector('.project-head').dataset.mark = marked;
+      replace(plate,[p.name,rows.map(s=>s.status)],
         () => reports.activity(p,rows));
     }
     strip.hidden = !single || !p.available || !snap.fresh;
@@ -107,12 +124,13 @@ const center = (() => {
     const rows = model.sessions || [];
     const peers = id => rows.filter(s => s.projectId === id);
     const cards = connectedCards;
-    const details = ['projects','quality','radar'].includes(view);
+    const details = projectViews.includes(view);
     const selected = details && target ? projects.find(p => p.id === target) :
       projects.find(p => p.id === lastProject) || projects[0];
     if (details && selected) lastProject = selected.id;
     const reporting = details || (view === 'home' && projects.length === 1);
-    const p = selected, card = p && cards.get(p.id);
+    const p = selected && {...selected,displayName:checkoutName(projects,selected.id,selected.name)};
+    const card = p && cards.get(p.id);
     const r = card?.read().result;
     const path = view === 'resources' ? '/api/resources' : reporting && p?.available ?
       '/api/projects/' + p.id + (view === 'radar' ? '/radar' : '/insights') : null;
@@ -127,7 +145,10 @@ const center = (() => {
       return;
     }
     if (!details && view !== 'resources') return;
-    const key = view + ':' + (p?.id || '');
+    const key = view + ':' + (details ? p?.id || target : '');
+    const solo = !details || (projects.length <= 1 && (!projects.length || Boolean(p)));
+    hub.classList.toggle('solo',solo);
+    index.hidden = solo;
     const same = routeKey === key;
     routeKey = key;
     const statuses = projects.map(item => cards.get(item.id)?.read());
@@ -135,8 +156,8 @@ const center = (() => {
     const compact = projects.map((item,i)=>[item.id,item.name,item.available,sizes[i],statuses[i]?.fresh,
       statuses[i]?.result?.check.state,statuses[i]?.result?.queued,statuses[i]?.result?.stale]);
     replace(index,[key,compact],() => {
-      if (view === 'resources') return reports.note('Preview servers, active checks and the tools running Dispatch.');
-      return projects.map((item,i) => reports.indexRow(item,view,item === p,statuses[i],sizes[i]));
+      if (solo) return [];
+      return projects.map((item,i) => reports.indexRow(item,view,item === selected,statuses[i],sizes[i],checkoutName(projects,item.id,item.name)));
     });
     if (view === 'resources') {
       message(record?.error ? 'Runtime details unavailable.' : '',!!record?.error);
@@ -159,7 +180,7 @@ const center = (() => {
     } else {
       message('');
       const subset = peers(p.id);
-      if (view === 'radar') replace(body,[key,p.name,facts],()=>reports.radar(p,facts),same);
+      if (view === 'radar') replace(body,[key,p.displayName,facts],()=>reports.radar(p,facts),same);
       else replace(body,[key,p,card.read(),facts,subset],()=>reports[view](p,card,facts,subset),same);
     }
   }
@@ -168,11 +189,29 @@ const center = (() => {
     model = next;
     disconnected = false;
     const projects = next.projects || [];
-    const ids = projects.map(p => [p.id,p.name]);
+    // Persist the checkout in the URL so reload and Back cannot select another folder.
+    if (projectViews.includes(view) && !target && projects.length) {
+      target = projects.find(p=>p.id === lastProject)?.id || projects[0].id;
+      history.replaceState(null,'','#' + view + '/' + target);
+    }
+    if (projectViews.includes(view) && projects.some(p=>p.id === target)) lastProject = target;
+    const ids = projects.map(p => [p.id,checkoutName(projects,p.id,p.name)]);
     replace(scope,ids,() => [new Option('All projects',''), ...ids.map(([id,name])=>new Option(name,id))]);
-    scope.value = view === 'agents' && projects.some(p => p.id === target) ? target : '';
+    const sole = projects.length === 1 ? projects[0].id : '';
+    if (singleCheckout !== sole) {
+      singleCheckout = sole;
+      homeFilter = undefined;
+    }
+    const matches = sole && next.sessions?.some(s => s.projectId === sole);
+    const selectable = matches && next.sessions.some(s => s.projectId !== sole);
+    if (!matches) homeFilter = undefined;
+    // Keep an explicit 'All projects' selection when the index refreshes.
+    if (homeFilter === undefined && selectable) homeFilter = sole;
+    $('#agent-scope').hidden = !(view === 'agents' && projects.length || view === 'home' && selectable);
+    scope.value = view === 'home' ? homeFilter || '' :
+      view === 'agents' && projects.some(p => p.id === target) ? target : '';
     if (scope.value) lastProject = scope.value;
-    $('#agent-project-link').hidden = !scope.value;
+    $('#agent-project-link').hidden = view !== 'agents' || !scope.value;
     $('#agent-project-link').href = '#projects/' + scope.value;
     if (view === 'agents' && target && !scope.value) {
       target = '';
@@ -198,26 +237,60 @@ const center = (() => {
     message('Disconnected. Waiting for the local server.');
   }
 
-  scope.onchange = () => { location.hash = 'agents' + (scope.value ? '/' + scope.value : '') };
+  scope.onchange = () => {
+    selected = 'all';
+    search.value = '';
+    if (view === 'home') {
+      homeFilter = scope.value;
+      render();
+    } else location.hash = 'agents' + (scope.value ? '/' + scope.value : '');
+  };
   $('#overview').addEventListener('click', event => {
     if (!event.target.closest('a[href^="#session/"]')) return;
     const back = $('#back');
     back.href = view === 'home' ? '#home' : location.hash;
     back.lastChild.textContent = titles[view] || (view === 'home' ? 'Overview' : 'Agents');
   });
+  // Reveal the first rows on explicit expansion, never on a background refresh.
+  body.addEventListener('click', event => {
+    const part = event.target.closest('details > summary')?.parentElement;
+    if (!part) return;
+    requestAnimationFrame(() => {
+      if (!part.isConnected || !part.open) return;
+      const rect = part.getBoundingClientRect();
+      const bottom = Math.min(innerHeight, $('.workspace').getBoundingClientRect().bottom);
+      if (rect.top + Math.min(rect.height,180) > bottom) {
+        part.scrollIntoView({block:rect.height > innerHeight * .75 ? 'start' : 'nearest'});
+      }
+    });
+  });
   function route() {
     const [page,id] = location.hash.slice(1).split('/');
-    const previous = view;
+    const previous = view, priorTarget = target;
     const valid = tabs.some(a => a.hash === '#' + page);
     const reviewPage = location.hash === '#current' ||
       /^#session\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(location.hash);
     view = valid ? page : reviewPage ? 'review' : 'home';
     target = /^[a-f0-9-]{36}$/.test(id || '') ? id : '';
-    if (view === 'agents' && target && previous && !['agents','review'].includes(previous)) {
+    if (view === 'agents' && !target && projectViews.includes(previous) && priorTarget) {
+      target = priorTarget;
+      history.replaceState(null,'','#agents/' + target);
+    }
+    if (previous === 'home' && view !== 'home') {
+      savedSearch = search.value;
+      savedFilter = selected;
+    }
+    if (view === 'home' && previous !== 'home') {
+      search.value = savedSearch;
+      selected = savedFilter;
+    }
+    if (view === 'agents' && previous && !['agents','review'].includes(previous)) {
       // A project link promises the complete list for its checkout.
       search.value = '';
       selected = 'all';
     }
+    if (!sourcesPanel.hidden) setSources(false);
+    if (view !== 'home' && wasEmpty === false && !$('#setup').hidden && !choosing) toggleSetup(false);
     desk.dataset.page = view;
     const centerPage = Object.hasOwnProperty.call(titles,view);
     hub.hidden = !centerPage;
@@ -236,13 +309,13 @@ const center = (() => {
       if (model) sync(model);
       if (previous !== 'review' && model?.state === 'connected') render();
     }
-    if (previous === 'agents' && view === 'home') scope.value = '';
     closeMenus();
-    invalidate();
+    // Keep the report mounted during a session review. Revalidate it on return.
+    invalidate(view === 'review' || previous === 'review');
     for (const card of connectedCards.values()) card.renderFrame();
     changed();
   }
   window.addEventListener('hashchange', route);
   route();
-  return {sync,changed,disconnect,inScope,showPreviews,unlinked};
+  return {sync,changed,disconnect,inScope,showPreviews,unlinked,currentProject};
 })();

@@ -49,27 +49,28 @@
         </div>
         <button id="theme" class="icon" aria-label="Switch theme"></button>
       </div>
-    </header>
-    <p id="startup-hint" role="status">If this page stays here, keep Dispatch running and open the latest address printed in its terminal.</p>
-    <div id="overview">
-      <div class="workspace">
         <section id="agents" aria-label="Agent sources" hidden>
           <div>
-            <h2 tabindex="-1">Sources</h2>
+            <div class="sources-heading">
+              <h2 tabindex="-1">Agent sources</h2>
+              <button id="close-sources" class="icon" aria-label="Close agent sources">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+              </button>
+            </div>
             <p id="source-state" role="status">Checking sources…</p>
             <ul id="source-list"></ul>
           </div>
           <div>
-            <h2>Connect an agent</h2>
+            <h3>Connect an agent</h3>
             <div id="agent-target" hidden>
               <label for="agent-project">Connected project</label>
               <select id="agent-project" aria-describedby="agent-guide"></select>
             </div>
             <p id="agent-guide" role="status">Connect a trusted project first to get commands for that folder.</p>
-            <p>With automatic checks on, Dispatch starts a local preview after an external agent’s work passes.</p>
+
             <details>
               <summary>Codex</summary>
-              <p>Start a chat in the connected folder. Dispatch reads the local Codex index automatically, including sessions that use other models.</p>
+              <p>Start a chat in the connected folder. Local Codex sessions appear automatically.</p>
             </details>
             <details>
               <summary>Claude Code</summary>
@@ -95,6 +96,10 @@
             </details>
           </div>
         </section>
+    </header>
+    <p id="startup-hint" role="status">If this page stays here, keep Dispatch running and open the latest address printed in its terminal.</p>
+    <div id="overview">
+      <div class="workspace">
         <section id="hub" hidden aria-labelledby="hub-title">
           <div class="hub-index">
             <div class="hub-head">
@@ -114,6 +119,7 @@
           <h1 id="dashboard-title" tabindex="-1">Projects</h1>
           <button id="to-sessions" class="jump">Sessions</button>
           <div id="connect-actions" hidden>
+            <button id="add-worktree" hidden>Add worktree</button>
             <button id="connect" class="primary" aria-expanded="false" aria-controls="setup">Connect project</button>
             <button id="more-actions" class="more icon" title="More actions" aria-label="More actions" aria-controls="dashboard-menu" aria-expanded="false"></button>
             <div class="action-menu" id="dashboard-menu" role="group" aria-label="Demo actions" hidden>
@@ -173,7 +179,6 @@
               <button id="focus-project" aria-pressed="false">Review</button>
             </div>
             <button id="start-all">Start both previews</button>
-            <button id="add-worktree" hidden>Add worktree</button>
             <a id="attention" hidden><span></span><bdi></bdi></a>
           </div>
           <div id="project-layout">
@@ -212,7 +217,7 @@
           <button class="primary" hidden></button>
         </div>
         <ol id="sessions" aria-label="Sessions in order of attention"></ol>
-        <p id="about">Select a session to review the work and its checks.</p>
+        <p class="sr" id="about">Select a session to review the work and its checks.</p>
       </section>
     </div>
     <div id="review" hidden>
@@ -236,7 +241,7 @@
               <div id="version"></div>
               <a id="link-project" href="#sessions" hidden>Show connected project</a>
               <div class="review-actions">
-                <button id="launch" class="primary">Open preview</button>
+                <button id="launch" class="primary" title="Open preview in a new tab">Open preview</button>
                 <a id="external" class="primary" target="_blank" rel="noopener noreferrer" hidden>Open in local Dispatch</a>
                 <button id="end">Stop</button>
                 <button id="recheck" hidden>Run check</button>
@@ -257,9 +262,9 @@
             <section id="evidence" aria-labelledby="check-title">
               <div class="feed-head">
                 <h2 id="check-title">Checks</h2>
+                <div id="check" class="verdict"></div>
                 <code id="check-command" hidden></code>
               </div>
-              <div id="check" class="verdict"></div>
               <p id="checked"></p>
               <div id="check-problem" class="problem" role="status" hidden><strong></strong><p></p></div>
               <ul id="steps"></ul>
@@ -280,30 +285,32 @@
             </div>
             <p id="feed-summary" role="status"></p>
             <button id="to-files" hidden aria-controls="session-files"></button>
-            <details id="session-plan" hidden>
-              <summary>
-                <span><span id="stage-source"></span><bdi id="stage-current"></bdi></span>
-                <span id="stage-progress"></span>
-              </summary>
-              <ol id="timeline"></ol>
-            </details>
-            <div id="updates" hidden>
-              <h3>Agent updates</h3>
-              <ol></ol>
+            <div id="agent-progress" hidden>
+              <details id="session-plan" hidden>
+                <summary>
+                  <span><span id="stage-source"></span><bdi id="stage-current"></bdi></span>
+                  <span id="stage-progress"></span>
+                </summary>
+                <ol id="timeline"></ol>
+              </details>
+              <div id="updates" hidden>
+                <h3>Agent updates</h3>
+                <ol></ol>
+              </div>
+              <details id="update-history" hidden>
+                <summary>Update history</summary>
+                <ol></ol>
+              </details>
             </div>
             <div id="feed-filters" role="group" aria-label="Filter work stages" hidden>
-              <button data-events="all" aria-pressed="true">All <span></span></button>
+              <button data-events="all" aria-pressed="true">All events</button>
               <button data-events="files" aria-pressed="false">Edits <span></span></button>
               <button data-events="checks" aria-pressed="false">Checks <span></span></button>
               <button data-events="issues" aria-pressed="false" title="Failed or stopped events and successful retries">Issues</button>
             </div>
             <p id="filtered-count" class="sr" role="status"></p>
-            <ol id="activity-feed" aria-label="Recent activity, newest first"></ol>
+            <ol id="activity-feed" tabindex="-1" aria-label="Recent activity, newest first"></ol>
             <p id="feed-limit" hidden>Earlier activity may be missing from this view.</p>
-            <details id="update-history" hidden>
-              <summary>Update history</summary>
-              <ol></ol>
-            </details>
           </section>
         </div>
       </div>
@@ -337,7 +344,6 @@
   <template id="checkout-card">
     <article>
       <div class="project-frame" hidden></div>
-      <div class="project-activity" hidden></div>
       <div class="project-head">
         <span class="project-mark" aria-hidden="true"></span>
         <h2><a class="project-link"><bdi></bdi></a></h2>
@@ -348,6 +354,7 @@
           <button class="forget">Disconnect</button>
         </div>
       </div>
+      <div class="project-activity" hidden></div>
       <a class="related" hidden><bdi></bdi></a>
       <div class="project-version"><span class="version-branch"><code></code></span><code class="version-sha"></code></div>
       <div class="project-check"><span class="project-verdict" role="status"></span><span class="project-time"></span></div>

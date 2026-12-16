@@ -44,6 +44,7 @@ const reports = (() => {
   function countText(check) {
     if (!check || !['pass','fail'].includes(check.state)) return '';
     const counts = check.problem || check;
+    if (check.state === 'fail' && !counts.failed) return '';
     const terms = [];
     if (Number.isInteger(counts.passed)) terms.push(counts.passed + ' passed');
     if (counts.failed) terms.push(counts.failed + ' failed');
@@ -79,59 +80,41 @@ const reports = (() => {
     return box;
   }
   function identity(p, current) {
-    const name = div('report-title', folder(p.name), node('h2','',node('bdi','',p.name)));
+    const name = div('report-title', folder(p.name), node('h2','',node('bdi','',p.displayName || p.name)));
     const parts = [p.stack === 'Unknown' ? 'Custom' : p.stack, current?.branch, sha(current?.rev)].filter(Boolean);
     return div('identity-line', name, mono(parts.join(' · ')));
   }
 
-  function indexRow(p, view, current, data, focusCount) {
+  function indexRow(p, view, current, data, focusCount, displayName) {
     const a = link(view + '/' + p.id, '', 'index-row');
     const [label, tone] = status(p, data);
-    a.append(folder(p.name), div('index-text', node('bdi', '', p.name),
+    a.append(folder(p.name), div('index-text', node('bdi', '', displayName),
       div('index-sub', stamp(label, tone), text(qty(focusCount, 'session')))));
     if (current) a.setAttribute('aria-current','page');
     a.insertAdjacentHTML('beforeend', icon('next'));
     return a;
   }
 
-  // Each indexed session contributes exactly once, at its most recent update.
   function activity(p, rows) {
-    const all = rows.length;
     const active = rows.filter(s => s.status === 'working').length;
     const waiting = rows.filter(s => s.status === 'waiting').length;
-    const a = link('agents/' + p.id, '', 'activity-plate');
-    const dates = rows.map(s => Number(s.updated)).filter(t => t > 0).sort((a,b) => b - a);
-    const head = div('plate-key', text('Sessions in this checkout'));
-    head.insertAdjacentHTML('beforeend', icon('arrow'));
-    const copy = div('plate-copy',head,node('strong','',String(all)),
-      text([active + ' working', waiting + ' waiting'].join(' · ')));
-    a.append(copy);
-    if (!dates.length) {
-      a.append(div('plate-empty',text('No recent activity recorded')));
-      return a;
-    }
-    const bins = Array.from({length:7},(_,i) => {
-      const d = new Date();
-      d.setDate(d.getDate()-6+i);
-      return {day:d.toDateString(), label:d.toLocaleDateString('en',{weekday:'short'}), n:0};
-    });
-    for (const t of dates) {
-      const bin = bins.find(b => b.day === new Date(t*1000).toDateString());
-      if (bin) bin.n++;
-    }
-    const max = Math.max(1,...bins.map(b => b.n));
-    const chart = div('week-strip');
-    for (const b of bins) {
-      const bar = div('week-bar');
-      bar.style.height = (100 * b.n / max) + '%';
-      const cell = div('week-day',div('week-track',bar),text(b.label));
-      if (b.n) cell.querySelector('.week-track').append(text(String(b.n)));
-      cell.title = b.day + ' · ' + qty(b.n,'session');
-      cell.setAttribute('aria-label',cell.title);
-      chart.append(cell);
-    }
-    a.append(div('week',text('Sessions by last update'),chart));
-    return a;
+    const caption = [qty(rows.length,'session') + ' in this checkout'];
+    if (active) caption.push(active + ' working');
+    if (waiting) caption.push(waiting + ' waiting');
+    return route('agents',p,caption.join(' · '));
+  }
+
+  function tracking(git) {
+    const ref = git?.upstream;
+    if (!ref || ref.ahead == null) return '';
+    const delta = [];
+    if (ref.ahead) delta.push(ref.ahead + ' ahead');
+    if (ref.behind) delta.push(ref.behind + ' behind');
+    return delta.length ? delta.join(' · ') + ' ' + ref.branch : '';
+  }
+
+  function disclosure(key, label, ...children) {
+    return node('details',key,node('summary','',label),...children);
   }
 
   function changes(git) {
@@ -140,7 +123,12 @@ const reports = (() => {
   }
   function quick(p, r, facts) {
     const head = facts?.git;
-    const files = route('projects',p,head ? changes(head) : 'Git & files');
+    const files = route('projects',p,head ? [head.dirty && changes(head),tracking(head) || (!head.dirty && changes(head))]
+      .filter(Boolean).join(' · ') : 'Git & files');
+    if (tracking(head)) {
+      files.title = 'Compared to the local tracking reference. No fetch performed.';
+      files.classList.add('diverged');
+    }
     const command = r?.checkLabel || facts?.commands.check || 'Check history';
     const counts = countText(r?.check);
     const checks = route('quality',p,counts ? node('span','',node('span','check-label',command + ' · '),counts) : command);
@@ -153,17 +141,18 @@ const reports = (() => {
     const log = node('ol','run-log');
     for (const run of history) {
       const label = {fail:'Failed',pass:'Passed',stale:'Files changed',interrupted:'Interrupted'}[run.state];
-      const details = [countText(run),duration(run.ms)].filter(Boolean);
-      const ref = run.rev ? sha(run.rev) + (run.dirty ? ' + edits' : '') : 'No revision';
-      const row = node('li','',stamp(label || 'Unknown',run.state), mono(ref),text(date(run.at)),
-        text(details.join(' · ') || '—'));
-      const origin = run.automatic == null ? 'Check' : run.automatic ? 'Automatic' : 'Manual';
+      const total = countText(run);
+      const ref = run.rev ? sha(run.rev) + (run.dirty ? ' + edits' : '') : '—';
+      const row = node('li','',stamp(total || label || 'Unknown',run.state), mono(ref),text(date(run.at)),
+        text(duration(run.ms) || '—'));
+      row.dataset.run = String(run.at);
+      const origin = run.automatic == null ? 'Linked' : run.automatic ? 'Automatic' : 'Manual';
       if (owners.has(run.sessionId)) {
-        const session = link('session/' + run.sessionId, origin);
-        session.setAttribute('aria-label', origin + ' · Open session');
+        const session = link('session/' + run.sessionId, run.automatic == null ? 'Session' : origin + ' · Session');
+        session.setAttribute('aria-label', origin + ' · Open session · ' + date(run.at));
         session.insertAdjacentHTML('beforeend',icon('next'));
         row.append(session);
-      } else row.append(text(origin));
+      } else row.append(text(run.automatic == null ? '—' : origin));
       if (run.problem?.title) row.append(note([run.problem.title,run.problem.action].filter(Boolean).join(' · ')));
       log.append(row);
     }
@@ -176,30 +165,27 @@ const reports = (() => {
     const {git,history,commands} = facts;
     const call = r?.checkLabel || commands.check;
     const block = div('report');
-    const lead = div('report-lead',identity(p,git),div('report-controls',stamp(label,tone),actions(card,['retry','launch'])));
+    const lead = div('report-lead',div('lead-row',identity(p,git),actions(card,['retry','launch'])));
     const check = r?.check;
     const counts = countText(check);
-    const info = [call, counts, duration(check?.ms)].filter(Boolean);
-    lead.append(div('run-title',mono(info.shift()), text(info.join(' · '))));
+    const running = r?.queued || check?.state === 'running';
+    const result = counts && !r.stale && !running && !r.issue && !r.smoke && snapshot.fresh ? counts : label;
+    const when = !running && !r?.stale ? [duration(check?.ms),check?.at && date(check.at)].filter(Boolean) : [];
+    lead.append(div('run-title',div('report-controls',stamp(result,tone),mono(call)),text(when.join(' · '))));
     if (r?.queued || check?.state === 'running') lead.append(note('Checking the connected files…'));
     else if (r?.stale || check?.state === 'stale') lead.append(note('Files changed since the last run. Run the check again before opening a preview.'));
-    else if (check?.at) lead.append(note('Checked ' + [sha(check.rev || r.rev),date(check.at)].filter(Boolean).join(' · ')));
     if (check?.problem?.title && !r.stale && !r.queued) {
       lead.append(node('p','error',check.problem.title + '. ' + check.problem.action));
     }
     if (r?.setup) lead.append(note(r.setup));
     if (snapshot.error) lead.append(node('p','error',snapshot.error));
-    if (!counts && check?.state === 'pass' && !r?.queued) {
-      lead.append(note(r.smoke ? 'This is a smoke check. Review its coverage before merging.' :
-        'Command completed successfully. No test totals were recorded for this run.'));
-    }
+    if (r?.smoke && check?.state === 'pass' && !running) lead.append(note('Smoke check only. Review its coverage before merging.'));
     block.append(lead);
     const runs = section('Check history');
     if (!history.length) runs.append(note('Completed project checks will appear here.'));
     else {
       const successes = history.filter(h => h.state === 'pass').length;
       const failures = history.filter(h => h.state === 'fail').length;
-      const segments = div('run-strip');
       const list = historyRows(history,rows);
       const filters = div('report-filters');
       for (const [value,name] of [['all','All ' + history.length],['pass','Passed ' + successes],['fail','Failed ' + failures]]) {
@@ -212,30 +198,24 @@ const reports = (() => {
         option.disabled = (value === 'fail' && !failures) || (value === 'pass' && !successes);
         filters.append(option);
       }
-      for (const h of [...history].reverse()) {
-        const segment = div('');
-        segment.dataset.tone = h.state;
-        segment.title = h.state + ' · ' + date(h.at);
-        segments.append(segment);
-      }
-      runs.append(filters,segments,list,note('Latest runs first. Earlier runs may lack revision or session information.'));
+      if (failures && successes) runs.firstChild.append(filters);
+      runs.append(list);
     }
-    block.append(runs,section('Approved commands',line(text('Project check'),mono(call)),
-      line(text('Preview'),mono(commands.preview)),line(text('Check on completion'),text(p.auto ? 'Enabled' : 'Off')),
-      note('Names describe the approved tools. Private arguments and command output stay off the dashboard.')));
+    block.append(runs,disclosure('commands','Check settings',
+      line(text('Project check'),mono(call)),line(text('Preview'),mono(commands.preview)),
+      line(text('Run after an agent finishes'),text(p.auto ? 'Enabled' : 'Off'))));
     return block;
   }
 
   function project(p, card, facts, rows) {
     const {git,commands} = facts;
     const block = div('report');
-    const lead = div('report-lead',identity(p,git),div('report-controls',stamp(...status(p,card.read())),
-      actions(card,['retry','launch'])));
+    const lead = div('report-lead',div('lead-row',identity(p,git),actions(card,['retry','launch'])));
     const ref = git.upstream;
     const origin = !ref ? 'No tracking branch' : ref.ahead == null ? 'Tracking reference unavailable' :
-      ref.ahead + ' ahead · ' + ref.behind + ' behind';
-    lead.append(div('report-links',route('quality',p,commands.check),route('radar',p,'Dependencies'),
-      route('agents',p,qty(rows.length,'session'))));
+      tracking(git) || 'Up to date with ' + ref.branch;
+    lead.append(div('report-links',stamp(...status(p,card.read())),
+      route('quality',p,commands.check),route('radar',p,'Dependencies')));
     if (card.read().error) lead.append(node('p','error',card.read().error));
     block.append(lead);
     const files = section(changes(git));
@@ -250,19 +230,19 @@ const reports = (() => {
       if (git.truncated || git.hiddenFiles) files.append(note('Some paths are hidden or beyond the display limit.'));
       if (git.lineCountsComplete === false) files.append(note('Line counts cover visible tracked text files only.'));
     }
-    files.append(line(mono(ref?.branch || git.branch),text(origin)));
-    if (ref) files.append(note('Compared to the local Git reference. Dispatch does not fetch remote changes.'));
+    files.firstChild.append(node('span',tracking(git) ? 'diverged' : 'caption',
+      origin + (ref ? ' · local reference' : '')));
     block.append(files);
-    const trees = section('Worktrees');
+    const trees = disclosure('worktrees','Worktrees · ' + git.worktrees.length + (git.worktrees.length === 16 ? ' shown' : ''));
     for (const tree of git.worktrees) {
-      trees.append(line(mono(tree.branch),text([tree.current && 'Current', tree.locked && 'Locked',
+      trees.append(div('fact-line worktree-row',mono(tree.branch),text([tree.current && 'Current', tree.locked && 'Locked',
         tree.prunable && 'Missing'].filter(Boolean).join(' · ')),mono(sha(tree.rev))));
     }
     if (!git.worktrees.length) trees.append(note('Worktree list unavailable in this Git version.'));
-    const commits = section('Recent commits');
+    const commits = disclosure('commits','Recent commits · ' + git.commits.length);
     for (const c of git.commits) commits.append(line(mono(sha(c.rev)),text(date(c.at))));
-    block.append(div('report-pair',trees,commits));
     const links = section('Agent sessions');
+    if (rows.length) links.firstChild.append(route('agents',p,rows.length > 8 ? 'View all ' + rows.length : 'Open in Agents'));
     if (!rows.length) links.append(note('No agent sessions matched this checkout.'));
     for (const row of rows.slice(0,8)) {
       const a = link('session/' + row.id, '', 'fact-line');
@@ -270,31 +250,34 @@ const reports = (() => {
       a.insertAdjacentHTML('beforeend',icon('next'));
       links.append(a);
     }
-    if (rows.length > 8) links.append(route('agents',p,'All sessions'));
-    block.append(links);
+    block.append(links,trees,commits);
     return block;
   }
 
   function radar(p, data) {
     const block = div('report');
     const source = [data.manifest,data.lockfile].filter(Boolean).join(' + ');
-    const lead = div('report-lead',identity(p),div('run-title',text(qty(data.total,'direct package')),
-      source ? mono(source) : null));
-    const reports = {outdated:'Available versions',audit:'Security advisories'};
-    for (const [field,label] of Object.entries(reports)) {
+    const lead = div('report-lead',div('lead-row',identity(p),source ? mono(source) : null));
+    const comparisons = data.outdated.state === 'imported';
+    const npm = ['package-lock.json','npm-shrinkwrap.json'].includes(data.lockfile);
+    const available = !!data.lockfile && data.packages.some(p => p.locked) && data.total <= 512;
+    for (const [field,label] of [['outdated','Available versions'],['audit','Advisories']]) {
       const report = data[field];
-      const detail = {missing:'No report',invalid:'Invalid report',stale:'Files changed · import again',
+      if (report.state === 'missing') continue;
+      const detail = {invalid:'Invalid report',stale:'Files changed · import again',
         imported:'Report from ' + date(report.sourceAt || report.at)}[report.state];
-      lead.append(line(text(label),stamp(detail,report.state === 'missing' ? 'idle' :
-        report.state === 'imported' ? 'working' : 'stale')));
+      lead.append(line(text(label),stamp(detail,report.state === 'imported' ? 'working' : 'stale')));
     }
-    lead.append(note('Local files only. A locked version may still be outdated. Reports are snapshots.'));
-    const help = node('details','import-help',node('summary','','Import local reports'));
-    help.append(note('Run in the Dispatch folder with an existing npm JSON report. Use a separate export folder.'),
-      mono('python3 dispatch.py radar @' + p.id + ' --outdated /path/to/outdated.json'),
-      mono('python3 dispatch.py radar @' + p.id + ' --audit /path/to/audit.json'),
-      note('Keep the matching package-lock.json next to the npm audit report. See docs/RADAR.md for supported formats.'));
-    lead.append(help);
+    if (available) {
+      const help = disclosure('import-help',comparisons ? 'Update reports' : 'Import report',
+        note('From the Dispatch folder, import a matching npm outdated JSON report.'),
+        mono('python3 dispatch.py radar @' + p.id + ' --outdated /path/to/outdated.json'));
+      if (npm) help.append(note('For npm audit, keep the matching npm v2 or v3 lockfile beside the report.'),
+        mono('python3 dispatch.py radar @' + p.id + ' --audit /path/to/audit.json'));
+      else help.append(note('Security reports require an npm lockfile.'));
+      lead.append(div('report-origin',note(comparisons ? 'Imported snapshot. No automatic updates.' :
+        'Local versions only. Registry updates not checked.'),help));
+    }
     for (const warning of data.warnings) lead.append(node('p','warning-text',warning));
     block.append(lead);
     if (data.findings.length) {
@@ -304,18 +287,20 @@ const reports = (() => {
       block.append(risks);
     }
     if (!data.packages.length) return block;
-    const packages = section('Dependencies');
+    const packages = section(qty(data.total,'direct package'));
     const query = node('input','report-search');
     query.type = 'search';
-    query.placeholder = 'Find a package';
-    query.setAttribute('aria-label',query.placeholder);
+    query.placeholder = 'Search';
+    query.setAttribute('aria-label','Find a package');
     const pick = node('select','report-select');
     pick.setAttribute('aria-label','Filter dependencies');
     const fragments = {all:'All packages',changes:'Updates or issues',unlocked:'No locked version',
       dev:'Development',runtime:'Runtime'};
     for (const [value,name] of Object.entries(fragments)) pick.add(new Option(name,value));
     const list = div('packages');
-    const columns = ['Package','Requested','Locked','Latest reported'];
+    const columns = ['Package','Requested','Locked'];
+    if (comparisons) columns.push('Latest reported');
+    packages.classList.toggle('local-versions',!comparisons);
     const heading = div('package-head',...columns.map(text));
     const empty = note('No matching packages.');
     const sorted = data.packages.slice().sort((a,b) => a.name.localeCompare(b.name));
@@ -324,7 +309,8 @@ const reports = (() => {
       if (item.status === 'unresolved') name.append(stamp('Unresolved','stale'));
       if (item.status === 'mismatch') name.append(stamp('Mismatch','fail'));
       if (item.severity) name.append(stamp(item.severity,'stale'));
-      const values = [item.declared,item.locked,item.latest];
+      const values = [item.declared,item.locked];
+      if (comparisons) values.push(item.latest);
       const cells = values.map((value,i) => {
         const cell = div('version-cell',text(columns[i+1]),mono(value));
         if (i===2 && value) cell.classList.add('newer');
@@ -347,14 +333,14 @@ const reports = (() => {
     }
     pick.onchange = query.oninput = filter;
     filter();
-    packages.append(div('package-tools',query,pick),heading,list,empty);
+    packages.firstChild.append(div('package-tools',query,pick));
+    packages.append(heading,list,empty);
     block.append(packages);
     return block;
   }
 
   function resources(projects, cards, host) {
     const list = section('Managed previews');
-    list.append(note('Only the projects connected to this Dispatch instance are listed.'));
     if (!projects.length) list.append(link('connect-project','Connect a project','row-link'));
     for (const p of projects) {
       const card = cards.get(p.id);
@@ -363,30 +349,28 @@ const reports = (() => {
       const port = preview?.port;
       const live = preview?.state === 'ready';
       const state = {ready:'Running',starting:'Starting…',error:'Launch failed',outdated:'Restart needed',off:'Stopped'};
-      const service = div('service',folder(p.name),div('service-name',route('projects',p,p.name),
+      const service = div('service',folder(p.name),div('service-name',route('projects',p,checkoutName(projects,p.id,p.name)),
         mono(snap.result?.previewLabel || p.stack)),
         div('service-state',stamp(!snap.fresh ? 'Unavailable' : state[preview?.state] || 'Stopped',
           live ? 'pass' : preview?.state === 'error' ? 'fail' : 'idle'),
           port ? mono('127.0.0.1:' + port) : null),actions(card,['stop','launch']));
       service.dataset.project = p.id;
       if (snap.error) service.append(node('p','error',snap.error));
-      if (live && preview.embed === false) service.append(note('This app opens in a separate tab.'));
       list.append(service);
     }
     const checks = section('Running checks');
     for (const p of projects) {
       const r = cards.get(p.id)?.read().result;
       if (r?.queued || r?.check.state === 'running' || p.queued) {
-        checks.append(line(route('quality',p,p.name),mono(r?.checkLabel || 'Checking…')));
+        checks.append(line(route('quality',p,checkoutName(projects,p.id,p.name)),mono(r?.checkLabel || 'Checking…')));
       }
     }
-    if (checks.children.length === 1) checks.append(note('No project checks in progress.'));
-    const system = section('Local runtime',line(text('Dashboard'),mono(location.host)));
+    const system = disclosure('runtime','Local runtime',line(text('Dashboard'),mono(location.host)));
     if (host) {
       for (const [label,value] of [['Dispatch',host.dispatch],['System',host.system + ' · ' + host.architecture],
         ['Python',host.python],['Git',host.git]]) system.append(line(text(label),mono(value)));
     }
-    return div('report',list,div('report-pair',checks,system));
+    return div('report',list,checks.children.length>1 ? checks : null,system);
   }
   return {node,div,link,note,indexRow,activity,quick,projects:project,quality,radar,resources};
 })();

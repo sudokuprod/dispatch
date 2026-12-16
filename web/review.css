@@ -7,7 +7,8 @@
 #review svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor;
   stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; flex: none }
 #session-title { max-width: 44ch; outline: none; font-size: clamp(2rem, 3.2vw, 3rem) }
-.context { margin: .75rem 0 1.25rem; gap: .5rem 1.15rem; color: var(--muted) }
+.context { margin: .45rem 0 .85rem; gap: .15rem 1.15rem; color: var(--muted) }
+#review-content .context a.row-link { min-height:44px }
 .review-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(21rem, 1fr);
   gap: var(--gutter); align-items: start; margin-bottom: 4rem }
 #review h2 { font-size: 1.5rem; letter-spacing: -.025em }
@@ -36,7 +37,16 @@
 #how { margin-top: 1rem }
 #how code { display: block; margin-top: .8rem }
 #evidence { margin: 0 }
-#check { margin-top: 1rem; font-size: 1rem; gap: .55rem }
+#result.connected { border-bottom-left-radius:0; border-bottom-right-radius:0; padding-bottom:.9rem }
+#result.connected .review-actions { margin-bottom:.65rem }
+#result.connected #summary { order:1; font-size:.9375rem; color:var(--muted); margin-top:.3rem }
+#result.connected #version { margin-top:0; color:var(--ink) }
+#result.connected + #evidence {
+  margin-top:calc(-1 * var(--gutter)); padding-top:0;
+  border-top-left-radius:0; border-top-right-radius:0
+}
+#result.connected + #evidence .feed-head { margin:0; border-top:1px solid var(--line); padding-top:1rem }
+#check { font-size: 1rem; gap: .55rem }
 #checked { margin-top: .5rem; font-variant-numeric: tabular-nums }
 #update-history { border-top: 1px solid var(--line); margin-top: .75rem }
 #update-history summary { color: var(--action) }
@@ -75,7 +85,7 @@
   #session-title { font-size: 1.75rem }
   .review-grid { grid-template-columns: minmax(0,1fr) }
   .review-nav { margin: .65rem 0 1rem }
-  .context { margin: .65rem 0 1.25rem; gap: .35rem .85rem }
+  .context { margin: .45rem 0 .65rem; gap: .15rem .85rem }
   #evidence { margin-inline: 0 }
   #port { margin-left: 0 }
   #summary { font-size: 1rem }
@@ -135,11 +145,19 @@
 
 :is(#check-command, #stage-progress, #file-scope) { color: var(--muted); font-size:.875rem }
 #check-command { overflow-wrap:anywhere; max-width:100% }
+@media (min-width:53.01rem) {
+  .review-grid:has(.outcome > #agent-progress) { grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr) }
+}
+.outcome > #agent-progress {
+  background:var(--surface); padding:.5rem var(--padding); border-radius:var(--radius)
+}
+.outcome #session-plan, .outcome #update-history { border-block:0; margin:0 }
+.outcome #session-plan:not([hidden]) ~ #update-history { border-top:1px solid var(--line) }
 #session-plan { margin:.6rem 0 .4rem; border-block:1px solid var(--line) }
 #session-plan summary { gap:.7rem; color:var(--ink) }
 #session-plan summary:hover #stage-source { color:var(--action) }
 #stage-source { font-weight:550; color:var(--ink) }
-#stage-progress { margin-left:auto; font-variant-numeric:tabular-nums; min-width:min(5rem,32%) }
+#stage-progress { margin-left:auto; font-variant-numeric:tabular-nums; min-width:min(5rem,32%); text-align:right }
 #stage-current { display:none }
 #session-plan:not([open]) #stage-current:not(:empty) {
   display:block; font-size:.875rem; color:var(--muted); margin:.15rem 0 .5rem; overflow-wrap:anywhere
@@ -155,7 +173,7 @@
 @container stages (max-width:20.5rem) {
   #feed-filters:not(:has([hidden])) button { flex-basis:40% }
 }
-#feed-filters button:hover { color:var(--ink) }
+#feed-filters button[aria-pressed=false]:hover { color:var(--ink) }
 #feed-filters span { font-size:.8125rem; font-variant-numeric:tabular-nums }
 #feed-filters [aria-pressed=true] { color:var(--bg); background:var(--ink) }
 #activity-feed > li[data-state=interrupted] { --marker:var(--wait) }

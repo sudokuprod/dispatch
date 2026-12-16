@@ -36,6 +36,7 @@ function layoutProjects() {
   $('#add-worktree').hidden = cards.length !== 1;
   $('#add-worktree').disabled = !cards[0]?.canFork();
   for (const [id,card] of connectedCards) {
+    card.item.querySelector('.fork').hidden = cards.length === 1;
     card.item.hidden = review && focusedProject !== id;
     card.choice.setAttribute('aria-pressed', String(focusedProject === id));
     card.renderFrame();

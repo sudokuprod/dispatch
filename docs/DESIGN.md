@@ -53,6 +53,8 @@ components:
 
 ## Overview
 
+**Checkout review, 17 December 2026.** A reviewer opening one connected project should reach its sessions, current evidence and preview without scrolling through unrelated folders. Put sessions before worktrees and commits. Show a project selector only where it offers a choice. Keep the checkout in report links, including when names collide. Hide empty filters and unsupported import instructions. Keep the last known report readable while returning from a session and check its freshness on return. Preserve expanded sections and keyboard focus during refresh. Agent sources opens above the page, follows the active checkout and closes on Escape.
+
 **Development center, 17 December 2026.** The owner wants deeper project, agent, quality and version information in one place. Keep the compact project index, tight type, quiet navigation and saturated folder colors. Give Overview, Agents, Projects, Quality, Radar and Resources stable local URLs. From a project the reviewer can move between Git changes, matching sessions and evidence without selecting the folder again. A separate-tab site still deserves a useful overview. Use recorded activity and actual verification evidence when a live frame is unavailable. Never manufacture activity for decoration.
 
 Use flat, aligned rows for long lists. The reviewer's next action, branch, revision and verdict should be readable at a glance. Status always has a text label. Distinguish an observed session, a check of the checkout, a cached Git reference and an imported package report. Report missing data honestly. Keep external queries and package installation outside the default dashboard.
@@ -129,6 +131,8 @@ Below desktop width use document scrolling, stack the project and session areas 
 **Automatic activity feed, 16 December 2026.** A reviewer needs to see which files changed, which checks ran and whether a previous failure passed on retry without prompting the agent to report progress. Keep the primary preview action next to the current verdict. Show the newest seven events first with their source and time, let the reviewer expand the rest, and preserve focus across refreshes. Use filenames, line counts and fixed diagnostic labels. Never put command lines, patches or transcripts on the screen. Keep the structured plan and explicit updates separate.
 
 ### Rejected
+
+17 December 2026 · “много мусора и бесполезной информации” and “косячными раскрытиями”. Avoid a redundant single-project rail, an oversized activity chart, repeated verdicts, setup panels that push the page away and disclosures that close on refresh.
 
 17 December 2026 · “На главном экране хочу видеть только реальные проекты и работу агентов”. Keep the demo out of the connected dashboard and additional folder form. “Менее нейрослопно” — avoid interchangeable abstract badges for project identity.
 

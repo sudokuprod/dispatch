@@ -34,8 +34,7 @@
 }
 #agents-toggle[aria-expanded=true]::after { transform:rotate(225deg); margin-block:.2rem 0 }
 #source-alert { display:flex; color:var(--wait) }
-#agents { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:1rem 2rem;
-  padding:var(--padding); margin-bottom:var(--gap); border-radius:var(--radius); background:var(--surface) }
+#agents { border-radius:var(--radius) }
 #agents h2 { font-size:1.5rem; letter-spacing:-.02em; margin-bottom:.8rem }
 #agents p { color:var(--muted); font-size:.9375rem; max-width:58ch; margin-block:.5rem }
 #source-list { list-style:none; margin:0; padding:0 }
@@ -95,14 +94,14 @@
   grid-template-columns: 3rem minmax(0,1fr) auto; align-items: start;
   border-radius: var(--radius); background: var(--surface)
 }
-.project-mark,.project-activity { --paper:#ff8051 }
+.project-mark,.project-head { --paper:#ff8051; --folder-ink:#111 }
 [data-mark="1"] { --paper:#fbaed2 }
 [data-mark="2"] { --paper:#96baff }
 [data-mark="3"] { --paper:#deed64 }
 [data-mark="4"] { --paper:#95dfb6 }
 [data-mark="5"] { --paper:#bfabff }
 .project-mark {
-  display:block; aspect-ratio:1; width:3rem; flex:none; color:var(--paper); --folder-ink:#111
+  display:block; aspect-ratio:1; width:3rem; flex:none; color:var(--paper)
 }
 .project-mark svg { display:block; width:100%; height:auto; fill:currentColor; stroke:none }
 .project-mark text { fill:var(--folder-ink); font-size:18px; font-weight:600; letter-spacing:-.035em }
@@ -169,9 +168,6 @@
   #filters { flex: 1 1 23rem }
   .search { flex: 1 1 16rem }
 }
-@container workspace (max-width: 42rem) {
-  #agents { grid-template-columns: minmax(0,1fr) }
-}
 @media (max-width: 34rem) {
   .desk .bar { gap: .375rem }
   .desk .brand { font-size: 1.0625rem }
@@ -181,7 +177,6 @@
   #connect { margin-left: auto }
   .session-head { padding-inline: .5rem }
   #filters button { padding-inline: .4rem }
-  #agents { grid-template-columns: minmax(0,1fr) }
   #sessions li { padding: .75rem; grid-template-columns: 2.5rem minmax(0,1fr) auto }
   .project-mark { width: 2.5rem }
 }

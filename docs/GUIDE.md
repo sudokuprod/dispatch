@@ -8,11 +8,15 @@ Before you connect your first project, **Try demo** opens two running branches i
 
 ## Navigate the dashboard
 
-**Overview** shows real projects and indexed sessions. When one project has matching sessions and no embedded preview, the seven columns count sessions by the day of their most recent update. Each session contributes at most once. Older sessions remain in the total. Open the chart for the matching **Agents** list. A text search can also find other folders with the same name. An outlined folder and **Unlinked** mark a session with that name that Dispatch could not match to a connected checkout. Select a session to see its plan, event filters, test attempts and changed files when the client provides them. Repeated edits to a file contribute to the session totals. Open a file in the list to locate its last reported edit.
+**Overview** shows connected projects and indexed sessions. With a single checkout, Dispatch opens its matching sessions first. Choose **All projects** to search across folders. An outlined folder marked **Unlinked** has a matching name but a different location. If two connected folders share a name, use the short identifier to tell them apart.
 
-Choose the project name to see **Projects**. Compare changes in the working tree with the events attributed to a session. Files may also have been edited outside the agent. **Quality** lists completed project checks across sessions in that checkout. Open a linked run to read the session or choose **Run check** to check the current files. See [Git and check history](INSIGHTS.md) for limits and attribution.
+Open **Agents** for a full list or follow the session count on a project. Choose a session to see its plan, event filters, test attempts and changed files when the client provides them. Repeated edits count towards the totals. Select a file to find its latest edit. **Agent sources** follows the selected checkout. Confirm the folder before copying a command. Press Escape to dismiss the panel.
 
-**Radar** reads project manifests and lockfiles locally. [Import a matching report](RADAR.md) to compare published versions and review advisories. Missing reports leave those questions open. **Resources** lists previews and active checks managed by this instance, plus dashboard, Git and Python versions. Stopping a preview leaves other projects running.
+Choose the project name to open **Projects**. Compare local changes with each agent's events. Other tools and people may have edited the same files. Expand **Worktrees** or **Recent commits** for context. Branch comparisons use local tracking references and do not fetch updates.
+
+**Quality** lists completed project checks for this checkout. Open a linked run to return to its session or choose **Run check** to check the current files. Expand **Check settings** to inspect the commands. See [Git and check history](INSIGHTS.md) for limits and attribution.
+
+**Radar** reads project manifests and lockfiles locally. [Import a matching report](RADAR.md) to compare published versions and review advisories. Without a matching report those questions remain open. **Resources** lists previews and active checks managed by this instance. Stopping a preview leaves other projects running. Expand **Local runtime** to inspect installed tools.
 
 ## Connect a project
 
