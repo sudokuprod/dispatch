@@ -77,6 +77,32 @@ _CAPTURE = re.compile(
 _EXPORT = re.compile(r"""export(?:\s+[a-zA-Z_]\w*=(?:[\w./:@,-]*|"[\w./:@,-]*"|'[\w./:@,-]*'))+\s*(?:;|&&|\n)\s*""")
 
 
+def inspection_label(command):
+    """Only name the leading operation. Never infer its outcome or show arguments."""
+    if isinstance(command, list):
+        if not command or not isinstance(command[0], str):
+            return None
+        if (len(command) == 3 and os.path.basename(command[0]) in ("sh", "zsh", "bash", "dash")
+                and command[1] in ("-c", "-lc", "-cl")):
+            command = command[2]
+        else:
+            tool = os.path.basename(command[0])
+            return _INSPECTIONS.get(tool)
+    if isinstance(command, str) and len(command) <= 8192:
+        first = re.match(r"\s*([a-z0-9_./-]+)(?=\s|$)", command)
+        if first:
+            return _INSPECTIONS.get(os.path.basename(first[1]))
+    return None
+
+
+_INSPECTIONS = {
+    "rg": "File search", "grep": "File search", "find": "File search", "fd": "File search",
+    "pwd": "Project location", "ls": "Directory listing", "tree": "Directory listing",
+    "cat": "File inspection", "head": "File inspection", "tail": "File inspection",
+    "git": "Git operation", "node": "Node.js command",
+}
+
+
 def _command(command):
     """Allow plain argv or a short chain of checks. Other shell results are ambiguous."""
     if isinstance(command, list):

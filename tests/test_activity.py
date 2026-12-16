@@ -74,7 +74,7 @@ class ActivityTest(unittest.TestCase):
         for item, label in [
             ("CommandExecution", "Ran a command"),
             ("FileChange", "Edited files"),
-            ("McpToolCall", "Used a tool"),
+            ("McpToolCall", "No recent details"),
             ("AgentMessage", "Sent an update"),
         ]:
             event = record("item_completed", item={"type": item, "command": private_marker, "server": private_marker})
@@ -82,12 +82,48 @@ class ActivityTest(unittest.TestCase):
         for kind, name, label in [
             ("function_call", "exec_command", "Running a command"),
             ("custom_tool_call", "apply_patch", "Editing files"),
-            ("function_call", private_marker, "Using a tool"),
-            ("custom_tool_call", private_marker, "Using a tool"),
+            ("function_call", private_marker, "No recent details"),
+            ("custom_tool_call", private_marker, "No recent details"),
         ]:
             event = record(kind, "response_item", name=name, arguments=private_marker)
             self.assertEqual(self.read(event), {"status": "working", "action": label, "timestamp": self.now})
         self.assertNotIn(private_marker, repr(vars(self.reader)))
+
+    def test_overview_keeps_last_concrete_event_through_generic_acknowledgements(self):
+        ack = record("function_call_output", "response_item", output="private-argument")
+        def command(code):
+            return record("item_completed", item=dict(type="CommandExecution", exit_code=code,
+                          command=["pnpm", "test", "private-argument"], aggregated_output="private-output"))
+
+        self.assertEqual(self.read(record("task_started"), command(1), ack)["action"], "pnpm test · failed")
+        edit = record("item_completed", item=dict(type="FileChange", status="completed"))
+        self.assertEqual(self.read(edit, ack)["action"], "Edited files")
+        self.assertEqual(self.read(command(0), ack, ack)["action"], "pnpm test · passed")
+        self.assertEqual(self.read(record("approval_request"))["status"], "waiting")
+        self.assertEqual(self.read(ack)["action"], "No recent details")
+        self.assertEqual(self.read(command(0), record("task_complete"), ack)["status"], "done")
+        self.assertEqual(self.read(record("task_started"), ack)["action"], "Turn started")
+        self.assertNotIn("private-", repr(vars(self.reader)))
+
+    def test_overview_only_names_inspections_at_executable_positions(self):
+        for command, expected in ((["/usr/bin/git", "diff", "private-arg"], "Git operation"),
+                                  (["bash", "-lc", "rg private-arg | head"], "File search"),
+                                  ("head private-arg", "File inspection"),
+                                  ("echo rg private-arg", "Ran a command"),
+                                  ("private-arg $(git diff)", "Ran a command")):
+            action = record("exec_command_end", command=command, exit_code=0)
+            ack = record("function_call_output", "response_item")
+            self.assertEqual(self.read(record("task_started"), action, ack)["action"], expected)
+        self.assertNotIn("private-arg", repr(vars(self.reader)))
+
+    def test_overview_shows_a_check_in_progress_without_granting_a_pass(self):
+        start = record("exec_command_begin", command=["pytest", "-q"])
+        ack = record("function_call_output", "response_item")
+        self.assertEqual(self.read(record("task_started"), start, ack)["action"], "pytest · running")
+        end = record("exec_command_end", command=["pytest", "-q"], exit_code=130)
+        self.assertEqual(self.read(end, ack)["action"], "pytest · stopped")
+        self.assertEqual(self.read(start, record("exec_command_end"), ack)["action"], "Ran a command")
+        self.assertEqual(self.read(record("turn_aborted"), ack)["status"], "stopped")
 
     def test_invalid_records_and_untrusted_nested_types_are_ignored(self):
         result = self.read(

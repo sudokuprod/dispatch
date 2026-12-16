@@ -78,6 +78,8 @@ Reconnect to change approved commands. For a built-in static site, stop Dispatch
 
 ### Read the activity feed
 
+The session list can show a recent check, edit, file search or Git operation while a turn is active. **No recent details** means the recent events lack a recognizable action. Open the session to see the longer history.
+
 Give Codex your normal task. No special prompt, agent skill or CLI call is needed. The feed can show work before you connect a project. Approval is required for Dispatch to run your project's check or start a preview.
 
 - **Codex** marks work recorded by the agent. File rows show relative paths and, when available, the lines added and removed. An unrecognized or sensitive path stays hidden. Shell-only edits may leave no structured file record.

@@ -9,6 +9,9 @@ import threading
 from collections import OrderedDict
 from pathlib import Path
 
+from .command_events import command_event, inspection_label
+
+_NO_DETAIL = "No recent details"
 _RECENT = 120
 _STALE = 15 * 60
 _MAX_SCAN = 4 << 20
@@ -35,7 +38,7 @@ _EVENTS = {
 _ITEMS = {
     "CommandExecution": "Ran a command",
     "FileChange": "Edited files",
-    "McpToolCall": "Used a tool",
+    "McpToolCall": _NO_DETAIL,
     "AgentMessage": "Sent an update",
     "Reasoning": "Thinking",
     "WebSearch": "Searched the web",
@@ -62,16 +65,72 @@ def _signal(record):
         if kind == "item_completed":
             item = payload.get("item")
             if isinstance(item, dict) and isinstance(item.get("type"), str) and item["type"]:
-                return "progress", _ITEMS.get(item["type"], "Finished a step")
+                return "progress", _ITEMS.get(item["type"], _NO_DETAIL)
         return _EVENTS.get(kind)
     if record.get("type") == "response_item":
         if kind in ("function_call", "custom_tool_call"):
             name = payload.get("name")
             if isinstance(name, str):
-                return _CALLS.get(name.rsplit(".", 1)[-1], ("progress", "Using a tool"))
+                return _CALLS.get(name.rsplit(".", 1)[-1], ("progress", _NO_DETAIL))
         if kind in ("function_call_output", "custom_tool_call_output"):
-            return "progress", "Used a tool"
+            return "progress", _NO_DETAIL
     return None
+
+
+def _recent_work(lines):
+    """Prefer a concrete event over its generic tool acknowledgement.
+
+    Only inspect the block already fetched for status. This label has no say
+    in whether a turn ended, needs approval or can trigger an automatic check.
+    """
+    fallback = None
+    for line in reversed(lines[-64:]):
+        if b'"event_msg"' not in line or len(line) > _MAX_RECORD:
+            continue
+        try:
+            event = json.loads(line.decode("utf-8"))
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(event, dict) or event.get("type") != "event_msg":
+            continue
+        payload = event.get("payload")
+        if not isinstance(payload, dict):
+            continue
+        kind = payload.get("type")
+        if not isinstance(kind, str):
+            continue
+        if kind == "task_started":
+            return fallback or "Turn started"
+        if kind == "agent_message":
+            fallback = fallback or "Sent an update"
+        if kind in ("task_complete", "turn_aborted", "request_user_input",
+                    "request_permissions", "approval_request") or kind.endswith("_approval_request"):
+            break
+        item = payload.get("item") if kind in ("item_started", "item_completed") else payload
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") in ("FileChange", "patch_apply_end"):
+            if kind == "item_started":
+                return "Editing files"
+            if item.get("success") is False or item.get("status") in ("failed", "declined", "cancelled", "aborted"):
+                return "File edit failed"
+            if item.get("success") is True or item.get("status") in ("completed", "succeeded", "success"):
+                return "Edited files"
+            break
+        if item.get("type") in ("CommandExecution", "exec_command_begin", "exec_command_end"):
+            result = command_event(dict(item, status="running") if kind == "item_started" else item)
+            if not result:
+                activity = inspection_label(item.get("command"))
+                # A later unrecognized command can be the end of a previously
+                # running check. Don't keep displaying an old status.
+                running = kind in ("item_started", "exec_command_begin")
+                return activity or ("Running a command" if running else "Ran a command")
+            row, _ = result
+            title = row["title"] if len(row["title"]) <= 15 else "Checks"
+            state = {"pass": "passed", "fail": "failed", "running": "running",
+                     "unknown": "no verdict", "stopped": "stopped"}[row["state"]]
+            return title + " · " + state
+    return fallback
 
 
 def _signals(fd, size, short_scan):
@@ -98,6 +157,8 @@ def _signals(fd, size, short_scan):
             except (ValueError, RecursionError):
                 continue  # Malformed record or partially written last line.
             if signal:
+                if not found and signal[1] in (_NO_DETAIL, "Ran a command", "Edited files"):
+                    signal = signal[0], _recent_work(lines) or signal[1]
                 found = True
                 yield signal
         if found and short_scan:
