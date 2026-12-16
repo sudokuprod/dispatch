@@ -159,6 +159,37 @@ class StandaloneTest(LiveCase):
             self.assertEqual(set(self.projects()), {self.repo.name})
             self.assertEqual(self.checked(first)["preview"]["state"], "off")
 
+    def test_agent_created_top_level_chat_owns_its_recheck_and_preview(self):
+        self.initialize()
+        peer, _ = self.thread()
+        key, _ = self.thread("Review local site", source="agent_created_thread")
+        child, _ = self.thread(PRIVATE, source="agent_created_thread")
+        guard, _ = self.thread(PRIVATE, source="agent_created_thread")
+        self.thread(PRIVATE, source="agent_created_thread", archived=1)
+        self.thread(PRIVATE, source="unknown_background_task")
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("UPDATE threads SET source='vscode' WHERE id=?", (key,))
+            db.execute("UPDATE threads SET source='guardian_review' WHERE id=?", (guard,))
+            db.execute("CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT)")
+            db.execute("INSERT INTO thread_spawn_edges VALUES (?,?)", (key, child))
+        self.cli("connect", self.repo, "--yes", "--no-auto")
+        session = "/api/sessions/" + key
+        self.env["CODEX_THREAD_ID"] = key
+        with self.dashboard("--no-open"):
+            self.assertEqual(set(self.sessions()), {key, peer})
+            self.cli("stage", "Checking the home page")
+            self.cli("recheck", self.repo)
+            rows = self.sessions()
+            self.assertTrue(rows[key]["hasResult"])
+            self.assertFalse(rows[peer]["hasResult"])
+            self.assertEqual(self.projects()[self.repo.name]["sessionId"], key)
+            self.assertEqual(json.loads(self.get(session))["stages"][-1]["text"], "Checking the home page")
+            self.assertEqual(self.checked(session)["kind"], "connected")
+            self.post(session, "start")
+            self.read_preview(session, b"Original")
+            self.get("/api/sessions/" + child, expected=404)
+            self.get("/api/sessions/" + guard, expected=404)
+
     def test_completion_runs_trusted_check_without_a_browser_or_manual_report(self):
         self.env["DISPATCH_RESULTS_DIR"] = str(self.root / "private results")
         self.initialize()

@@ -2,7 +2,7 @@
 
 **Compare two agents’ changes to the same app, side by side.** See who needs an answer, open either branch in your browser and check which revision passed. Stop one preview while the other keeps running.
 
-[Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
+**[Download ZIP](https://github.com/sudokuprod/dispatch/archive/refs/heads/main.zip)** · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
 
 ![Two Tidepool branches with separate preview ports and checks. A Codex session is waiting for input.](docs/projects.png)
 
@@ -12,7 +12,7 @@
 
 You need **macOS or Linux**, Python 3.9+ with SQLite, Git 2.28+ and a browser. Dispatch needs no extra packages, API keys or accounts.
 
-Choose **Code → Download ZIP**, extract it and open a terminal in the folder containing `dispatch.py`. Run this from a writable directory.
+Download the ZIP above or choose **Code → Download ZIP**. Extract it to a writable folder and open a terminal where you see `dispatch.py`. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
 
 ```sh
 python3 dispatch.py demo
@@ -55,6 +55,6 @@ Choose **View result** on a linked session to see **Work stages**, checks and th
 
 ## Project status
 
-**0.1.0-rc.6** is a release candidate for one user on a trusted machine. The [same archive](docs/VERIFY.md) passed 132 tests on both macOS arm64 and Ubuntu x86_64. Windows is unsupported. Keep the dashboard on localhost.
+The **main ZIP** includes a fix for top-level chats created by Codex on your behalf. The [RC6 archive](docs/VERIFY.md) predates that fix and passed 132 tests on both macOS arm64 and Ubuntu x86_64. Dispatch is for one user on a trusted machine. Keep it on localhost. Windows is unsupported.
 
 [User guide](docs/GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

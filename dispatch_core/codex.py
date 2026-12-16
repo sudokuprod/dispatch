@@ -63,7 +63,9 @@ def _catalog(db, now):
     select += [name] + [f if f in fields else "NULL" for f in ("cwd", "git_branch", "rollout_path")]
     filters = ["archived=0"]
     if "thread_source" in fields:
-        filters.append("coalesce(thread_source,'') IN ('user','')")
+        # Codex can open a standalone sidebar chat on the user's behalf.
+        # Spawn edges and internal sources still exclude helpers below.
+        filters.append("coalesce(thread_source,'') IN ('user','agent_created_thread','')")
         if "source" in fields:
             filters.append("coalesce(source,'') NOT IN ('guardian_review','subagent')")
     elif "source" in fields:

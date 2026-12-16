@@ -68,7 +68,7 @@ Reconnect to change approved commands. Keep the unpacked Dispatch directory in p
 
 ![A session result with a live preview, branch, port, timed project check and four work stages. Synthetic data, real local Git checkout and preview.](review.png)
 
-**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived user threads and counts active direct helpers. The local browser can display names, branches, plan text, agent updates, review instructions and check labels. These can be sensitive. Keep secrets out of handoffs. The session list omits transcripts and tool output. A pending connection shows the suggested commands for approval.
+**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived top-level chats, including separate chats Codex creates on your behalf, and counts active direct helpers. The local browser can display names, branches, plan text, agent updates, review instructions and check labels. These can be sensitive. Keep secrets out of handoffs. The session list omits transcripts and tool output. A pending connection shows the suggested commands for approval.
 
 Activity is an estimate based on local files. A missing event log gives **History** with no activity data. A session without a safe name gets a short ID. Codex storage formats can change. If the index is missing, set the same `CODEX_HOME` as Codex or try the separate demo. See [the adapter and its limits](ARCHITECTURE.md#codex-discovery).
 
