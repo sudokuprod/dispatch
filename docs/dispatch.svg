@@ -1,25 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 150" width="960" height="150" role="img" aria-labelledby="name">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="164" viewBox="0 0 960 164" role="img" aria-labelledby="name">
   <title id="name">Dispatch</title>
-  <rect width="480" height="150" rx="12" fill="#080808"/>
-  <g transform="translate(36 41) scale(2.1)" fill="none" stroke="#fafafa" stroke-width="4">
-    <path d="M1 16h8c11 0 10-12 21-12h11M1 16h40M9 16c11 0 10 12 21 12h11"/>
+  <rect width="960" height="164" rx="14" fill="#141515"/>
+  <g stroke="#707475" stroke-width="2.5" fill="none">
+    <path d="M598 82h362M646 82c43 0 39-41 82-41h232M714 82c43 0 39 41 82 41h164"/>
+    <path d="M618 82h28c43 0 39-41 82-41h112" stroke="#dfdfdb"/>
+    <g fill="#141515">
+      <circle cx="618" cy="82" r="6" stroke="#dfdfdb"/>
+      <circle cx="829" cy="123" r="6"/>
+      <circle cx="920" cy="82" r="6"/>
+      <circle cx="769" cy="41" r="6" stroke="#dfdfdb"/>
+    </g>
+    <circle cx="848" cy="41" r="9" stroke="none" fill="#f3b99f"/>
   </g>
-  <text x="137" y="96" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-weight="500" font-size="61" letter-spacing="-2.1" fill="#fafafa">DISPATCH</text>
-  <defs>
-    <clipPath id="frame"><rect x="488" width="472" height="150" rx="12"/></clipPath>
-  </defs>
-  <g clip-path="url(#frame)">
-    <path fill="#2049fc" d="M488 0h472v150H488Z"/>
-    <g fill="none" stroke="#e7f27d" stroke-width="6">
-      <path d="M488 3 H619 C707 3 711 -57 818 -57 H960 M488 147 H619 C707 147 711 207 818 207 H960"/>
-      <path d="M488 12 H619 C702 12 711 -48 818 -48 H960 M488 138 H619 C702 138 711 198 818 198 H960"/>
-      <path d="M488 21 H619 C697 21 711 -39 818 -39 H960 M488 129 H619 C697 129 711 189 818 189 H960"/>
-      <path d="M488 30 H619 C692 30 711 -30 818 -30 H960 M488 120 H619 C692 120 711 180 818 180 H960"/>
-      <path d="M488 39 H619 C687 39 711 -21 818 -21 H960 M488 111 H619 C687 111 711 171 818 171 H960"/>
-      <path d="M488 48 H619 C682 48 711 -12 818 -12 H960 M488 102 H619 C682 102 711 162 818 162 H960"/>
-      <path d="M488 57 H619 C677 57 711 -3 818 -3 H960 M488 93 H619 C677 93 711 153 818 153 H960"/>
-      <path d="M488 66 H619 C672 66 711 6 818 6 H960 M488 84 H619 C672 84 711 144 818 144 H960"/>
-      <path d="M488 75H960"/>
+  <g transform="translate(40 51.28) scale(.96)" fill="#f3f2ee">
+    <path d="M0 32h20C43 32 41 5 66 5h24M20 32C43 32 41 59 66 59h24M34 32h56"
+          fill="none" stroke="#f3f2ee" stroke-width="9"/>
+    <g transform="translate(107)" fill-rule="evenodd">
+      <path d="M0 0h24C44 0 55 12 55 32S44 64 24 64H0Zm11 10v44h12c14 0 21-7 21-22s-7-22-21-22Z"/>
+      <path d="M62 0h11v64H62Z"/>
+      <path d="M80 44h11c.6 8 6.7 12 16.7 12 9 0 14-3.3 14-9 0-5.8-4-8-16-10.4C88.6 33.2 82 28 82 17.6 82 6.3 91.3-1 106-1c15 0 24 7.6 25 20h-11c-.8-7-5.7-10.9-14.6-10.9-7.9 0-12.5 3.2-12.5 8.6 0 4.9 3.6 7.2 15.6 9.7C126.2 30 133 35 133 46c0 12-10 19-25.7 19C90.7 65 80.5 57.1 80 44Z"/>
+      <path d="M140 0h28c14 0 23 8 23 21s-9 21-23 21h-17v22h-11Zm11 10v22h16c8 0 13-4 13-11s-5-11-13-11Z"/>
+      <path d="M184 64 208 0h13l24 64h-12l-5.5-16h-26L196 64Zm21-25h19l-9.5-27Z"/>
+      <path d="M235 0h53v10h-21v54h-11V10h-21Z"/>
+      <path d="M349 22h-11.5C336 13.5 330 8.5 320.6 8.5 308.5 8.5 301 17.8 301 32s7.5 23.5 19.6 23.5c9.4 0 15.4-5.5 17.4-15h11.5C347 56 336.5 65 320.5 65 302 65 290 51.6 290 32S302-1 320.5-1C336.4-1 347 8.2 349 22Z"/>
+      <path d="M356 0h11v26h31V0h11v64h-11V36h-31v28h-11Z"/>
     </g>
   </g>
 </svg>

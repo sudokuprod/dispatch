@@ -10,7 +10,7 @@ The exact archive allowlist is [FILES in the builder](../tools/release.py). The 
 | `web/` | New HTML, JavaScript, CSS and inline SVG paths. System fonts. No CDN or bundled library. |
 | `example/` | Original synthetic Tidepool HTML, chart geometry, sample values and validation code. |
 | `docs/dispatch.gif` | Original animated walkthrough using cropped RC9 browser captures, captions and the Dispatch mark. Codex activity is scripted. The two local Git copies, HTTP previews, deliberate assertion failure and successful retry are real. |
-| `docs/dispatch.svg` | Original vector artwork using the project mark, system fonts and the branching pattern from setup. |
+| `docs/dispatch.svg` | Original vector paths for the Dispatch mark, lettering and Git branch diagram. No external fonts or images. |
 | `docs/demo.png` | Browser capture of the live synthetic board. |
 | `docs/sessions.png`, `docs/review.png` | Browser captures with an invented Codex index and scripted events. The session preview uses a real disposable Git checkout of the sample app and its local project check. |
 | `docs/diagnosis.png` | A synthetic session with an intentional assertion failure in the temporary checkout. |

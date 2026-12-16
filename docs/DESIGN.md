@@ -162,6 +162,8 @@ Below desktop width use document scrolling, stack the project and session areas 
 
 ### Rejected
 
+17 December 2026 · “Это желто синяя вырвиглазная иллюстрация очень плохая”. Keep the README masthead quiet. Set the wordmark and a thin Git graph on one graphite field. A single muted peach commit picks up the color of the preview below. Reserve motion for the product walkthrough.
+
 17 December 2026 · “много мусора и бесполезной информации” and “косячными раскрытиями”. Avoid a redundant single-project rail, an oversized activity chart, repeated verdicts, setup panels that push the page away and disclosures that close on refresh.
 
 17 December 2026 · “На главном экране хочу видеть только реальные проекты и работу агентов”. Keep the demo out of the connected dashboard and additional folder form. “Менее нейрослопно” — avoid interchangeable abstract badges for project identity.
