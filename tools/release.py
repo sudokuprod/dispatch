@@ -15,12 +15,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FILES = frozenset("""
 .gitignore
+Dispatch.command
 LICENSE
 PRODUCT.md
 README.md
 dispatch.py
 dispatch_core/__init__.py
+dispatch_core/activity.py
 dispatch_core/board.py
+dispatch_core/codex.py
 dispatch_core/demo.py
 dispatch_core/previews.py
 dispatch_core/server.py
@@ -30,10 +33,13 @@ docs/ARCHITECTURE.md
 docs/DESIGN.md
 docs/PROVENANCE.md
 docs/demo.png
+docs/sessions.png
 docs/walkthrough.gif
 example/check.py
 example/tide.html
 tests/__init__.py
+tests/test_activity.py
+tests/test_live.py
 tests/test_previews.py
 tests/test_server.py
 tests/test_source.py
@@ -42,7 +48,11 @@ tools/accept.py
 tools/release.py
 tools/verify.sh
 web/app.js
+web/base.js
 web/index.html
+web/sessions.css
+web/sessions.html
+web/sessions.js
 web/style.css
 """.split())
 

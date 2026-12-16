@@ -22,16 +22,20 @@ def port(text):
 
 
 def parser():
-    cli = argparse.ArgumentParser(description="Review local Git worktrees and their previews.")
+    cli = argparse.ArgumentParser(description="Open your local Codex sessions, or review Git worktrees.")
     cli.add_argument("--version", action="version", version="Dispatch " + VERSION)
     cli.add_argument("--state", type=Path, help="Workspace location (before the subcommand)")
-    commands = cli.add_subparsers(dest="action", required=True)
+    cli.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
+    cli.add_argument("--port", type=port, default=0, help="Local Codex dashboard port")
+    commands = cli.add_subparsers(dest="action")
     for name, summary in (("demo", "Run two synthetic tasks with real previews"),
-                          ("serve", "Start the board for a trusted workspace")):
+                          ("serve", "Show Codex and any initialized worktrees without opening a browser")):
         server = commands.add_parser(name, help=summary)
         server.add_argument("--port", type=port, default=0, help="Dashboard port (default: automatic)")
         server.add_argument("--preview-port", type=port, action="append",
                             help="Constrain previews to reserved ports (repeat for parallel tasks)")
+        if name == "serve":
+            server.add_argument("--no-codex", action="store_true", help="Only show the initialized workspace")
     init = commands.add_parser("init", help="Connect a trusted local Git repository")
     init.add_argument("repo", type=Path)
     init.add_argument("--preview", required=True, help="Foreground command containing {port}")
@@ -53,6 +57,15 @@ def parser():
 
 def main():
     args = parser().parse_args()
+    if args.action is None:
+        if args.state:
+            raise ValueError("Use serve to open a workspace.")
+        serve(None, args.port, None, False, codex=True, launch=not args.no_open)
+        return 0
+    if (args.action == "serve" and not args.no_codex and not args.state
+            and not Path(".dispatch-state").exists()):
+        serve(None, args.port, None, False, codex=True)
+        return 0
     if not shutil.which("git"):
         raise ValueError("Git is required on PATH.")
     demo = args.action == "demo"
@@ -67,7 +80,8 @@ def main():
     if data["demo"]:
         validate(ws, data)
     if args.action in ("serve", "demo"):
-        serve(ws, args.port, args.preview_port, demo)
+        connect = args.action == "serve" and not args.no_codex and not data["demo"]
+        serve(ws, args.port, args.preview_port, demo, codex=connect)
     elif args.action == "status":
         print(json.dumps({"project": Path(data["repo"]).name, "demo": data["demo"],
                           "tasks": [ws.describe(data, key) for key in data["tasks"]]}, indent=2))

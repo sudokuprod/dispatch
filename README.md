@@ -1,12 +1,32 @@
 # Dispatch
 
-Review two agents’ changes to the same app. See who needs an answer, open either branch on its own port and check which files passed. Stop one preview without interrupting the other.
+See your local Codex sessions as they work. Open a chat that needs an answer or review two agents’ changes to the same app. Each managed worktree gets its own port and a check for the files you’re looking at.
 
-**0.1.0-rc.1** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
+**0.1.0-rc.2** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
 
-## Try it in one command
+## Open your Codex sessions
 
-Use a trusted, writable copy of this directory on macOS or Linux. You need Python 3.9+ with its standard library, Git 2.28+ on PATH and a modern browser. No package install, API keys, account or network access beyond loopback.
+Use a trusted copy on macOS or Linux, Python 3.9+ with its standard library (including SQLite) and a modern browser. On macOS, double-click **Dispatch.command**. From a terminal, run one command in the unpacked folder.
+
+```sh
+python3 dispatch.py
+```
+
+Dispatch starts a loopback server and opens the browser. Use `python3 dispatch.py --no-open` to print the URL only. Press Ctrl+C in the terminal to stop it. No Git, hooks, keys, packages or service installation are needed for this view.
+
+![Dispatch running against a synthetic Codex index. A chat needs input, two are working and one has two active agents.](docs/sessions.png)
+
+1. Start a chat in Codex on this computer. The list refreshes every 2.5 seconds while visible. **Waiting** comes first, then **Working**, then recent history. Search by name, project or branch.
+2. Select a row to open the corresponding conversation in the Codex app. This requires a local handler for `codex://`. Dispatch can’t answer a prompt, cancel a turn or start an agent.
+3. When a turn finishes, look for **Done**. This describes the turn. Only a separate worktree check can verify the code.
+
+**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived user threads and counts active direct helpers. The browser receives a thread ID, filtered name, project folder name, branch, timestamps and activity labels. Names, projects and branches can still be sensitive. Message bodies, commands and tool output stay out of the API. The screenshot above uses invented data.
+
+Activity is an estimate based on local files. A missing event log gives **History** with no activity data. A session without a safe name gets a short ID. Codex storage formats can change. If the index is missing, set the same `CODEX_HOME` as Codex or try the separate demo. See [the adapter and its limits](docs/ARCHITECTURE.md#codex-discovery).
+
+## Try two worktrees in one command
+
+The demo and worktree commands also need Git 2.28+ on PATH and a writable directory. No Codex installation or account is required. Demo mode never connects to your sessions.
 
 ```sh
 python3 dispatch.py demo
@@ -39,12 +59,12 @@ Pause between the two commands to see **Check outdated**. After a successful che
 
 ## Run from the release archive
 
-Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.1.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.1.tar.gz.sha256`.
+Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.2.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.2.tar.gz.sha256`.
 
 ```sh
-tar -xzf dispatch-0.1.0-rc.1.tar.gz
-cd dispatch-0.1.0-rc.1
-python3 dispatch.py demo
+tar -xzf dispatch-0.1.0-rc.2.tar.gz
+cd dispatch-0.1.0-rc.2
+python3 dispatch.py
 ```
 
 You can run from the unpacked folder directly. Keep it in place while using the demo. Use `python3 dispatch.py --state /absolute/path/to/new-folder demo` to put all demo state elsewhere. Always put `--state` before the subcommand.
@@ -67,7 +87,9 @@ Each `task` prints a checkout path. Give one path to each agent. The branches `d
 
 **Choose startup commands deliberately.** Supply a foreground HTTP server that honors `127.0.0.1` and `{port}`. For an existing Vite setup, for example, use `--preview 'npm run dev -- --host 127.0.0.1 --port {port} --strictPort' --check 'npm run check'`. Commands are split into arguments without shell expansion. Put pipelines or setup in a trusted project script. The route must respond directly with HTTP 2xx. Serve only an intended public directory.
 
-## Connect an agent
+With a configured workspace, `serve` opens the worktree board at the printed URL. Use **Codex sessions** to switch views. Run `python3 dispatch.py serve --no-codex` for the worktree board alone. A plain `python3 dispatch.py` opens only Codex and ignores any workspace in the current directory.
+
+## Ask an agent for an explicit handoff
 
 Any agent that can run local commands can report work. No hook or transcript access is required. In a second terminal in the Dispatch directory, set two absolute paths. Give these values and the task ID to the agent running in its assigned worktree.
 
@@ -85,7 +107,7 @@ python3 "$CLI" --state "$STATE" status
 
 Use `working`, `waiting` or `ready`. These are **self-reported CLI events**. Typing the example yourself creates a manual report under the supplied label. Reply through the original agent channel. The latest full check is independent of the report. It returns 0 on success, 1 for a failed or changed run, and 2 for a CLI or setup error. Run it again after every commit or edit you want to review.
 
-Use **Start preview** on either task. Real apps open in their own tabs. Only the demo embeds sandboxed samples. To reserve specific ports, run `serve --port 8000 --preview-port 8101 --preview-port 8102` with ports free for your use.
+Use **Start preview** on either task. Real apps open in their own tabs. Only the demo embeds sandboxed samples. To reserve specific ports, use `--port 8000 --preview-port 8101 --preview-port 8102` after `serve` or `demo` with ports free for your use.
 
 **Finish a real project carefully.** Stop Dispatch, review and integrate each change, then use `git worktree list` in your repository. Remove each finished checkout with `git worktree remove /absolute/path/to/checkout` without force. Branches remain yours. Keep the state directory until you have accounted for all worktrees. Deleting a real workspace can lose uncommitted changes.
 

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Dispatch · Codex sessions</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/sessions.css">
+  <script src="/base.js" defer></script>
+  <script src="/sessions.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap bar">
+      <strong class="brand">
+        <svg viewBox="0 0 36 30" width="36" height="30" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+          <path d="M2 15h6C16 15 15 5 23 5h9M8 15c8 0 7 10 15 10h9"/>
+          <path d="M15 15h15"/><circle cx="31" cy="5" r="2"/><circle cx="31" cy="25" r="2"/>
+        </svg>Dispatch
+      </strong>
+      <a data-switch hidden href="/worktrees">Worktrees</a>
+      <span id="source">Local Codex · Read only</span>
+      <button id="theme" class="icon" aria-label="Switch theme"></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Codex sessions</h1>
+      <span id="sync">Checking local index…</span>
+    </div>
+    <div class="tools" hidden>
+      <div id="filters" role="group" aria-label="Show sessions">
+        <button data-filter="all" aria-pressed="true">All <span></span></button>
+        <button data-filter="working" aria-pressed="false">Working <span></span></button>
+        <button data-filter="waiting" aria-pressed="false">Waiting <span></span></button>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
+        <input type="search" id="search" placeholder="Search sessions, projects or branches" aria-label="Search sessions, projects or branches" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <p id="announce" class="sr" role="status"></p>
+    <div id="message" class="empty" hidden>
+      <h2></h2>
+      <p></p>
+      <button class="primary" hidden></button>
+    </div>
+    <ol id="sessions" aria-label="Sessions in order of attention"></ol>
+    <p id="about">Activity is estimated from local events. Open a session in the Codex app to see its conversation.</p>
+    <noscript>Enable JavaScript to see your local sessions.</noscript>
+  </main>
+  <template id="session">
+    <li>
+      <div class="identity">
+        <a class="open"><bdi></bdi></a>
+        <div class="meta"><bdi class="project"></bdi><span class="branch"><code></code></span></div>
+      </div>
+      <div class="progress">
+        <span class="state"></span>
+        <span class="activity"></span>
+      </div>
+      <time></time>
+      <span class="go" aria-hidden="true">Open in Codex</span>
+    </li>
+  </template>
+</body>
+</html>

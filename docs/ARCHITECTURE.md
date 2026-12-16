@@ -1,15 +1,15 @@
 # How Dispatch makes a review decision
 
-One workspace describes one trusted Git repository. The CLI writes state. A foreground dashboard reads it and owns its preview processes. Either can restart without teaching the other about a particular editor or agent.
+The foreground dashboard can observe local Codex sessions, manage a trusted workspace or do both. One workspace describes one Git repository. Only the workspace side owns preview processes. The default launcher ignores workspace files.
 
 ```text
 developer / agent ── CLI ── Workspace ── source.snapshot ── Git + files
                                 │
                       private workspace.json
                                 │
-browser ── loopback HTTP ── Board ── Previews ── supervisor per task
-                                                     │
-                                             foreground app
+browser ── loopback HTTP ── Board ── Previews ── supervisor ── app
+                    │
+                    └── CodexSessions ── SQLite index + ActivityReader
 ```
 
 ## Interfaces
@@ -22,10 +22,24 @@ browser ── loopback HTTP ── Board ── Previews ── supervisor per 
 | [Previews](../dispatch_core/previews.py) | Allocate ports, launch, probe, reuse and stop | Only an in-memory run can receive a stop request. |
 | [HTTP](../dispatch_core/server.py) | Serve fixed assets, read the board, accept three actions | Only an existing task ID crosses the write interface. |
 | [Demo](../dispatch_core/demo.py) | Seed two real branches and synthetic reports | Uses the same task, check and process operations. Refuses incomplete or incompatible state. |
+| [CodexSessions](../dispatch_core/codex.py) | Project local user threads and count active direct helpers | Read-only SQLite connection. Never registers commands, reports or workspace paths. |
+| [ActivityReader](../dispatch_core/activity.py) | Infer turn activity from bounded event tails | Only fixed state labels, timestamps and file identity enter the cache. |
+
+## Codex discovery
+
+The default launcher starts a server and asks the OS browser to open its loopback URL. `--no-open` skips the browser request. No background scan runs when the page is closed. The visible page polls every 2.5 seconds and a hidden tab polls every 15 seconds. The sessions-only server has no workspace or preview supervisor. A configured `serve` enables both views unless given `--no-codex`. A demo workspace always disables discovery.
+
+The adapter selects the highest numbered local state database. A read-only SQLite transaction includes committed changes in the active write-ahead log. A database without a WAL is opened as immutable for that read, avoiding sidecar creation. An unavailable or incompatible index yields a retry state. This is a local storage convention that can change with Codex versions.
+
+Unarchived user threads are ordered by waiting, working and remaining activity, newest first within each group. Names exclude likely copies of the opening prompt. The API has no transcript, tool output, command strings or full workspace paths. A valid UUID forms the link to the Codex app. Direct child threads updated within the last day contribute an active count. A child never becomes a separate task.
+
+The event reader follows no symlinks below the local sessions directory. It reads ordinary JSONL files backwards from 32 KiB up to 4 MiB and skips records larger than 512 KiB. A recent progress event can imply work for two minutes without a visible start marker. A start or input request expires after 15 quiet minutes. A completed or interrupted turn is a historical observation. Polling, long turns, missing or truncated logs and changes to event formats can all affect these estimates. Missing activity never proves a turn finished.
+
+The browser sends `X-Dispatch: 1` for `GET /api/sessions`. Host, Origin when present and browser fetch metadata must match the local dashboard. The response is marked no-store. Only the theme preference is kept in local storage. All local programs with loopback access remain inside the trust boundary.
 
 ## Three independent signals
 
-**Handoff** comes from the last explicit CLI report. A person or a process can set the label and say a change is ready. This is a self-reported message. The board does not inspect chat history, infer agent activity or send replies.
+**Handoff** comes from the last explicit CLI report. A person or a process can set the label and say a change is ready. Codex activity has no effect on a handoff or a check.
 
 **Full check** comes from executing the one command selected at initialization. The latest run replaces the previous verdict, including on failure. The runner strips inherited Git overrides. While a check is in progress other tasks can report or run their checks. A leftover running record without its lock shows an interruption when the checked files still match. No agent-supplied verdict or partial run can mark a checkout green.
 
@@ -47,6 +61,7 @@ For a separate local host, keep one `serve` process and consume its loopback int
 
 | Operation | Request |
 | --- | --- |
+| Read session activity when enabled | `GET /api/sessions` with `X-Dispatch: 1` |
 | Read tasks and previews | `GET /api/board` |
 | Start or reuse a preview | `POST /api/start` |
 | Revalidate before navigating | `POST /api/open` |
@@ -90,5 +105,5 @@ Adopt one new project first. Compare read-only task projections before replacing
 | Configuration releases and rollback | Keep in a separate installer with ownership, backups and explicit consent. |
 | Simulator leasing | Optional platform adapter after a cross-process lease contract. Keep platform tooling out of the core. |
 | Dependency radar | Separate opt-in service. Network access, registry credentials and refresh schedules need their own policy. |
-| Session discovery, agent hooks and cost reporting | Private adapters only. Explicit reports remain the portable integration. |
+| Other agent integrations, hooks and cost reporting | Keep separate from read-only Codex discovery. Explicit reports remain the portable integration. |
 | Multi-user access, remote hosting and untrusted code | Require a different trust model with authentication and execution isolation. |

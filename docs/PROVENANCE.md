@@ -6,10 +6,11 @@ The exact archive allowlist is [FILES in the builder](../tools/release.py). The 
 
 | Files | Origin and distribution |
 | --- | --- |
-| CLI and `dispatch_core/` | New Python source. Only standard library imports and the installed Git executable. |
+| CLI, `Dispatch.command` and `dispatch_core/` | New shell launcher and Python source. Only standard library imports and the installed Git executable. The optional local index and event files stay outside the release. |
 | `web/` | New HTML, JavaScript, CSS and inline SVG paths. System fonts. No CDN or bundled library. |
 | `example/` | Original synthetic Tidepool HTML, chart geometry, sample values and validation code. |
 | `docs/demo.png` | Browser capture of the live synthetic board. |
+| `docs/sessions.png` | Browser capture of Dispatch using an invented Codex index and scripted local events. |
 | `docs/walkthrough.gif` | Eight browser captures of that board and its second preview, encoded as a short GIF. Only the demo checkout was edited. |
 | `tests/`, `tools/` | New local tests, offline runner and source builder. |
 | Markdown and ignore rules | New project documentation and repository hygiene. |

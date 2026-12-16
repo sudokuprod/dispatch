@@ -1,6 +1,6 @@
 ---
 name: Dispatch
-description: Review two Git worktrees and open either local preview.
+description: Follow local Codex sessions and review two Git worktrees.
 colors:
   bg: "#191b1f"
   surface: "#22252a"
@@ -53,7 +53,9 @@ components:
 
 ## Overview
 
-**Draft · 16 December 2026** · [Style tokens](../web/style.css) · [Board behavior](../web/app.js)
+**16 December 2026** · [Style tokens](../web/style.css) · [Session list](../web/sessions.js) · [Board behavior](../web/app.js)
+
+**Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local read-only Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. The whole row opens that chat in Codex. Search and keyboard focus survive polling. Leave the isolated demo behind an explicit command.
 
 An engineer reviewing two changes needs to spot the open question, identify the exact checkout that passed and open either version. Keep each task’s branch, check and preview controls together. The masthead identifies synthetic demo tasks or local CLI reports.
 
@@ -87,6 +89,7 @@ At 53rem and below, stack tasks with questions first. Review puts its queue abov
 
 ### Acceptance
 
+- Open the session list with a changing synthetic index. Check sorting, search, missing logs, empty and disconnected states, automatic recovery and keyboard focus when a row moves. Keep real conversations out of captures.
 - Compare both layouts in both themes at 1600, 1000 and 390px. Try long names, enlarged text and keyboard navigation. Keep focus visible across updates.
 - Start both previews. Stop one and verify the other still opens. Check launch progress, failure and retry.
 - Edit a checked file. Replace the old pass with **Check outdated**. Require a fresh check before opening and offer **Restart** if the preview still serves older files.

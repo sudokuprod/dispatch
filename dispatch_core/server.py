@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import signal
 import threading
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -13,8 +14,9 @@ from .board import Board
 from .previews import Previews
 
 WEB = Path(__file__).resolve().parents[1] / "web"
-ASSETS = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
-          "/app.js": ("app.js", "text/javascript")}
+ASSETS = {"/style.css": ("style.css", "text/css"), "/base.js": ("base.js", "text/javascript"),
+          "/app.js": ("app.js", "text/javascript"), "/sessions.css": ("sessions.css", "text/css"),
+          "/sessions.js": ("sessions.js", "text/javascript")}
 ACTIONS = {"/api/start": "start", "/api/stop": "stop", "/api/open": "open"}
 
 
@@ -60,10 +62,25 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send(403, {"error": "Local requests only."})
         path = urlsplit(self.path).path
+        sessions = self.server.sessions
+        board = self.server.board
+        if path == "/":
+            path = "/worktrees" if board else "/sessions"
+        if (path == "/sessions" and sessions) or (path == "/worktrees" and board):
+            page = "sessions.html" if path == "/sessions" else "index.html"
+            body = (WEB / page).read_bytes()
+            if board and sessions:
+                body = body.replace(b' data-switch hidden', b' data-switch')
+            return self.send(200, body, "text/html")
         if path in ASSETS:
             name, mime = ASSETS[path]
             return self.send(200, (WEB / name).read_bytes(), mime)
-        if path == "/api/board":
+        if path == "/api/sessions" and sessions:
+            if (self.headers.get_all("X-Dispatch") != ["1"]
+                    or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"])):
+                return self.send(403, {"error": "Use the local dashboard."})
+            return self.send(200, sessions.view())
+        if path == "/api/board" and board:
             try:
                 view = self.server.board.view()
             except (OSError, ValueError):
@@ -74,7 +91,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed(True) or self.headers.get_all("X-Dispatch") != ["1"]:
             return self.send(403, {"error": "Use the local dashboard."})
-        if self.path not in ACTIONS:
+        if not self.server.board or self.path not in ACTIONS:
             return self.send(404, {"error": "Unknown action."})
         try:
             if ("Transfer-Encoding" in self.headers or self.headers.get_content_type() != "application/json"
@@ -102,17 +119,23 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 32
     daemon_threads = False
 
-    def __init__(self, board, port):
+    def __init__(self, board, port, sessions=None):
         self.board = board
+        self.sessions = sessions
         super().__init__(("127.0.0.1", port), Handler)
         self.address = "127.0.0.1:" + str(self.server_port)
 
 
-def serve(workspace, port, ports, demo):
+def serve(workspace, port, ports, demo, *, codex=False, launch=False):
     stopping = threading.Event()
-    pool = Previews(ports=ports)
-    board = Board(workspace, pool)
-    with workspace.lock("dashboard"), Server(board, port) as server:
+    sessions = None
+    if codex:
+        from .codex import CodexSessions
+        sessions = CodexSessions()
+    pool = Previews(ports=ports) if workspace else None
+    board = Board(workspace, pool) if workspace else None
+    lock = workspace.lock("dashboard") if workspace else nullcontext()
+    with lock, Server(board, port, sessions) as server:
         server.timeout = 0.15
         for signum in (signal.SIGTERM, signal.SIGINT):
             signal.signal(signum, lambda *_: stopping.set())
@@ -123,8 +146,13 @@ def serve(workspace, port, ports, demo):
                         board.action("start", key)
                     except ValueError:
                         continue  # Keep stale and missing tasks visible after restart.
-            print("http://" + server.address, flush=True)
+            url = "http://" + server.address
+            print(url, flush=True)
+            if launch:
+                import webbrowser
+                threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
             while not stopping.is_set():
                 server.handle_request()
         finally:
-            pool.close()
+            if pool:
+                pool.close()

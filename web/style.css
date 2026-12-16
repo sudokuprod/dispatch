@@ -62,6 +62,8 @@ code,.address,dd { font: 400 .875rem/1.5 ui-monospace, SFMono-Regular, Menlo, Co
 .brand svg { color: var(--action); width: 2rem }
 #source,.agent { color: var(--muted); font-size: .875rem }
 #source { margin-left: auto }
+[data-switch] { color: var(--action) }
+[data-switch]:hover { text-decoration: underline; text-underline-offset: .2em }
 .icon { flex: none; width: 44px; padding: 0; color: var(--muted) }
 .icon svg { width: 1.35rem; height: 1.35rem }
 .intro { gap: 1rem; justify-content: space-between; flex-wrap: wrap; margin-block: 2.65rem 1.8rem }
@@ -123,7 +125,7 @@ dd { margin: .15rem 0 }
   @keyframes changed { from { background-color: var(--soft) } }
 }
 @media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { transition: none }
+  button,a,summary,*::before,*::after { transition: none }
 }
 @media (max-width:62rem) {
   :root { --padding: 1.2rem }
