@@ -38,7 +38,6 @@
 #evidence { margin: 0 }
 #check { margin-top: 1rem; font-size: 1rem; gap: .55rem }
 #checked { margin-top: .5rem; font-variant-numeric: tabular-nums }
-#stage-source { margin-top: .55rem }
 #update-history { border-top: 1px solid var(--line); margin-top: .75rem }
 #update-history summary { color: var(--action) }
 #updates ol, #update-history ol { list-style: none; padding: 0 }
@@ -53,7 +52,7 @@
 #steps span, #timeline span { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums }
 #steps [data-phase=completed] span, #timeline [data-phase=completed] span { color: var(--ok) }
 #steps [data-phase=failed] span { color: var(--bad) }
-#timeline li { position: relative; padding: 0 0 1.45rem 1.55rem }
+#timeline li { position: relative; padding: 0 0 1rem 1.55rem }
 #timeline li::before, #timeline li:not(:last-child)::after {
   content: ""; position: absolute; top: .48rem; left: .05rem; width: .56rem; height: .56rem;
   border-radius: 50%; border: 1.5px solid var(--muted); box-sizing: border-box
@@ -98,7 +97,7 @@
   content: ""; position: absolute; left: 0; top: .48rem; width: .56rem; height: .56rem;
   border-radius: 50%; border: 1.5px solid var(--marker); box-sizing: border-box
 }
-#activity-feed > li:has(+ li:not([hidden]))::after {
+#activity-feed > li:has(~ li:not([hidden]))::after {
   content: ""; position: absolute; left: .25rem; top: 1.24rem; width: 1px;
   height: calc(100% - 1rem); background: var(--line)
 }
@@ -122,9 +121,7 @@
 #activity-feed .removed { color: var(--bad) }
 #activity-feed summary { color: var(--action); font-size: .9375rem }
 #feed-limit { margin-bottom: 1rem }
-#stage-source:not([hidden]) { border-top: 1px solid var(--line); padding-top: 1rem; color: var(--ink); font-weight: 580 }
-#activity-feed > li:last-child { padding-bottom: 0 }
-#activity-feed > li:has(+ li[hidden]) { padding-bottom: 0 }
+#activity-feed > li:not(:has(~ li:not([hidden]))) { padding-bottom:0 }
 #review .feed-head { margin: -.25rem 0 .25rem }
 #review #feed-toggle { background: var(--soft); border-radius: var(--pill); padding-inline: .875rem; margin: 0 }
 #review #feed-toggle:hover { background: var(--line) }
@@ -134,4 +131,62 @@
 @media (max-width: 53rem) {
   #session-frame[data-version] { aspect-ratio: 1.6 }
   .review-nav a { font-size:.875rem; padding-inline:.75rem }
+}
+
+:is(#check-command, #stage-progress, #file-scope) { color: var(--muted); font-size:.875rem }
+#check-command { overflow-wrap:anywhere; max-width:100% }
+#session-plan { margin:.6rem 0 .4rem; border-block:1px solid var(--line) }
+#session-plan summary { gap:.7rem; color:var(--ink) }
+#session-plan summary:hover #stage-source { color:var(--action) }
+#stage-source { font-weight:550; color:var(--ink) }
+#stage-progress { margin-left:auto; font-variant-numeric:tabular-nums; min-width:min(5rem,32%) }
+#stage-current { display:none }
+#session-plan:not([open]) #stage-current:not(:empty) {
+  display:block; font-size:.875rem; color:var(--muted); margin:.15rem 0 .5rem; overflow-wrap:anywhere
+}
+#session-plan:not([open]) summary:has(#stage-current:not(:empty)) { padding-top:.5rem }
+#session-plan summary::after { flex:none }
+#timeline { margin:.55rem 0 0 }
+#updates { margin-block:1rem }
+#checked, #feed-summary { text-wrap:balance }
+#review .stages { container:stages / inline-size }
+#feed-filters { display:flex; flex-wrap:wrap; gap:.125rem; margin:.75rem 0 .25rem }
+#feed-filters button { flex:1 0 auto; padding-inline:.625rem; gap:.35rem; font-size:.875rem; color:var(--muted) }
+@container stages (max-width:20.5rem) {
+  #feed-filters:not(:has([hidden])) button { flex-basis:40% }
+}
+#feed-filters button:hover { color:var(--ink) }
+#feed-filters span { font-size:.8125rem; font-variant-numeric:tabular-nums }
+#feed-filters [aria-pressed=true] { color:var(--bg); background:var(--ink) }
+#activity-feed > li[data-state=interrupted] { --marker:var(--wait) }
+#activity-feed code:focus { background:var(--action); color:var(--on-action); outline-offset:2px }
+#session-files { min-width:0; border-radius:var(--radius); padding:var(--padding); background:var(--surface);
+  scroll-margin-block:var(--padding) }
+#file-totals, #to-files { display:inline-flex; gap:.55rem; align-items:center; flex-wrap:wrap; font-weight:500 }
+#to-files { padding-inline:0; color:var(--action); gap:.45rem; line-height:1.25 }
+#to-files:hover { background:transparent; color:var(--hover) }
+#to-files:hover > span:first-child { text-decoration:underline; text-underline-offset:.2em }
+:is(#session-files,#to-files) :is(.added,.removed) { font-family:var(--mono); font-size:.875rem }
+:is(#session-files,#to-files) .added { color:var(--ok) }
+:is(#session-files,#to-files) .removed { color:var(--bad) }
+#file-scope { margin:.5rem 0 .85rem; max-width:65ch }
+#file-tree { max-height:34rem; overflow:auto }
+#file-tree, #file-tree ul { margin:0; padding:0; list-style:none }
+#file-tree ul { margin-left:.45rem; border-left:1px solid var(--line); padding-left:.55rem }
+#file-tree ul ul ul ul { margin-left:0; padding-left:0; border:0 }
+#file-tree :focus-visible { outline-offset:-3px }
+#file-tree details { margin:0 }
+#file-tree summary { font:400 .875rem/1.35 var(--mono); color:var(--muted); gap:.65rem; justify-content:flex-start }
+#file-tree summary::after { order:-1; transform:rotate(-45deg); margin:0; flex:none }
+#file-tree details[open] > summary::after { transform:rotate(45deg) }
+#file-tree summary:hover { color:var(--ink) }
+#file-tree button { gap:.3rem .6rem; padding:.45rem .5rem; flex-wrap:wrap; width:100%; justify-content:flex-end;
+  border-radius:calc(var(--radius) / 2); color:var(--muted); font-size:.875rem }
+#file-tree code { color:var(--ink); min-width:0; text-align:left; flex:1 1 7rem; unicode-bidi:isolate }
+#file-tree button > span { display:flex; flex-wrap:wrap; gap:.3rem .6rem; align-items:center }
+#file-tree button svg { width:1rem; height:1rem; color:var(--action) }
+#file-tree button:hover code { color:var(--action) }
+@media (max-width: 34rem) {
+  #review-content .stages { padding-inline:1rem }
+  #feed-filters button { padding-inline:.5rem }
 }

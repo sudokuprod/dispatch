@@ -60,6 +60,7 @@ function checkoutCard(project) {
   const el = selector => item.querySelector(selector);
   const launch = el('.launch'), stop = el('.stop'), retry = el('.retry');
   const error = el('.project-error'), frame = el('.project-frame');
+  el('.project-link').href = '#projects/' + id;
   const choice = document.createElement('button');
   choice.className = 'select';
   choice.innerHTML = '<strong></strong><code></code><span></span>';
@@ -76,7 +77,7 @@ function checkoutCard(project) {
     return canFork() && result.check.state === 'pass' && !['ready','starting'].includes(result.preview.state);
   }
   function renderFrame() {
-    displayFrame(frame, result, project.name, fresh && project.available && !item.hidden && !$('#overview').hidden);
+    displayFrame(frame, result, project.name, fresh && project.available && !item.hidden && center.showPreviews() && !$('#overview').hidden);
   }
   function suspend() {
     seq++;
@@ -148,6 +149,7 @@ function checkoutCard(project) {
     retry.classList.toggle('primary', retryFirst);
     retry.disabled = running || unavailable || checking || (preparing && Boolean(result.setup));
     layoutProjects();
+    center.changed();
   }
 
   function followCheck() {
@@ -237,7 +239,9 @@ function checkoutCard(project) {
     item.remove();
     choice.remove();
   };
-  return {item, choice, update, renderFrame, suspend, dispose, canStart, canFork, start:() => action('start'),
+  return {item, choice, update, renderFrame, suspend, dispose, canStart, canFork,
+    read:() => ({result, fresh, running, error:error.hidden ? '' : error.textContent}),
+    start:() => action('start'),
     fork:() => manageProject(project,result,true)};
 }
 

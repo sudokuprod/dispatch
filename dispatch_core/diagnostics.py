@@ -89,6 +89,35 @@ def _drain(fd, tail, done):
         del tail[:-(_LIMIT + 1)]
 
 
+def _all_failed(output):
+    for line in reversed(output.splitlines()):
+        line = line.strip()
+        match = re.fullmatch(rb"tests\s+([1-9]\d{0,5}) failed \(\1\)", line)
+        if not match:
+            match = re.fullmatch(rb"tests:\s+([1-9]\d{0,5}) failed, \1 total", line)
+        if match:
+            return int(match[1])
+    return None
+
+
+def _passed(output):
+    """Only whole, bounded summary lines can contribute a count."""
+    match = re.search(rb"(?m)^ran (\d{1,6}) tests? in [\d.]+s\r?\n\r?\nok\r?$", output)
+    if match:
+        return int(match[1])
+    for line in reversed(output.splitlines()):
+        line = line.strip(b" =\t")
+        match = re.fullmatch(rb"tests\s+(\d{1,6}) passed \((\d{1,6})\)", line)
+        if not match:
+            match = re.fullmatch(rb"tests:\s+(\d{1,6}) passed, (\d{1,6}) total", line)
+        if match and match[1] == match[2]:
+            return int(match[1])
+        match = re.fullmatch(rb"(\d{1,6}) passed(?: in [\d.]+s| \([\d.]+s\))", line)
+        if match:
+            return int(match[1])
+    return None
+
+
 def _test_summary(output):
     # Only accept entire summary lines. Ignore timings, test names and arbitrary numbers.
     for line in reversed(output.splitlines()):
@@ -162,7 +191,7 @@ def _classify(argv, root, code, tail):
     return problem
 
 
-def diagnose(argv, root, env, run):
+def diagnose(argv, root, env, run, *, counts=None):
     """Return no problem on success, otherwise only fixed identifiers and integers."""
     tail, done = bytearray(), threading.Event()
     try:
@@ -184,4 +213,13 @@ def diagnose(argv, root, env, run):
         return dict(category="launch", code=None)
     if code in ("timeout", "cancelled"):
         return dict(category=code, code=None)
-    return _classify(argv, root, code, tail) if code else None
+    if code:
+        return _classify(argv, root, code, tail)
+    if counts is not None:
+        # Keep the exit status authoritative. Never retain the test output.
+        sample = tail[-_LIMIT:].partition(b"\n")[2] if len(tail) > _LIMIT else tail
+        output = re.sub(rb"\x1b\[[\d;]*m", b"", sample).lower()
+        passed = _passed(output)
+        if passed is not None and not (_test_summary(output) or _all_failed(output)):
+            counts.update(passed=passed, failed=0)
+    return None

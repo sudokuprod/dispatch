@@ -11,12 +11,15 @@
   <link rel="stylesheet" href="/review.css">
   <link rel="stylesheet" href="/setup.css">
   <link rel="stylesheet" href="/compare.css">
+  <link rel="stylesheet" href="/center.css">
   <script src="/base.js" defer></script>
   <script src="/frames.js" defer></script>
   <script src="/compare.js" defer></script>
   <script src="/connect.js" defer></script>
   <script src="/setup.js" defer></script>
   <script src="/sessions.js" defer></script>
+  <script src="/reports.js" defer></script>
+  <script src="/center.js" defer></script>
   <script src="/review.js" defer></script>
 </head>
 <body>
@@ -28,6 +31,14 @@
             <path d="M1 16h8c11 0 10-12 21-12h11M1 16h40M9 16c11 0 10 12 21 12h11"/>
           </svg>Dispatch
         </strong>
+        <nav id="sections" aria-label="Development center">
+          <a href="#home" aria-current="page">Overview</a>
+          <a href="#agents">Agents</a>
+          <a href="#projects">Projects</a>
+          <a href="#quality">Quality</a>
+          <a href="#radar">Radar</a>
+          <a href="#resources">Resources</a>
+        </nav>
         <a data-switch hidden href="/worktrees">Worktrees</a>
         <div id="source">
           <button id="agents-toggle" aria-expanded="false" aria-controls="agents" aria-label="Agent sources" aria-describedby="source-state">
@@ -82,6 +93,21 @@
               <p>Choose a clean, dedicated worktree. Replace <code>feature</code> and <code>origin</code> with a trusted branch and remote. Incoming code runs as your user.</p>
               <code>python3 dispatch.py agent add cloud /path/to/project --branch feature --remote origin</code>
             </details>
+          </div>
+        </section>
+        <section id="hub" hidden aria-labelledby="hub-title">
+          <div class="hub-index">
+            <div class="hub-head">
+              <h1 id="hub-title" tabindex="-1"></h1>
+              <a class="hub-add icon" href="#connect-project" aria-label="Connect a project" title="Connect a project">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
+              </a>
+            </div>
+            <div id="hub-list"></div>
+          </div>
+          <div class="hub-detail">
+            <p id="hub-notice" role="status" hidden></p>
+            <div id="hub-body"></div>
           </div>
         </section>
         <div class="intro">
@@ -162,6 +188,11 @@
           <button id="to-projects" class="jump">Projects</button>
           <span id="sync"></span>
         </div>
+        <div id="agent-scope" hidden>
+          <label for="agent-filter">Project</label>
+          <select id="agent-filter"></select>
+          <a href="#projects" id="agent-project-link" hidden>Project details</a>
+        </div>
         <div class="tools" hidden>
           <div id="filters" role="group" aria-label="Show sessions">
             <button data-filter="all" aria-pressed="true">All <span></span></button>
@@ -171,7 +202,7 @@
           </div>
           <label class="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
-            <input type="search" id="search" placeholder="Search sessions, agents or projects" aria-label="Search sessions, agents or projects" autocomplete="off" spellcheck="false">
+            <input type="search" id="search" placeholder="Search sessions or projects" aria-label="Search sessions, agents or projects" autocomplete="off" spellcheck="false">
           </label>
         </div>
         <p id="announce" class="sr" role="status"></p>
@@ -186,13 +217,16 @@
     </div>
     <div id="review" hidden>
       <div class="review-nav">
-        <a id="back" href="#sessions">All sessions</a>
+        <a id="back" href="#agents">All sessions</a>
         <a id="chat" hidden>Open in Codex</a>
       </div>
       <p role="status" id="loading">Reading session…</p>
       <div id="review-content" hidden>
         <h1 id="session-title" tabindex="-1"></h1>
-        <div class="context"><span class="state"></span><span id="where"></span><time id="last"></time></div>
+        <div class="context"><span class="state"></span><span id="where"></span><time id="last"></time>
+          <a class="row-link" id="session-project" hidden>Project details</a>
+          <a class="row-link" id="session-quality" hidden>Check history</a>
+        </div>
         <div class="review-grid">
           <div class="outcome">
             <div id="session-frame" class="project-frame" hidden></div>
@@ -221,11 +255,22 @@
               </details>
             </section>
             <section id="evidence" aria-labelledby="check-title">
-              <h2 id="check-title">Checks</h2>
+              <div class="feed-head">
+                <h2 id="check-title">Checks</h2>
+                <code id="check-command" hidden></code>
+              </div>
               <div id="check" class="verdict"></div>
               <p id="checked"></p>
               <div id="check-problem" class="problem" role="status" hidden><strong></strong><p></p></div>
               <ul id="steps"></ul>
+            </section>
+            <section id="session-files" aria-labelledby="file-heading" hidden>
+              <div class="feed-head">
+                <h2 id="file-heading" tabindex="-1">Changed files</h2>
+                <div id="file-totals"></div>
+              </div>
+              <p id="file-scope"></p>
+              <ul id="file-tree"></ul>
             </section>
           </div>
           <section aria-labelledby="stages-title" class="stages">
@@ -234,14 +279,27 @@
               <button id="feed-toggle" aria-controls="activity-feed" aria-expanded="false" hidden>Show all</button>
             </div>
             <p id="feed-summary" role="status"></p>
-            <ol id="activity-feed" aria-label="Recent activity, newest first"></ol>
-            <p id="feed-limit" hidden>Earlier activity may be missing from this view.</p>
-            <p id="stage-source"></p>
-            <ol id="timeline"></ol>
+            <button id="to-files" hidden aria-controls="session-files"></button>
+            <details id="session-plan" hidden>
+              <summary>
+                <span><span id="stage-source"></span><bdi id="stage-current"></bdi></span>
+                <span id="stage-progress"></span>
+              </summary>
+              <ol id="timeline"></ol>
+            </details>
             <div id="updates" hidden>
               <h3>Agent updates</h3>
               <ol></ol>
             </div>
+            <div id="feed-filters" role="group" aria-label="Filter work stages" hidden>
+              <button data-events="all" aria-pressed="true">All <span></span></button>
+              <button data-events="files" aria-pressed="false">Edits <span></span></button>
+              <button data-events="checks" aria-pressed="false">Checks <span></span></button>
+              <button data-events="issues" aria-pressed="false" title="Failed or stopped events and successful retries">Issues</button>
+            </div>
+            <p id="filtered-count" class="sr" role="status"></p>
+            <ol id="activity-feed" aria-label="Recent activity, newest first"></ol>
+            <p id="feed-limit" hidden>Earlier activity may be missing from this view.</p>
             <details id="update-history" hidden>
               <summary>Update history</summary>
               <ol></ol>
@@ -279,9 +337,10 @@
   <template id="checkout-card">
     <article>
       <div class="project-frame" hidden></div>
+      <div class="project-activity" hidden></div>
       <div class="project-head">
         <span class="project-mark" aria-hidden="true"></span>
-        <h2><bdi></bdi></h2>
+        <h2><a class="project-link"><bdi></bdi></a></h2>
         <span class="project-stack"></span>
         <button class="more icon" aria-label="Project actions" title="Project actions" aria-expanded="false"></button>
         <div class="action-menu project-menu" hidden>
@@ -294,6 +353,7 @@
       <div class="project-check"><span class="project-verdict" role="status"></span><span class="project-time"></span></div>
       <div class="problem" role="status" hidden><strong></strong><p></p></div>
       <p class="project-error" role="alert" hidden></p>
+      <div class="quick-report" hidden></div>
       <div class="project-actions">
         <span class="address"></span>
         <button class="retry" disabled>Run check</button>

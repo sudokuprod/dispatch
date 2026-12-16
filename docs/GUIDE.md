@@ -6,6 +6,14 @@ Start in the [Dispatch folder](../README.md#try-the-demo). For your own projects
 
 Before you connect your first project, **Try demo** opens two running branches in a temporary workspace. After your first connection, use **More actions** (the three dots beside **Connect project**) for **Try demo**, **Open demo** and **End demo**. Ending the demo from the original tab discards the sample. For an isolated demo that persists between launches, run `python3 dispatch.py demo` instead.
 
+## Navigate the dashboard
+
+**Overview** shows real projects and indexed sessions. When one project has matching sessions and no embedded preview, the seven columns count sessions by the day of their most recent update. Each session contributes at most once. Older sessions remain in the total. Open the chart for the matching **Agents** list. Select a session to see its plan, event filters, test attempts and changed files when the client provides them. Repeated edits to a file contribute to the session totals. Open a file in the list to locate its last reported edit.
+
+Choose the project name to see **Projects**. Compare changes in the working tree with the events attributed to a session. Files may also have been edited outside the agent. **Quality** lists completed project checks across sessions in that checkout. Open a linked run to read the session or choose **Run check** to check the current files. See [Git and check history](INSIGHTS.md) for limits and attribution.
+
+**Radar** reads project manifests and lockfiles locally. [Import a matching report](RADAR.md) to compare published versions and review advisories. Missing reports leave those questions open. **Resources** lists previews and active checks managed by this instance, plus dashboard, Git and Python versions. Stopping a preview leaves other projects running.
+
 ## Connect a project
 
 Folder icons match each session to a project. They use the first letters of the first and last words in the folder name, or the first two letters of a single word. The same name gets the same color. Names can share initials, so check the name and Git branch before opening a preview. Status dots and labeled checks show what is happening.

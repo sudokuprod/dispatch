@@ -25,6 +25,9 @@ ASSETS = {"/style.css": ("style.css", "text/css"), "/base.js": ("base.js", "text
           "/connect.js": ("connect.js", "text/javascript"),
           "/frames.js": ("frames.js", "text/javascript"),
           "/compare.js": ("compare.js", "text/javascript"),
+          "/reports.js": ("reports.js", "text/javascript"),
+          "/center.js": ("center.js", "text/javascript"),
+          "/center.css": ("center.css", "text/css"),
           "/compare.css": ("compare.css", "text/css")}
 ACTIONS = {"/api/start": "start", "/api/stop": "stop", "/api/open": "open"}
 SESSION = r"/api/sessions/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"
@@ -81,7 +84,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             sessions = self.server.sessions
             expected = self.headers.get("X-Dispatch-Version") if action in ("start", "open") else None
-            if group == "projects":
+            if group in ("insights", "radar"):
+                data = self.server.center.read(key, group)
+            elif group == "resources":
+                data = self.server.center.resources()
+            elif group == "projects":
                 data = {"id": key, "result": sessions.connections.detail(key, action, expected)}
             elif group == "demo":
                 sample = self.server.sample
@@ -146,6 +153,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, (WEB / name).read_bytes(), mime)
         if path == "/api/sessions" and sessions:
             return self.session_request()
+        if sessions and path == "/api/resources":
+            return self.session_request(group="resources")
+        report = re.fullmatch(PROJECT + "/(insights|radar)", path)
+        if sessions and report:
+            return self.session_request(report[1], group=report[2])
         project = re.fullmatch(PROJECT, path)
         if project and sessions:
             return self.session_request(project[1], group="projects")
@@ -211,6 +223,9 @@ class Server(ThreadingHTTPServer):
     def __init__(self, board, port, sessions=None, project=None):
         self.board = board
         self.sessions = sessions
+        if sessions:
+            from .center import Center
+            self.center = Center(sessions.connections)
         self.setup = ProjectSetup(sessions.connections, project) if sessions else None
         self.sample = Sample()
         super().__init__(("127.0.0.1", port), Handler)

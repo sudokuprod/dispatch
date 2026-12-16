@@ -32,6 +32,10 @@ def parser():
     commands = cli.add_subparsers(dest="action")
     onboarding.register(commands)
     agent_cli.register(commands)
+    radar = commands.add_parser("radar", help="Inspect a connected project or import local npm reports")
+    radar.add_argument("repo", help="Connected folder or @project-id")
+    radar.add_argument("--outdated", type=Path, help="Local npm outdated JSON file")
+    radar.add_argument("--audit", type=Path, help="Local npm audit JSON file beside its matching lockfile")
     stage = commands.add_parser("stage", help="Record a progress update for this Codex session")
     stage.add_argument("text", help="Short progress update, visible on the local dashboard")
     result = commands.add_parser("result", help="Check and register the current worktree for session review")
@@ -77,6 +81,12 @@ def main():
     args = parser().parse_args()
     if args.project and (args.action or args.state):
         raise ValueError("Use --project with the dashboard only.")
+    if args.action == "radar":
+        from dispatch_core.center import radar_command
+        if args.state:
+            raise ValueError("Radar uses connected projects. Omit --state.")
+        print(json.dumps(radar_command(args), indent=2))
+        return 0
     if args.action == "agent":
         return agent_cli.run(args)
     if args.action in onboarding.ACTIONS:

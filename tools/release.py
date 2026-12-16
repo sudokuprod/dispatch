@@ -34,6 +34,7 @@ dispatch_core/agents.py
 dispatch_core/board.py
 dispatch_core/branch_agent.py
 dispatch_core/branch_monitor.py
+dispatch_core/center.py
 dispatch_core/codex.py
 dispatch_core/command_events.py
 dispatch_core/companion.py
@@ -43,10 +44,12 @@ dispatch_core/detect.py
 dispatch_core/diagnostics.py
 dispatch_core/file_events.py
 dispatch_core/handoffs.py
+dispatch_core/insights.py
 dispatch_core/onboarding.py
 dispatch_core/picker.py
 dispatch_core/previews.py
 dispatch_core/projects.py
+dispatch_core/radar.py
 dispatch_core/reviews.py
 dispatch_core/sample.py
 dispatch_core/server.py
@@ -60,6 +63,8 @@ docs/AGENTS-SETUP.md
 docs/ARCHITECTURE.md
 docs/DESIGN.md
 docs/GUIDE.md
+docs/INSIGHTS.md
+docs/RADAR.md
 docs/PROVENANCE.md
 docs/VERIFY.md
 docs/demo.mp4
@@ -77,6 +82,7 @@ tests/test_activity_feed.py
 tests/test_agent_hooks.py
 tests/test_agent_interop.py
 tests/test_branch_agent.py
+tests/test_center.py
 tests/test_cloud_dashboard.py
 tests/test_external_agents.py
 tests/test_mixed_dashboard.py
@@ -88,11 +94,13 @@ tests/test_companion.py
 tests/test_detect.py
 tests/test_diagnostics.py
 tests/test_handoffs.py
+tests/test_insights.py
 tests/test_live.py
 tests/test_picker.py
 tests/test_preview_errors.py
 tests/test_previews.py
 tests/test_projects.py
+tests/test_radar.py
 tests/test_review.py
 tests/test_release.py
 tests/test_server.py
@@ -106,11 +114,14 @@ tools/release.py
 tools/verify.sh
 web/app.js
 web/base.js
+web/center.css
+web/center.js
 web/compare.css
 web/compare.js
 web/connect.js
 web/frames.js
 web/index.html
+web/reports.js
 web/review.css
 web/review.js
 web/sessions.css

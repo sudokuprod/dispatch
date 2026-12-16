@@ -243,6 +243,7 @@ function message(title, copy, reset = false) {
   button.onclick = () => {
     search.value = '';
     selected = 'all';
+    if ($('#agent-filter').value) location.hash = 'agents';
     render();
     search.focus();
   };
@@ -262,7 +263,7 @@ function render() {
     attention.querySelector('bdi').textContent = labeledSession(waiting[0]);
   }
   const needle = search.value.trim().toLocaleLowerCase();
-  const matches = sessions.filter(s =>
+  const matches = sessions.filter(s => center.inScope(s) &&
     [s.title, s.project, s.branch, agentName(s)].some(value => value?.toLocaleLowerCase().includes(needle)));
   for (const button of filters) {
     const filter = button.dataset.filter;
@@ -317,6 +318,7 @@ function unavailable(state) {
     for (const card of connectedCards.values()) card.suspend();
     layoutProjects();
     closeMenus();
+    center.disconnect();
     demoError.hidden = true;
     $('#connect-actions').hidden = true;
     $('#setup').hidden = true;
@@ -338,6 +340,7 @@ async function refresh() {
     if (!response.ok) throw new Error();
     const data = await response.json();
     updateSetup(data);
+    center.sync(data);
     if (data.state !== 'connected') return unavailable(data.state);
     sessions = data.sessions;
     $('.tools').hidden = !sessions.length;

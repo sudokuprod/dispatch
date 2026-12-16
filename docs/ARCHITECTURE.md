@@ -55,6 +55,14 @@ A worker runs the approved command with a 15-minute timeout. Its process group i
 
 The two empty-object POST actions `/api/demo/start` and `/api/demo/stop` manage a temporary demo. Shutdown closes the child listener and preview pool before removing its private temporary directory. The explicit `demo` subcommand instead retains state across restarts.
 
+### Local development center
+
+[Center](../dispatch_core/center.py) reads reports for connected checkout IDs through the existing guarded HTTP handler. The client joins sessions by a resolved checkout identity. Two folders with the same basename can share initials but never share a project filter. The reports delegate actions to the existing card controllers, preserving approval checks and the fresh source fingerprint requirement.
+
+- [Insights](INSIGHTS.md) reads local Git metadata and completed runs. The one-second snapshot cache rechecks history before reuse. A completed check invalidates the previous view. Project history spans owners within one approval. The session feed uses a separate owner-specific chain.
+- [Radar](RADAR.md) inspects bounded root manifests and lockfiles on demand. Only the CLI can import matching offline reports. Changes to the manifest or lockfile invalidate imported evidence.
+- Resources combines the preview pool state with local tool versions. It does not enumerate unrelated processes or test unrelated ports.
+
 ### Live views and failure evidence
 
 The [frame renderer](../web/frames.js) accepts ready HTTP previews on the reported 127.0.0.1 port, distinct from the dashboard port. Connected cards, explicit tasks and managed session results share it. The preview loads directly, without a proxy. Scripts and the app’s origin are enabled for modules and storage. Frames are inert, with form submission, popups and top navigation restricted by the sandbox. The demo uses its own scriptless frames. A route that clearly forbids framing or returns a non-HTML response gets an **Open preview** fallback. Browser policies remain authoritative.
@@ -131,6 +139,9 @@ For a separate local host, keep one `serve` process and consume its loopback int
 
 | Operation | Request |
 | --- | --- |
+| Read Git and project check history | `GET /api/projects/<id>/insights` with `X-Dispatch: 1` |
+| Read dependency reports | `GET /api/projects/<id>/radar` with `X-Dispatch: 1` |
+| Read local runtime versions | `GET /api/resources` with `X-Dispatch: 1` |
 | Read session activity when enabled | `GET /api/sessions` with `X-Dispatch: 1` |
 | Read tasks and previews | `GET /api/board` |
 | Start or reuse a preview | `POST /api/start` |
@@ -174,6 +185,6 @@ Adopt one new project first. Compare read-only task projections before replacing
 | --- | --- |
 | Configuration releases and rollback | Keep in a separate installer with ownership, backups and explicit consent. |
 | Simulator leasing | Optional platform adapter after a cross-process lease contract. Keep platform tooling out of the core. |
-| Dependency radar | Separate opt-in service. Network access, registry credentials and refresh schedules need their own policy. |
+| Automatic registry updates | Keep registry credentials, network queries and scheduling outside local Radar. |
 | Other agent integrations, hooks and cost reporting | Keep separate from read-only Codex discovery. Explicit reports remain the portable integration. |
 | Multi-user access, remote hosting and untrusted code | Require a different trust model with authentication and execution isolation. |

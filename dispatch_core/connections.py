@@ -408,7 +408,10 @@ class Connections:
             result = self.results.detail(key, project=project)
         if not result or (owner and self.results.metadata(key).get("owner") != owner):
             raise ValueError("Result changed.")
-        result.update(kind="connected", projectId=key, smoke=project["smoke"], auto=project["auto"])
+        from .insights import labels
+        commands = labels(project)
+        result.update(kind="connected", projectId=key, smoke=project["smoke"], auto=project["auto"],
+                      checkLabel=commands["check"], previewLabel=commands["preview"])
         with self.lock:
             result["queued"] = key in self.jobs
             result["issue"] = key in self.errors

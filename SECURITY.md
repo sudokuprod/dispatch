@@ -29,6 +29,10 @@ The default dashboard reads the local Codex index and bounded event tails. Sessi
 
 Private state uses owner-only directories and files. The local service records approved paths and commands. Connected checks retain their command arguments for subsequent runs. Session reports retain preview arguments and check evidence. The pending proposal shows suggested actions. Failure summaries can include an exit code, test counts or a line number. Raw check output is discarded. The source fingerprint excludes ignored files and external dependencies. Treat a passing result as evidence of the configured check at the time shown.
 
+The local project reports can show relative filenames, branch and tracking names, revision IDs, timestamps, package names, versions and check counts. Review them before sharing a screenshot. File contents, commit messages and arbitrary command arguments are excluded from these reports. Project history retains up to 30 completed runs per approval. Legacy records can have fewer fields.
+
+Radar reads local files. A CLI import saves selected package metadata and a fingerprint under the private state directory. Keep report exports outside the repository. Producing a new report with a package manager may send dependency data to a registry. Dispatch never performs that step for you.
+
 ## Reporting a problem
 
 Use the repository's private vulnerability reporting channel if enabled. Otherwise ask the maintainer for a private channel in a public issue without disclosing details. Provide the affected version, OS, expected behavior and a minimal reproduction with an invented checkout. Do not send live session files, private registry data, environment dumps, tokens or screenshots containing real projects.

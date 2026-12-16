@@ -6,7 +6,7 @@ import os
 import re
 import shlex
 
-from .diagnostics import _classify, _test_summary, describe
+from .diagnostics import _all_failed, _classify, _passed, _test_summary, describe
 
 
 _SCRIPTS = {
@@ -192,35 +192,6 @@ def _duration(item):
             value = secs * 1000 + nanos // 10**6
     if type(value) is int and 0 <= value <= 86400000:
         return value
-    return None
-
-
-def _all_failed(output):
-    for line in reversed(output.splitlines()):
-        line = line.strip()
-        match = re.fullmatch(rb"tests\s+([1-9]\d{0,5}) failed \(\1\)", line)
-        if not match:
-            match = re.fullmatch(rb"tests:\s+([1-9]\d{0,5}) failed, \1 total", line)
-        if match:
-            return int(match[1])
-    return None
-
-
-def _passed(output):
-    """Only whole, bounded summary lines can contribute a count."""
-    match = re.search(rb"(?m)^ran (\d{1,6}) tests? in [\d.]+s\r?\n\r?\nok\r?$", output)
-    if match:
-        return int(match[1])
-    for line in reversed(output.splitlines()):
-        line = line.strip(b" =\t")
-        match = re.fullmatch(rb"tests\s+(\d{1,6}) passed \((\d{1,6})\)", line)
-        if not match:
-            match = re.fullmatch(rb"tests:\s+(\d{1,6}) passed, (\d{1,6}) total", line)
-        if match and match[1] == match[2]:
-            return int(match[1])
-        match = re.fullmatch(rb"(\d{1,6}) passed(?: in [\d.]+s| \([\d.]+s\))", line)
-        if match:
-            return int(match[1])
     return None
 
 

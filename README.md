@@ -1,6 +1,6 @@
 # ![Dispatch](docs/dispatch.svg)
 
-**Review two agents’ changes side by side.** Give each agent a Git worktree. Open both versions, see which revision passed and stop one preview while the other keeps running.
+**Follow a change from the agent’s first edit to a checked preview.** See which files changed, which tests failed and whether the fix passed. Give two agents separate Git worktrees to compare their versions side by side.
 
 Dispatch runs locally. Follow Codex, [Claude Code and DeepSeek TUI](docs/AGENTS-SETUP.md), other command-line agents and [trusted cloud branches](docs/AGENT.md#cloud-branch). Review the files and test results each client reports alongside a separate check of the actual checkout.
 
@@ -66,6 +66,18 @@ Dispatch recognizes static sites and common Next.js, Vite and Astro projects, in
 Open **Details** on a working chat or **View result** on a linked one. **Work stages** shows file edits, recognized checks, failures and retries automatically. Give Codex an ordinary task. No progress commands are required. Choose **Show all** for older events. The **Checks** panel shows the verdict for the selected checkout. If a link is missing, [ask the agent to run `recheck`](docs/AGENT.md). Editing a tracked file makes the previous check stale.
 
 [Supported projects](docs/GUIDE.md#what-runs) · [Codex sessions](docs/GUIDE.md#review-codex-sessions) · [Troubleshooting](docs/GUIDE.md#limits-and-troubleshooting)
+
+## Follow a change
+
+Start in **Overview** with your connected projects and live sessions. Click a project name or a session to follow the work.
+
+| Open | What you can do |
+| --- | --- |
+| **Agents** | Filter by checkout. Open a session, follow its plan and jump from a changed file to the last edit the client reported. |
+| **Projects** | Compare working files with HEAD, inspect branches and worktrees, then [find the related sessions](docs/INSIGHTS.md). |
+| **Quality** | Filter the last 30 completed checks, inspect a failure and rerun the approved check. Only a current pass can open a preview. |
+| **Radar** | Compare requested and locked dependencies. [Import existing npm reports](docs/RADAR.md) for available versions or advisories. No automatic registry queries. |
+| **Resources** | Find the port of a managed preview, open it or stop it, and see which checks are running. |
 
 ## Connect an agent
 

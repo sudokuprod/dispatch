@@ -87,6 +87,7 @@ class SessionReviews:
             for row in view["sessions"]:
                 match = matches.get(row["id"])
                 if match:
+                    row["projectId"] = match["id"]
                     links.setdefault(match["id"], row["id"])
             for project in view["projects"]:
                 project["sessionId"] = links.get(project["id"])

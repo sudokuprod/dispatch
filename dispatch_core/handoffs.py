@@ -26,6 +26,7 @@ from .workspace import label, now
 _LIMIT = 128 * 1024
 _HISTORY = 12
 _CHECK_HISTORY = 8
+_PROJECT_HISTORY = 30
 _MAX_STEPS = 12
 _PRIVATE = re.compile(
     r"(?<![\w.-])~?/|\\|://|\bwww\.|\b(?:mailto|file|data):|"
@@ -155,32 +156,78 @@ def _attribution(record):
     return data
 
 
-def _completed_checks(record):
+def _counts(data):
+    return {k: data[k] for k in ("passed", "failed")
+            if type(data.get(k)) is int and 0 <= data[k] <= 999999}
+
+
+def _completed_check(row):
     """Select bounded facts only. Never copy a recipe, output or free-form diagnostic."""
+    if not isinstance(row, dict) or row.get("state") not in ("pass", "fail"):
+        return None
+    at, ms = row.get("at"), row.get("ms")
+    if (type(ms) is not int or not 0 <= ms <= 86400000
+            or not isinstance(at, str) or not re.fullmatch(r"[0-9T:.-]{19,26}\+00:00", at)):
+        return None
+    try:
+        datetime.fromisoformat(at)
+    except ValueError:
+        return None
+    check = dict(state=row["state"], at=at, ms=ms)
+    if row["state"] == "fail":
+        problem = describe(row.get("problem"))
+        check["problem"] = {k: problem[k] for k in ("category", "code", "passed", "failed", "line")
+                            if k in problem}
+        check.update(_counts(problem))
+    else:
+        check.update(_counts(row))
+    return check
+
+
+def _completed_checks(record):
+    """Keep the per-session chain separate from the cross-session project history."""
     prior = record.get("history")
     rows = prior[-_CHECK_HISTORY:] if isinstance(prior, list) else []
     if record.get("state") in ("pass", "fail"):
         rows.append(dict(record, stamp=record["version"]["stamp"]))
     checks = []
     for row in rows:
-        if not isinstance(row, dict) or row.get("state") not in ("pass", "fail"):
-            continue
-        at, ms, stamp = row.get("at"), row.get("ms"), row.get("stamp")
-        if (type(ms) is not int or not 0 <= ms <= 86400000
-                or not isinstance(stamp, str) or not re.fullmatch(r"[a-f0-9]{64}", stamp)
-                or not isinstance(at, str) or not re.fullmatch(r"[0-9T:.-]{19,26}\+00:00", at)):
-            continue
-        try:
-            datetime.fromisoformat(at)
-        except ValueError:
-            continue
-        check = dict(state=row["state"], at=at, ms=ms, stamp=stamp)
-        if row["state"] == "fail":
-            problem = describe(row.get("problem"))
-            check["problem"] = {k: problem[k] for k in ("category", "code", "passed", "failed", "line")
-                                if k in problem}
-        checks.append(check)
+        check = _completed_check(row)
+        if check:
+            stamp = row.get("stamp")
+            if isinstance(stamp, str) and re.fullmatch(r"[a-f0-9]{64}", stamp):
+                checks.append(dict(check, stamp=stamp))
     return checks
+
+
+def _project_checks(record):
+    """Collect completed runs for one approval. Historical rows never grant launch rights."""
+    attribution = _attribution(record)
+    prior = record.get("projectHistory")
+    if prior is None:
+        # Legacy chains were scoped to one owner and had no historical revisions.
+        prior = [dict(check, sessionId=attribution.get("owner"))
+                 for check in _completed_checks({"history": record.get("history")})]
+    rows = prior[-_PROJECT_HISTORY:] if isinstance(prior, list) else []
+    if record.get("state") in ("pass", "fail"):
+        version = record["version"]
+        rows.append(dict(record, rev=version.get("rev"), dirty=version.get("dirty"),
+                         sessionId=attribution.get("owner"), automatic=attribution.get("automatic")))
+    checks = []
+    for row in rows:
+        check = _completed_check(row)
+        if not check:
+            continue
+        owner, rev = row.get("sessionId"), row.get("rev")
+        if not isinstance(owner, str) or not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", owner):
+            owner = None
+        if not isinstance(rev, str) or not re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", rev):
+            rev = None
+        check.update(sessionId=owner, rev=rev)
+        for key in ("automatic", "dirty"):
+            check[key] = row.get(key) if type(row.get(key)) is bool else None
+        checks.append(check)
+    return checks[-_PROJECT_HISTORY:]
 
 
 def _stamp(record):
@@ -312,6 +359,22 @@ class Handoffs:
                 checks = checks[:-1]
             return checks[-_CHECK_HISTORY:]
 
+    def project_history(self, project):
+        """Project-only, newest first. No command, path, stamp or turn identifier."""
+        key = project["id"]
+        with self._directory(key) as directory:
+            record = _read(directory, key + ".json") if directory is not None else None
+            if (not record or record["session"] != key
+                    or _attribution(record).get("connected") != project["connected"]
+                    or record["version"]["identity"] != project["identity"]
+                    or record["version"]["root"] != project["root"]):
+                return []
+            checks = _project_checks(record)
+            for check in checks:
+                if check["state"] == "fail":
+                    check["problem"] = describe(check["problem"])
+            return checks[::-1]
+
     def problem(self, session, expected=None):
         """Return a current failure hint to the CLI without starting a preview pool."""
         with self._directory(session) as directory:
@@ -347,11 +410,12 @@ class Handoffs:
                         else:
                             # Preserve the latest observed completion across manual retries.
                             attribution.update(turn=previous.get("turn"), completed=previous.get("completed"))
-                        # A different chat, a new approval or an unowned setup check starts fresh.
-                        if (attribution.get("owner") and previous.get("owner") == attribution["owner"]
-                                and prior["session"] == session and prior["version"]["identity"] == identity
+                        if (prior["session"] == session and prior["version"]["identity"] == identity
                                 and prior["version"]["root"] == str(root)):
-                            record["history"] = _completed_checks(prior)[-_CHECK_HISTORY:]
+                            # Preserve prior completions even if this runner is interrupted.
+                            record["projectHistory"] = _project_checks(prior)
+                            if attribution.get("owner") and previous.get("owner") == attribution["owner"]:
+                                record["history"] = _completed_checks(prior)[-_CHECK_HISTORY:]
                     record["attribution"] = attribution
                 version = snapshot(root)
                 if expected_snapshot and (version["rev"], version["stamp"], version["branch"]) != expected_snapshot:
@@ -369,7 +433,8 @@ class Handoffs:
                 state = "pass"
                 for name, argv in checks:
                     before = time.monotonic()
-                    problem = diagnose(argv, root, env, runner or _run)
+                    counts = {} if attribution and len(checks) == 1 else None
+                    problem = diagnose(argv, root, env, runner or _run, counts=counts)
                     elapsed = round((time.monotonic() - before) * 1000)
                     if record["version"] != _current(root):
                         state = "stale"
@@ -381,6 +446,8 @@ class Handoffs:
                         record["problem"] = problem
                         state = "fail"
                         break
+                    if counts:
+                        record.update(_counts(counts))
                     if len(record["steps"]) < len(checks) and name:
                         _write(directory, session + ".json", record)
                 record.update(state=state, ms=round((time.monotonic() - started) * 1000))
@@ -432,6 +499,9 @@ class Handoffs:
                  "rev": version["rev"], "steps": [] if stale else _step_results(record)}
         if state == "fail":
             check["problem"] = describe(record.get("problem"))
+            check.update(_counts(check["problem"]))
+        elif state == "pass":
+            check.update(_counts(record))
         return {"kind": "result", "token": token, "summary": _text(record["summary"], 600),
                 "verify": _text(record["verify"], 1200) if record["verify"] else "",
                 "rev": version["rev"], "branch": branch,

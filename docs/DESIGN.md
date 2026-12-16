@@ -53,6 +53,10 @@ components:
 
 ## Overview
 
+**Development center, 17 December 2026.** The owner wants deeper project, agent, quality and version information in one place. Keep the compact project index, tight type, quiet navigation and saturated folder colors. Give Overview, Agents, Projects, Quality, Radar and Resources stable local URLs. From a project the reviewer can move between Git changes, matching sessions and evidence without selecting the folder again. A separate-tab site still deserves a useful overview. Use recorded activity and actual verification evidence when a live frame is unavailable. Never manufacture activity for decoration.
+
+Use flat, aligned rows for long lists. The reviewer's next action, branch, revision and verdict should be readable at a glance. Status always has a text label. Distinguish an observed session, a check of the checkout, a cached Git reference and an imported package report. Report missing data honestly. Keep external queries and package installation outside the default dashboard.
+
 **16 December 2026** · [Style tokens](../web/style.css) · [Session list](../web/sessions.js) · [Board behavior](../web/app.js)
 
 **Visual direction, 16–17 December 2026.** The owner chose [PORTO ROCHA](https://www.portorocha.com/) for the visual language and [Astryx](https://astryx.atmeta.com/docs/layout) for precision. A compact index on the left faces the work on the right. Use a centered, tightly set wordmark, neutral fields, small gaps, unframed media and quiet captions. The brightest area should be the work itself. Project symbols are drawn locally and repeat across the session and its checkout. They help locate a project and never encode a check result. Keep the identity and controls legible with previews off.
