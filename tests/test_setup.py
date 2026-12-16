@@ -93,6 +93,39 @@ class SetupTest(LiveCase):
         self.assertEqual(self.view()["projects"], [])
         self.assertFalse((self.home / "runs").exists())
 
+    def test_custom_checkout_waits_for_terminal_and_clears_notice_after_connection(self):
+        # A nonstandard site needs both commands. The browser cannot supply either.
+        (self.repo / "index.html").rename(self.repo / "home.html")
+        (self.repo / "check.py").write_text("from pathlib import Path\nPath.home().joinpath('ran').touch()")
+        with self.dashboard("--project", self.repo, "--no-open"):
+            setup = self.view()["setup"]
+            self.assertTrue(setup["needsCommands"])
+            self.assertIsNone(setup["proposal"])
+            self.assertIn("terminal", setup["notice"])
+            for field in ("preview", "check", "commands", "path"):
+                self.post("/api/setup/choose", 400, {field: PRIVATE})
+            self.assertFalse(self.view()["projects"])
+            self.assertFalse((self.home / "ran").exists())
+            subprocess.run([*CLI, "connect", self.repo, "--check", "python3 -B check.py",
+                            "--preview", "python3 serve.py --bind 127.0.0.1 --port {port}", "--yes"],
+                           cwd=self.root, env=self.env, check=True, capture_output=True, timeout=15)
+            self.assertTrue((self.home / "ran").exists())
+            after = self.view()
+            self.assertEqual(len(after["projects"]), 1)
+            self.assertFalse(after["setup"]["notice"])
+            self.assertFalse(after["setup"]["needsCommands"])
+
+    def test_picker_reports_incomplete_setup_without_an_approval_ticket(self):
+        (self.repo / "package.json").write_text('{"scripts":{"test":"vitest run"}}')
+        with self.dashboard("--no-open", cli=[*CLI[:-1], "-c", PICKER, CLI[-1]]):
+            for _ in range(2):
+                self.post("/api/setup/choose")
+                self.assertIsNone(self.proposal())
+            state = self.view()
+            self.assertTrue(state["setup"]["needsCommands"])
+            self.assertIn("terminal", state["setup"]["notice"])
+            self.assertEqual(state["projects"], [])
+
     def test_native_choice_and_both_forms_of_cancel(self):
         with self.dashboard("--no-open", cli=[*CLI[:-1], "-c", PICKER, CLI[-1]]):
             self.assertTrue(self.view()["setup"]["picker"])

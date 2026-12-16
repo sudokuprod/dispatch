@@ -1,8 +1,10 @@
 # ![Dispatch](docs/dispatch.svg)
 
-**Compare two agents’ changes to the same app, side by side.** See who needs an answer, open either branch in your browser and check which revision passed. Stop one preview while the other keeps running.
+**Review two agents’ changes side by side.** Give each agent a Git worktree. Open both versions, see which revision passed and stop one preview while the other keeps running.
 
-**[Download published RC7 ZIP](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.7/dispatch-0.1.0-rc.7.zip)** · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
+Dispatch runs locally. Codex sessions get an automatic activity feed. Other agents can share work through [Git and the task board](docs/AGENT.md#mix-local-and-remote-agents).
+
+**[Download RC8 ZIP](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.8/dispatch-0.1.0-rc.8.zip)** · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
 
 ![Two Tidepool branches with separate preview ports and checks. A Codex session is waiting for input.](docs/projects.png)
 
@@ -12,7 +14,7 @@
 
 You need **macOS or Linux**, Python 3.9+ with SQLite, Git 2.28+ and a browser. Dispatch needs no extra packages, API keys or accounts.
 
-Download the [RC7 release ZIP](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.7/dispatch-0.1.0-rc.7.zip). Extract it to a writable folder and open a terminal where you see `dispatch.py`. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
+Download [dispatch-0.1.0-rc.8.zip](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.8/dispatch-0.1.0-rc.8.zip). Extract it to a writable folder and open a terminal where you see `dispatch.py`. No installer or `pip` step is needed. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
 
 ```sh
 python3 dispatch.py demo
@@ -51,14 +53,18 @@ The dashboard opens in your browser and discovers local Codex sessions when a co
 
 Dispatch recognizes static sites and common Next.js, Vite and Astro projects, including dev scripts with a fixed port. Have your app’s dependencies ready. Dispatch assigns its own port without editing your files or installing packages.
 
-For a second agent, choose **Add worktree**. If a card shows **Setup needed**, follow your project’s setup instructions in that folder. Once you see **Ready to check**, choose **Run check**. Compare the previews under **Side by side**.
+**Another stack?** Choose **Use the terminal**. Enter the project folder and paste the generated command in a terminal in the Dispatch folder. Supply any missing commands at the prompts. After approval, choose **Start preview** and then **Open preview**. [See a custom setup](docs/GUIDE.md#what-runs).
 
-Open **Details** on a working chat or **View result** on a linked one. In this checkout, **Work stages** shows file edits, recognized checks, failures and retries automatically. Give Codex an ordinary task. No progress commands are required. Choose **Show all** for older events. The **Checks** panel shows the verdict for the selected checkout. If a link is missing, [ask the agent to run `recheck`](docs/AGENT.md). Editing a tracked file makes the previous check stale.
+**Two agents?** Choose **Add worktree**. This creates a sibling checkout from the latest commit. Open a separate agent or chat in each folder and give it a task. If you see **Setup needed**, prepare dependencies in that folder. Choose **Run check** when it says **Ready to check**, then compare under **Side by side**.
+
+Open **Details** on a working chat or **View result** on a linked one. **Work stages** shows file edits, recognized checks, failures and retries automatically. Give Codex an ordinary task. No progress commands are required. Choose **Show all** for older events. The **Checks** panel shows the verdict for the selected checkout. If a link is missing, [ask the agent to run `recheck`](docs/AGENT.md). Editing a tracked file makes the previous check stale.
 
 [Supported projects](docs/GUIDE.md#what-runs) · [Codex sessions](docs/GUIDE.md#review-codex-sessions) · [Troubleshooting](docs/GUIDE.md#limits-and-troubleshooting)
 
 ## Project status
 
-The automatic activity feed is in the RC8 working copy. [0.1.0-rc.7](docs/VERIFY.md) is the published release candidate for macOS and Linux. It supports top-level chats created on your behalf in Codex. Dispatch is for one user on a trusted machine. Keep it on localhost. Windows is unsupported.
+[0.1.0-rc.8](docs/VERIFY.md) is a release candidate for macOS and Linux. Windows is unsupported. Dispatch is for one user on a trusted machine. Keep it on localhost. It does not host models, provision cloud agents or require their API keys.
+
+**Updating from RC7?** Stop the previous dashboard, extract RC8 into a new folder and run `python3 dispatch.py` there with the same user and state settings. Keep the old folder if you have custom commands or worktrees inside it. [Upgrade notes](docs/GUIDE.md#upgrading-from-rc7).
 
 [User guide](docs/GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

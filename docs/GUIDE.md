@@ -37,6 +37,8 @@ python3 dispatch.py fork /path/to/app search
 | Vite, Next.js or Astro with a recognized dev script | Project dev script or installed framework CLI on a private loopback port | check, test or build in that order. Build alone is a smoke check. |
 | Other stacks and monorepos | Supply your own foreground command | Supply a check that exits |
 
+**Custom setup.** When Dispatch cannot find both commands, the dashboard opens **Use the terminal**. Enter the selected folder and copy the command into another terminal in the Dispatch directory. Interactive `connect` asks for only the missing commands. Use a foreground server listening on `127.0.0.1` with the literal `{port}` placeholder. For the check, use a command that exits with zero on success. A blank answer cancels. Review both before confirming. With `--yes` or without a terminal, supply any missing `--preview` and `--check` explicitly. Add `--route /your/page` if the preview does not serve the root directly.
+
 **Already using a fixed port?** For a Next.js project with `next dev --port 3000` and `vitest run`, choose the project folder. With a pnpm lockfile, Dispatch suggests `pnpm run test` and the local Next.js executable on `127.0.0.1` with an assigned port. Your own dev script keeps its usual port. The dashboard can finish launching the first preview even if you leave the project view. Keep the Dispatch server running.
 
 The same rule applies to simple Vite and Astro dev scripts. Dispatch replaces literal host and port options using the framework installed in that checkout’s `node_modules/.bin`. It keeps supported framework flags. Custom wrappers, shell expressions and scripts that would skip a `predev` or `postdev` hook need an explicit preview command. No packages are installed. Run only one Next.js dev server per checkout.
@@ -55,13 +57,17 @@ A **project check** means the approved command exited successfully. Review its c
 
 The CLI saves an incomplete connection and exits with status 2 when preparation is needed. After setup run `python3 dispatch.py recheck /path/to/app` to explicitly run the approved check, or use the dashboard.
 
-**Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Clear **Check after Codex finishes a turn** or use `connect --no-auto` to disable completion-triggered checks. While the dashboard runs, it looks for a recent, timestamped Codex completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](../SECURITY.md).
+**Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Clear **Check after Codex finishes a turn** or use `connect --no-auto` to disable completion-triggered checks. Both modes run the first check at connection if the checkout is ready. Use `inspect` for a read-only suggestion. A CLI connection leaves preview startup to **Start preview** in the dashboard. While the dashboard runs, it looks for a recent, timestamped Codex completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](../SECURITY.md).
 
 ```sh
 python3 dispatch.py projects
 python3 dispatch.py recheck /path/to/app
 python3 dispatch.py disconnect /path/to/app
 ```
+
+### Upgrading from RC7
+
+Stop the old dashboard first. Extract the new ZIP into a separate directory and start it as the same user. Keep the same `DISPATCH_RESULTS_DIR` if you set one. Connected projects are stored separately from the ZIP by default. Previous previews stop with the server. Select **Start preview** to restart them. Demo and explicit workspace paths stay relative to their original directory unless you set `--state`. Keep worktrees in place. To keep using a task board, pass its original state directory to the new CLI.
 
 Reconnect to change approved commands. For a built-in static site, stop Dispatch and launch the new copy to move or upgrade the ZIP. Dispatch resolves its own HTML helper in that copy. Keep paths in custom commands valid. Disconnect each checkout separately. Git worktrees and branches remain yours.
 

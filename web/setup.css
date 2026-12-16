@@ -28,7 +28,7 @@
 #try-demo:hover { background:var(--soft) }
 #setup #copy-status,#worktree-target { margin-top:.5rem; font-size:.875rem; line-height:1.45 }
 .snippet { display:flex; background:var(--soft); border-radius:var(--radius); padding:.25rem .25rem .25rem .85rem; margin-top:.55rem }
-.snippet code { flex:1 1 13rem; min-width:0; white-space:pre-wrap }
+.snippet code { flex:1 1 13rem; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere }
 #copy-command { color:var(--action); margin-left:auto }
 #sample-error,#manage-error,.project-error { color:var(--bad); margin-block:.85rem; font-size:.94rem }
 #sync[data-live=optional]::before { display:none }

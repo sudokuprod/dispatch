@@ -29,9 +29,16 @@ function selectProposal(setup) {
   }
   if (setup.notice && previousNotice !== setup.notice) {
     toggleSetup(true);
-    setupStatus(setup.notice, true);
+    if (setup.needsCommands) {
+      // A previous selection may refer to a different checkout.
+      $('#checkout').value = '';
+      updateCommand();
+    }
+    setupStatus(setup.needsCommands ? '' : setup.notice, true);
     $('#terminal').open = true;
   }
+  if (previousNotice && !setup.notice && $('#setup-status').textContent === previousNotice) setupStatus();
+  $('#custom-help').hidden = !setup.needsCommands;
   previousNotice = setup.notice;
   const info = setup.proposal;
   if (!info) {
@@ -113,7 +120,7 @@ function manageProject(project, result, fork) {
   managed = {project, result, fork};
   $('#manage-title').textContent = fork ? 'Add a worktree' : 'Disconnect this project?';
   $('#manage-source').textContent = fork
-    ? 'Create a separate checkout from ' + project.name + ' at ' + result.rev.slice(0,8) + '.'
+    ? 'Create a checkout from ' + project.name + ' at ' + result.rev.slice(0,8) + '. Open the second agent in the new folder.'
     : 'Stop the preview and forget ' + project.name + '. Your files and Git branch will stay in place.';
   $('#manage-confirm').textContent = fork ? 'Create worktree' : 'Disconnect';
   $('#manage-error').hidden = true;
@@ -168,7 +175,7 @@ function updateCommand() {
   $('#connect-command').textContent = 'python3 dispatch.py connect ' + arg;
   $('#copy-command').disabled = !valid;
   $('#copy-status').textContent = !valid && input ? 'Start the folder path with / or ~/.' :
-    'Starting Dispatch from scratch? Use python3 dispatch.py --project /path/to/project.';
+    'Run this in another terminal from the Dispatch folder. You’ll be asked for any missing commands.';
 }
 $('#checkout').oninput = updateCommand;
 $('#connect').onclick = () => {
@@ -178,7 +185,7 @@ $('#connect').onclick = () => {
 $('#copy-command').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('#connect-command').textContent);
-    $('#copy-status').textContent = 'Copied. Run this in the Dispatch folder and approve the commands.';
+    $('#copy-status').textContent = 'Copied. Run this in the Dispatch folder and review the commands before confirming.';
   } catch {
     $('#copy-status').textContent = 'Copy the command above manually.';
   }

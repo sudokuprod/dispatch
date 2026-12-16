@@ -20,6 +20,10 @@ class SetupError(ValueError):
     """Fixed, browser-safe instructions."""
 
 
+class ManualSetup(SetupError):
+    """A valid checkout needs a command supplied through the local terminal."""
+
+
 def _markers(root):
     # Replacing a manifest, lock file or check script requires a fresh review.
     result = []
@@ -48,7 +52,7 @@ def _inspect(folder):
     marks = _markers(root)
     suggested = detect(root)
     if not suggested["preview"] or not suggested["check"]:
-        raise SetupError("No matching launch and check commands. Use the terminal option to specify both.")
+        raise ManualSetup("This project needs custom commands. Run connect in a terminal to supply them.")
     commands = recipe(suggested["preview"], suggested["check"], suggested["route"])
     check_arguments(commands["preview"] + commands["check"])
     stack, smoke = suggested["stack"], suggested["smoke"]
@@ -70,13 +74,28 @@ class ProjectSetup:
         self.picker = picker.availability()
         self.busy = False
         self.notice = ""
+        self.manual = None
         self.pending = None
         if folder is not None:
             self.propose(folder)
 
+    def _registration(self, root):
+        row = self.service.registry.match(root)
+        return row["connected"] if row and row["root"] == root else None
+
     def propose(self, folder):
-        inspected = _inspect(folder)
+        try:
+            inspected = _inspect(folder)
+        except ManualSetup as exc:
+            # Keep the path private. No approval ticket exists for a custom recipe.
+            root = str(Path(folder).expanduser().resolve(strict=True))
+            with self.lock:
+                self.manual = (root, self._registration(root))
+                self.notice = str(exc)
+                self.pending = None
+            return
         with self.lock:
+            self.manual = None
             self.pending = (secrets.token_hex(16), time.monotonic() + 300, inspected)
             self.notice = ""
 
@@ -85,10 +104,17 @@ class ProjectSetup:
             if self.pending and time.monotonic() > self.pending[1]:
                 self.pending = None
                 self.notice = "The confirmation expired. Choose the folder again."
+            if self.manual:
+                root, before = self.manual
+                current = self._registration(root)
+                if current is not None and current != before:
+                    self.manual = None
+                    self.notice = ""
             proposal = None
             if self.pending:
                 proposal = dict(self.pending[2][-1], ticket=self.pending[0])
-            return dict(picker=self.picker, choosing=self.busy, proposal=proposal, notice=self.notice)
+            return dict(picker=self.picker, choosing=self.busy, proposal=proposal, notice=self.notice,
+                        needsCommands=self.manual is not None)
 
     def choose(self):
         with self.lock:
@@ -96,7 +122,7 @@ class ProjectSetup:
                 raise SetupError("No system folder picker. Use the terminal option.")
             if self.busy or self.pending:
                 raise SetupError("Finish the current folder selection first.")
-            self.busy, self.notice = True, ""
+            self.busy, self.notice, self.manual = True, "", None
 
         def work():
             error = ""
@@ -110,7 +136,9 @@ class ProjectSetup:
                 error = "Could not open that folder. Try again or use the terminal option."
             finally:
                 with self.lock:
-                    self.busy, self.notice = False, error
+                    self.busy = False
+                    if error:
+                        self.notice = error
 
         threading.Thread(target=work, daemon=True, name="dispatch-picker").start()
 

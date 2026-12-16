@@ -3,6 +3,8 @@ name: Verify release archive
 on:
   push:
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions: {}
@@ -50,12 +52,34 @@ jobs:
           cmp first/dispatch-*.zip.sha256 second/dispatch-*.zip.sha256
           cmp first/dispatch-*.zip second/dispatch-*.zip
 
+      - name: Download the public ZIP and compare it with this runner's rebuild
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'tag')
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          mkdir published
+          file=$(basename first/dispatch-*.zip)
+          version=${file#dispatch-}
+          test "v${version%.zip}" = "$GITHUB_REF_NAME"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          for name in "$file" "$file.sha256"; do
+            curl -q --proto '=https' --proto-redir '=https' --location --fail --silent --show-error \
+              --retry 5 --retry-all-errors --connect-timeout 15 --max-time 60 \
+              --output "published/$name" "$url/$name"
+            cmp "first/$name" "published/$name"
+          done
+          cat "published/$file.sha256"
+          echo "Public ZIP and checksum match the independent rebuild"
       - name: Run offline acceptance and tests from the unpacked archive
         run: |
           set -eu
           cd "$RUNNER_TEMP"
           mkdir unpacked verify-home
-          unzip -q first/dispatch-*.zip -d unpacked
+          if [ -d published ]; then
+            unzip -q published/dispatch-*.zip -d unpacked
+          else
+            unzip -q first/dispatch-*.zip -d unpacked
+          fi
           cd unpacked/dispatch-*
           test -x Dispatch.command
           test "$(cat REVISION)" = "$GITHUB_SHA"

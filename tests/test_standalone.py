@@ -264,6 +264,39 @@ else:
             self.get("/api/sessions/" + child, expected=404)
             self.get("/api/sessions/" + guard, expected=404)
 
+    def test_terminal_requests_only_missing_commands_and_confirms_before_execution(self):
+        (self.repo / "package.json").write_text("{}")
+        preview = "python3 serve.py --host 127.0.0.1 --port {port}"
+        check = "python3 -B check.py"
+        # Only emulate the TTY bit. The CLI, stdin, subprocess and Git are real.
+        tty = ("import runpy,sys; from pathlib import Path; sys.argv=sys.argv[1:]; "
+               "sys.path.insert(0,str(Path(sys.argv[0]).parent)); sys.stdin.isatty=lambda: True; "
+               "runpy.run_path(sys.argv[0],run_name='__main__')")
+
+        def connect(reply, *args, status=2):
+            proc = subprocess.run([*CLI[:-1], "-c", tty, CLI[-1], "connect", self.repo, *args],
+                                  cwd=self.root, env=self.env, input=reply, capture_output=True,
+                                  text=True, timeout=20)
+            self.assertEqual(proc.returncode, status, proc.stdout + proc.stderr)
+            return proc.stdout + proc.stderr
+
+        self.assertIn("--preview and --check", connect("", "--yes"))
+        self.assertIn("Cancelled", connect("\n"))
+        self.assertIn("{port}", connect("python3 serve.py\n"))
+        self.assertIn("credentials", connect(preview + "\ncheck --password=sample\n"))
+        self.assertNotIn("Check command >", connect(preview + "\nn\n", "--check", check))
+        self.assertNotIn("Preview command >", connect(check + "\nn\n", "--preview", preview))
+        review = connect(preview + "\n" + check + "\nn\n")
+        self.assertLess(review.index(preview), review.index("Trust this project?"))
+        self.assertIn(check, review)
+        self.assertFalse(self.cli("projects").strip())
+        self.assertFalse(self.runs())
+        output = connect(preview + "\n" + check + "\ny\n", "--no-auto", status=0)
+        self.assertIn("first check on connection", output)
+        self.assertIn("Then check only on request", output)
+        self.assertIn("manual", self.cli("projects"))
+        self.assertEqual(len(self.runs()), 1)
+
     def test_completion_runs_trusted_check_without_a_browser_or_manual_report(self):
         self.env["DISPATCH_RESULTS_DIR"] = str(self.root / "private results")
         self.initialize()

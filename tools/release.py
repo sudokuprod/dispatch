@@ -68,6 +68,8 @@ example/check.py
 example/tide.html
 tests/__init__.py
 tests/test_activity_feed.py
+tests/test_agent_interop.py
+tests/test_first_run.py
 tests/test_check_history.py
 tests/test_command_events.py
 tests/test_activity.py

@@ -51,12 +51,13 @@
           <button id="choose" class="primary">Choose folder</button>
           <details id="terminal">
             <summary>Use the terminal</summary>
-            <p>From the Dispatch folder, run this in another terminal. Use an absolute path or start with <code>~/</code>.</p>
+            <p id="custom-help" role="status" hidden><strong>Custom setup needed.</strong> Enter the selected folder to continue in your terminal.</p>
+            <p>Use an absolute path or start with <code>~/</code>.</p>
             <label for="checkout">Project folder</label>
             <input id="checkout" placeholder="~/code/my-app" autocapitalize="off" autocomplete="off" spellcheck="false">
             <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
             <p id="copy-status" role="status"></p>
-            <p>For custom commands, run <code>python3 dispatch.py connect --help</code>.</p>
+            <p>For a custom preview, use a foreground server on <code>127.0.0.1</code> with <code>{port}</code>. Your check must exit when finished.</p>
           </details>
         </div>
         <div class="guide">
@@ -194,7 +195,7 @@
     <p id="selection"></p>
     <dl><dt>Preview</dt><dd id="suggested-preview"></dd>
         <dt id="check-label">Check</dt><dd id="suggested-check"></dd></dl>
-    <p>Only trust code you control. Project scripts, including future edits, run as your user.</p>
+    <p>Connecting runs the first check when dependencies are ready. Project code runs as your user, including future edits.</p>
     <label><input id="auto-check" type="checkbox" checked> Check after Codex finishes a turn</label>
     <label><input id="auto-preview" type="checkbox" checked> Start preview when the first check passes</label>
     <div class="modal-actions"><button id="reject" autofocus>Cancel</button><button id="approve" class="primary">Trust and connect</button></div>

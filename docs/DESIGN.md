@@ -67,6 +67,8 @@ An engineer reviewing two changes needs to spot the open question, identify the 
 
 **Connected projects, 16 December 2026.** With one project, show **Add worktree** and place controls next to the live app on wide screens. With two, align each branch, check, port and actions under its preview. Place the first waiting conversation above the cards. Offer a link from each project to its session. Keep a smoke check visibly distinct from a project check. Stack projects on a phone. Keep the larger single-project review one click away.
 
+**Custom setup, 16 December 2026.** A valid Git folder without a recognized recipe should keep the dashboard open. Explain the missing commands in the terminal section. The user reviews and authorizes them in the terminal. The browser never supplies a launch command. Explain the initial check separately from future automatic checks. Clear the setup prompt after registration.
+
 ## Colors
 
 Graphite is the default. The light theme uses warm paper and brighter task panels. Blue marks the main action, keyboard focus and review readiness. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words.

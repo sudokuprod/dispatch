@@ -103,6 +103,12 @@ The snapshot includes the canonical root, Git administrative identity, branch, H
 
 **Preview** starts from the task's registered snapshot. Initially this is the new checkout, then the input to the last completed full check. A failing check remains visible for debugging. The board can still run the app for that version. A different version hides the old URL. Run a fresh check and restart the preview. Opening rechecks the current files, the launch recipe and the live HTTP route.
 
+### Agent integrations
+
+The [mixed-agent workflow](AGENT.md#mix-local-and-remote-agents) has two inputs. A trusted local CLI writer can declare a handoff for a task. A developer can bring reviewed files into that task's checkout. Neither input can set the local check verdict. The board and preview supervisor stay on loopback. Keep provider credentials and API clients outside the dashboard process.
+
+When adding a provider, separate the event source from the model. A local adapter needs a stable source identifier, a session identity scoped to that source, a checkout binding and explicit event times. Preserve the difference between claimed completion, observed activity and local verification. A remote result also needs a reviewed repository, base commit and result commit. Reject ambiguous identities, stale deliveries and replayed events before associating the result with a task. Direct third-party session adapters are future work.
+
 ## Process ownership
 
 The OS chooses an ephemeral loopback port by default. A caller can supply a private pool using repeated `--preview-port` flags. An in-process lock prevents duplicate allocations, and the dashboard lock excludes a second server for that workspace. An identical repeated start returns the existing run.
