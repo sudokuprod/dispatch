@@ -16,7 +16,7 @@ Engineers following local Codex sessions and reviewing changes by two agents in 
 
 ## Product Purpose
 
-Open a read-only list of local Codex sessions on launch. For managed tasks, give each task a Git worktree and an independently stoppable HTTP preview. Link the latest full check to that specific checkout and its contents.
+Open local Codex sessions on launch. From a session, see progress, inspect the full check and open the agent’s registered preview. For managed tasks, give each task a Git worktree and an independently stoppable HTTP preview. Link the latest full check to that specific checkout and its contents.
 
 ## Operating Context
 

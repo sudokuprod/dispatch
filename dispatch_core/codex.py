@@ -90,7 +90,7 @@ class CodexSessions:
         self.activity = ActivityReader(self.home / "sessions")
         self.lock = threading.Lock()
 
-    def _rows(self, path):
+    def _rows(self, path, locations):
         now = time.time()
         uri = path.as_uri() + "?mode=ro"
         # Include committed WAL records on a running Codex instance.
@@ -114,6 +114,9 @@ class CodexSessions:
         for key, updated, name, cwd, branch, log in parents:
             if key not in visible:
                 continue
+            if locations is not None:
+                # Private join keys never enter the response object.
+                locations[key] = (cwd if isinstance(cwd, str) else "", log)
             project = _text(Path(cwd).name) if isinstance(cwd, str) else ""
             activity = self.activity.read(log, now)
             seconds = updated if isinstance(updated, (int, float)) and 0 < updated < 253402300800 else 0
@@ -124,13 +127,13 @@ class CodexSessions:
                          "helpers": helpers[key]})
         return sorted(rows, key=lambda row: (_PRIORITY.get(row["status"], 2), -row["updated"], row["id"]))
 
-    def view(self):
+    def view(self, *, locations=None):
         with self.lock:
             data = {"source": "codex", "state": "missing", "sessions": []}
             try:
                 path = _index(self.home)
                 if path:
-                    data.update(state="connected", sessions=self._rows(path))
+                    data.update(state="connected", sessions=self._rows(path, locations))
             except (OSError, sqlite3.Error, ValueError, OverflowError):
                 data["state"] = "unavailable"
             return data

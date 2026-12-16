@@ -28,6 +28,19 @@ def parser():
     cli.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
     cli.add_argument("--port", type=port, default=0, help="Local Codex dashboard port")
     commands = cli.add_subparsers(dest="action")
+    stage = commands.add_parser("stage", help="Record a progress update for this Codex session")
+    stage.add_argument("text", help="Short progress update, visible on the local dashboard")
+    result = commands.add_parser("result", help="Check and register the current worktree for session review")
+    result.add_argument("--preview", required=True, help="Foreground command containing {port}")
+    checks = result.add_mutually_exclusive_group(required=True)
+    checks.add_argument("--check", help="Full check command, run now")
+    checks.add_argument("--step", action="append", nargs=2, metavar=("NAME", "COMMAND"),
+                        help="Named part of the full check, run in order (repeatable)")
+    result.add_argument("--route", default="/", help="Local path to probe and open")
+    result.add_argument("--summary", required=True, help="What changed")
+    result.add_argument("--verify", default="", help="What to try in the preview")
+    for sub in (stage, result):
+        sub.add_argument("--session", help="Codex thread UUID (default: CODEX_THREAD_ID)")
     for name, summary in (("demo", "Run two synthetic tasks with real previews"),
                           ("serve", "Show Codex and any initialized worktrees without opening a browser")):
         server = commands.add_parser(name, help=summary)
@@ -49,6 +62,7 @@ def parser():
     report = commands.add_parser("report", help="Post an explicit agent handoff")
     report.add_argument("id")
     report.add_argument("--agent", required=True, help="Self-reported source")
+    report.add_argument("--session", help="Link this task to a Codex thread UUID")
     report.add_argument("--status", required=True, choices=["working", "waiting", "ready"])
     report.add_argument("--note", required=True)
     commands.add_parser("status", help="Print tasks and check evidence as JSON")
@@ -57,6 +71,26 @@ def parser():
 
 def main():
     args = parser().parse_args()
+    if args.action in ("stage", "result"):
+        from dispatch_core.reviews import local_handoffs
+        if args.state:
+            raise ValueError("Session handoffs use DISPATCH_RESULTS_DIR. Omit --state.")
+        key = args.session or os.environ.get("CODEX_THREAD_ID")
+        if not key:
+            raise ValueError("Run inside a Codex session or pass --session with the thread UUID.")
+        handoffs = local_handoffs(None)
+        if args.action == "stage":
+            handoffs.stage(key, args.text)
+            print("Stage recorded.")
+            return 0
+        steps = None
+        if args.step:
+            steps = [(name, recipe(args.preview, command, args.route)["check"])
+                     for name, command in args.step]
+        commands = recipe(args.preview, args.check or args.step[0][1], args.route)
+        verdict = handoffs.publish(key, Path.cwd().resolve(), commands, args.summary, args.verify, steps=steps)
+        print(f"Session result recorded. Full check: {verdict}.")
+        return int(verdict != "pass")
     if args.action is None:
         if args.state:
             raise ValueError("Use serve to open a workspace.")
@@ -64,7 +98,7 @@ def main():
         return 0
     if (args.action == "serve" and not args.no_codex and not args.state
             and not Path(".dispatch-state").exists()):
-        serve(None, args.port, None, False, codex=True)
+        serve(None, args.port, args.preview_port, False, codex=True)
         return 0
     if not shutil.which("git"):
         raise ValueError("Git is required on PATH.")
@@ -94,7 +128,10 @@ def main():
     elif args.action == "task":
         print(ws.add(args.id, args.title))
     elif args.action == "report":
-        ws.report(args.id, args.status, args.note, args.agent)
+        session = args.session
+        if not session and args.agent.lower() == "codex":
+            session = os.environ.get("CODEX_THREAD_ID")
+        ws.report(args.id, args.status, args.note, args.agent, session)
         print(f"Handoff recorded for {args.id}.")
     return 0
 

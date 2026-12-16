@@ -55,7 +55,9 @@ components:
 
 **16 December 2026** · [Style tokens](../web/style.css) · [Session list](../web/sessions.js) · [Board behavior](../web/app.js)
 
-**Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local read-only Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. The whole row opens that chat in Codex. Search and keyboard focus survive polling. Leave the isolated demo behind an explicit command.
+**Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. Search and keyboard focus survive polling. Leave the isolated demo behind an explicit command.
+
+**Session review decision, 16 December 2026.** The owner wants to open previews and see stages and checks directly from the session. Selecting a row now opens [the session review](../web/review.js). Keep the direct link to Codex in the header. Give **Open preview** the blue primary action, keep its version and independent check nearby, and place the work timeline beside it. At narrow widths, stack result, checks and stages in that order. Show **Details** for sessions without a registered result and **View result** for registrations. Connection loss hides stale controls.
 
 An engineer reviewing two changes needs to spot the open question, identify the exact checkout that passed and open either version. Keep each task’s branch, check and preview controls together. The masthead identifies synthetic demo tasks or local CLI reports.
 

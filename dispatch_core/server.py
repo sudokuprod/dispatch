@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import signal
 import threading
 from contextlib import nullcontext
@@ -15,9 +16,11 @@ from .previews import Previews
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 ASSETS = {"/style.css": ("style.css", "text/css"), "/base.js": ("base.js", "text/javascript"),
+          "/review.js": ("review.js", "text/javascript"), "/review.css": ("review.css", "text/css"),
           "/app.js": ("app.js", "text/javascript"), "/sessions.css": ("sessions.css", "text/css"),
           "/sessions.js": ("sessions.js", "text/javascript")}
 ACTIONS = {"/api/start": "start", "/api/stop": "stop", "/api/open": "open"}
+SESSION = r"/api/sessions/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"
 
 
 def unique_keys(pairs):
@@ -58,6 +61,22 @@ class Handler(BaseHTTPRequestHandler):
             return origin == ["http://" + self.server.address]
         return True
 
+    def session_request(self, key=None, action=None):
+        if (self.headers.get_all("X-Dispatch") != ["1"]
+                or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"])):
+            return self.send(403, {"error": "Use the local dashboard."})
+        try:
+            sessions = self.server.sessions
+            expected = self.headers.get("X-Dispatch-Version") if action in ("start", "open") else None
+            data = sessions.detail(key, action, expected) if key else sessions.view()
+        except LookupError:
+            return self.send(404, {"error": "Session unavailable. It may have been archived."})
+        except ValueError:
+            return self.send(409, {"error": "Result changed or unavailable. Refresh the session."})
+        except OSError:
+            return self.send(503, {"error": "Cannot read the session or its result. Retry shortly."})
+        return self.send(200, data)
+
     def do_GET(self):
         if not self.allowed():
             return self.send(403, {"error": "Local requests only."})
@@ -76,10 +95,10 @@ class Handler(BaseHTTPRequestHandler):
             name, mime = ASSETS[path]
             return self.send(200, (WEB / name).read_bytes(), mime)
         if path == "/api/sessions" and sessions:
-            if (self.headers.get_all("X-Dispatch") != ["1"]
-                    or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"])):
-                return self.send(403, {"error": "Use the local dashboard."})
-            return self.send(200, sessions.view())
+            return self.session_request()
+        match = re.fullmatch(SESSION, path)
+        if match and sessions:
+            return self.session_request(match[1])
         if path == "/api/board" and board:
             try:
                 view = self.server.board.view()
@@ -91,7 +110,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed(True) or self.headers.get_all("X-Dispatch") != ["1"]:
             return self.send(403, {"error": "Use the local dashboard."})
-        if not self.server.board or self.path not in ACTIONS:
+        match = re.fullmatch(SESSION + "/(start|open|stop)", self.path) if self.server.sessions else None
+        if not match and (not self.server.board or self.path not in ACTIONS):
             return self.send(404, {"error": "Unknown action."})
         try:
             if ("Transfer-Encoding" in self.headers or self.headers.get_content_type() != "application/json"
@@ -101,6 +121,10 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 256:
                 raise ValueError
             payload = json.loads(self.rfile.read(size), object_pairs_hook=unique_keys)
+            if match:
+                if payload != {}:
+                    return self.send(400, {"error": "Session actions take an empty object."})
+                return self.session_request(match[1], match[2])
             if (not isinstance(payload, dict) or set(payload) != {"id"}
                     or not isinstance(payload["id"], str)):
                 raise ValueError
@@ -128,12 +152,12 @@ class Server(ThreadingHTTPServer):
 
 def serve(workspace, port, ports, demo, *, codex=False, launch=False):
     stopping = threading.Event()
+    pool = Previews(ports=ports)
+    board = Board(workspace, pool) if workspace else None
     sessions = None
     if codex:
-        from .codex import CodexSessions
-        sessions = CodexSessions()
-    pool = Previews(ports=ports) if workspace else None
-    board = Board(workspace, pool) if workspace else None
+        from .reviews import SessionReviews
+        sessions = SessionReviews(board, pool)
     lock = workspace.lock("dashboard") if workspace else nullcontext()
     with lock, Server(board, port, sessions) as server:
         server.timeout = 0.15
@@ -154,5 +178,4 @@ def serve(workspace, port, ports, demo, *, codex=False, launch=False):
             while not stopping.is_set():
                 server.handle_request()
         finally:
-            if pool:
-                pool.close()
+            pool.close()

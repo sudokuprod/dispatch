@@ -1,0 +1,69 @@
+.review-nav, .context, .review-actions, #steps li, #timeline li {
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap
+}
+.review-nav { margin-block: 1.25rem 1rem; justify-content: space-between }
+.review-nav a { color: var(--action); padding-inline: 0 }
+.review-nav a:hover { text-decoration: underline; text-underline-offset: .2em }
+#review svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; flex: none }
+#session-title { max-width: 35ch; outline: none; font-size: 2.45rem }
+.context { margin: 1rem 0 2.2rem; gap: .5rem 1.15rem; color: var(--muted) }
+.review-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 2.7rem; align-items: start; margin-bottom: 4rem }
+#review h2 { font-size: 1.4rem; letter-spacing: -.025em }
+#review h3 { margin: 0 0 .4rem; font-size: 1rem; font-weight: 580 }
+#result { padding: var(--padding); border: 1px solid var(--line); background: var(--surface); border-radius: 16px }
+#summary { font-size: 1.12rem; margin-top: .9rem; max-width: 56ch }
+#version { font: 400 .9rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--muted); margin-top: .65rem }
+.review-actions { margin-top: 1.25rem; gap: .5rem }
+#port { margin-left: .4rem }
+#hint, #manual, #checked, #how p, #stage-source { color: var(--muted); font-size: .9375rem }
+#hint { color: var(--wait); margin-top: 1rem }
+#manual { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1.25rem }
+#manual h3 { color: var(--ink) }
+#manual p { max-width: 60ch }
+#how { margin-top: 1rem }
+#how code { display: block; margin-top: .8rem }
+#evidence { margin: 1.8rem var(--padding) 0 }
+#check { margin-top: 1rem; font-size: 1rem; gap: .55rem }
+#checked { margin-top: .5rem; font-variant-numeric: tabular-nums }
+#stage-source { margin-top: .55rem }
+#updates ol { list-style: none; padding: 0 }
+#updates li { display: flex; padding: .5rem 0; gap: .75rem; justify-content: space-between }
+#updates span { color: var(--muted); font-variant-numeric: tabular-nums }
+#timeline, #steps { list-style: none; margin: 1.25rem 0 0; padding: 0 }
+#steps li, #timeline li { align-items: baseline; justify-content: space-between; gap: .2rem .7rem }
+#steps bdi, #timeline bdi { flex: 1 1 11rem; min-width: 0 }
+#steps li { padding-block: .6rem; border-top: 1px solid var(--line) }
+#steps span, #timeline span { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums }
+#steps [data-phase=completed] span, #timeline [data-phase=completed] span { color: var(--ok) }
+#steps [data-phase=failed] span { color: var(--bad) }
+#timeline li { position: relative; padding: 0 0 1.45rem 1.55rem }
+#timeline li::before, #timeline li:not(:last-child)::after {
+  content: ""; position: absolute; top: .48rem; left: .05rem; width: .56rem; height: .56rem;
+  border-radius: 50%; border: 1.5px solid var(--muted); box-sizing: border-box
+}
+#timeline li:not(:last-child)::after {
+  top: 1.2rem; left: .3rem; height: calc(100% - .95rem); width: 1px;
+  background: var(--line); border: 0; border-radius: 0
+}
+#timeline li[data-phase=latest]::before, #timeline li[data-phase=in_progress]::before {
+  background: var(--action); border-color: var(--action)
+}
+#timeline li[data-phase=completed]::before { background: var(--ok); border-color: var(--ok) }
+#timeline li[data-phase=pending] { color: var(--muted) }
+#timeline li[data-phase=in_progress] span { color: var(--action) }
+#timeline li[data-phase=latest], #timeline li[data-phase=in_progress] { font-weight: 570 }
+#review-error { color: var(--bad); margin-block: 1.2rem }
+#review-error:not([hidden]) { position: sticky; bottom: .75rem; background: var(--surface);
+  border-radius: var(--radius); padding: 1rem; border: 1px solid var(--line) }
+@media (max-width: 53rem) {
+  #session-title { font-size: 1.9rem }
+  .review-grid { grid-template-columns: minmax(0,1fr); gap: 2rem }
+  .review-nav { margin: .65rem 0 1rem }
+  .context { margin: .65rem 0 1.25rem; gap: .35rem .85rem }
+  #evidence { margin-inline: 0 }
+  #port { margin-left: 0 }
+  #summary { font-size: 1rem }
+}

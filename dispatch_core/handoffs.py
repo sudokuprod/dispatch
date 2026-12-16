@@ -1,0 +1,335 @@
+"""Session results from an explicit CLI check in a trusted, existing checkout."""
+
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import re
+import stat
+import subprocess
+import time
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import unquote
+
+from .previews import Previews, validate_preview
+from .source import snapshot
+from .workspace import label, now
+
+_LIMIT = 128 * 1024
+_HISTORY = 12
+_MAX_STEPS = 12
+_PRIVATE = re.compile(
+    r"(?<![\w.-])~?/|\\|://|\bwww\.|\b(?:mailto|file|data):|"
+    r"\bbearer\s+|(?:api[_-]?key|access[_-]?key|token|passwd|password|secret|authorization)\s*[:=]|"
+    r"(?:gh[pousr]_|github_pat_|sk-|AKIA)[a-z0-9_-]{8,}|-----BEGIN .*KEY|[^\s@]+@[^\s@]+\.[^\s@]+", re.I)
+_INVALID = "Invalid or inaccessible session result. Register it again from the CLI."
+
+
+def _text(value, limit):
+    if not isinstance(value, str) or not value.isprintable() or _PRIVATE.search(value):
+        raise ValueError("Use plain text without paths, URLs or credentials.")
+    return label(value, limit)
+
+
+def _regular(info):
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+            or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600):
+        raise ValueError(_INVALID)
+
+
+def _read(directory, name):
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=directory)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(fd, "rb") as stream:
+        _regular(os.fstat(fd))
+        data = stream.read(_LIMIT + 1)
+    if len(data) > _LIMIT:
+        raise ValueError(_INVALID)
+    return json.loads(data)
+
+
+def _write(directory, name, data):
+    body = json.dumps(data).encode()
+    if len(body) > _LIMIT:
+        raise ValueError("Result metadata is too large.")
+    try:
+        _regular(os.stat(name, dir_fd=directory, follow_symlinks=False))
+    except FileNotFoundError:
+        pass
+    temp = uuid.uuid4().hex + ".tmp"
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(body)
+    os.replace(temp, name, src_dir_fd=directory, dst_dir_fd=directory)
+
+
+@contextmanager
+def _lock(directory, name, *, writer=False, wait=False):
+    flags = os.O_RDWR | os.O_CREAT if writer else os.O_RDONLY
+    fd = os.open(name + ".lock", flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=directory)
+    try:
+        _regular(os.fstat(fd))
+        mode = fcntl.LOCK_EX if writer else fcntl.LOCK_SH
+        fcntl.flock(fd, mode if wait else mode | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _stages(directory, session):
+    data = _read(directory, session + ".stages.json") or []
+    return [{"text": _text(step["text"], 240), "at": _text(step["at"], 48)}
+            for step in data[-_HISTORY:]]
+
+
+def _validate(recipe):
+    argv, route = recipe["preview"], recipe["route"]
+    if (not isinstance(argv, list) or not all(isinstance(arg, str) for arg in argv)
+            or not isinstance(route, str)):
+        raise ValueError(_INVALID)
+    validate_preview(argv, route)
+    if _PRIVATE.search(unquote(route[1:])):
+        raise ValueError("Use a preview route without external links or credentials.")
+
+
+def _checks(commands, steps):
+    """Validate the entire plan before launching even its first command."""
+    plan = [(None, commands["check"])] if steps is None else steps
+    if not isinstance(plan, (list, tuple)) or not 1 <= len(plan) <= _MAX_STEPS:
+        raise ValueError("Supply between 1 and 12 check steps.")
+    checks = []
+    for pair in plan:
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            raise ValueError("Each step needs a name and a command.")
+        name, argv = pair
+        if (not isinstance(argv, list) or not argv or not argv[0]
+                or not all(isinstance(arg, str) and "\x00" not in arg for arg in argv)):
+            raise ValueError("Supply a valid command for each check step.")
+        checks.append((_text(name, 80) if steps is not None else None, argv.copy()))
+    return checks
+
+
+def _step_results(record):
+    steps = record.get("steps", [])
+    if not isinstance(steps, list) or len(steps) > _MAX_STEPS:
+        raise ValueError(_INVALID)
+    rows = []
+    for step in steps:
+        if type(step["ok"]) is not bool or type(step["ms"]) is not int or step["ms"] < 0:
+            raise ValueError(_INVALID)
+        rows.append({"name": _text(step["name"], 80), "ok": step["ok"], "ms": step["ms"]})
+    return rows
+
+
+def _stamp(record):
+    # A running preview also depends on the selected command and route.
+    parts = record["version"], record["preview"], record["route"]
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def _current(root):
+    try:
+        return snapshot(root)
+    except (OSError, ValueError):
+        return None
+
+
+def _open_directory(path, write):
+    """Keep creation and lookup anchored to directories opened without following links."""
+    flags = os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW
+    parent = os.open(path.anchor, flags)
+    try:
+        for folder in path.parts[1:]:
+            if folder == "..":
+                raise ValueError(_INVALID)
+            try:
+                child = os.open(folder, flags, dir_fd=parent)
+            except FileNotFoundError:
+                if not write:
+                    raise
+                try:
+                    os.mkdir(folder, mode=0o700, dir_fd=parent)
+                except FileExistsError:
+                    pass  # Another publisher may have created the directory.
+                child = os.open(folder, flags, dir_fd=parent)
+            os.close(parent)
+            parent = child
+        return parent
+    except BaseException:
+        os.close(parent)
+        raise
+
+
+class Handoffs:
+    """Only CLI writers create state. HTTP readers can select a session, never a command."""
+
+    def __init__(self, directory: Path, pool: Previews | None):
+        self.directory = Path(directory).absolute()
+        self.pool = pool
+
+    @contextmanager
+    def _directory(self, session, write=False):
+        if not isinstance(session, str) or str(uuid.UUID(session)) != session:
+            raise ValueError("Expected a canonical session UUID.")
+        try:
+            try:
+                fd = _open_directory(self.directory, write)
+            except FileNotFoundError:
+                if write:
+                    raise
+                yield None
+                return
+            try:
+                info = os.fstat(fd)
+                if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                    raise ValueError("Use a private session result directory with mode 0700.")
+                yield fd
+            finally:
+                os.close(fd)
+        except BlockingIOError:
+            raise ValueError("A result is already being checked. Try again shortly.") from None
+        except (OSError, KeyError, TypeError, RecursionError, UnicodeError, json.JSONDecodeError):
+            raise ValueError(_INVALID) from None
+
+    def stage(self, session: str, text: str):
+        text = _text(text, 240)
+        with self._directory(session, write=True) as directory:
+            with _lock(directory, session + ".stages", writer=True, wait=True):
+                stages = _stages(directory, session)
+                stages.append({"text": text, "at": now()})
+                _write(directory, session + ".stages.json", stages[-_HISTORY:])
+
+    def stages(self, session: str) -> list:
+        with self._directory(session) as directory:
+            return [] if directory is None else _stages(directory, session)
+
+    def registered(self, session: str) -> bool:
+        with self._directory(session) as directory:
+            if directory is None:
+                return False
+            try:
+                _regular(os.stat(session + ".json", dir_fd=directory, follow_symlinks=False))
+            except FileNotFoundError:
+                return False
+            return True
+
+    def publish(self, session: str, root: Path, commands: dict, summary: str, verify: str = "",
+                *, steps=None) -> str:
+        root, store = Path(root).resolve(), self.directory.resolve()
+        if root == store or root in store.parents or store in root.parents:
+            raise ValueError("Keep session results outside the checkout.")
+        _validate(commands)
+        checks = _checks(commands, steps)
+        record = {"session": session, "summary": _text(summary, 600),
+                  "verify": _text(verify, 1200) if verify else "",
+                  "preview": commands["preview"], "route": commands["route"], "steps": []}
+        with self._directory(session, write=True) as directory:
+            with _lock(directory, session, writer=True):
+                record.update(version=snapshot(root), state="running", at=now(), ms=None)
+                _write(directory, session + ".json", record)
+                started = time.monotonic()
+                # Only preview arguments persist. Check output and argv stay out of the store.
+                env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+                env["PWD"] = str(root)
+                state = "pass"
+                for name, argv in checks:
+                    before = time.monotonic()
+                    try:
+                        code = subprocess.run(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+                    except OSError:
+                        code = 1
+                    elapsed = round((time.monotonic() - before) * 1000)
+                    if record["version"] != _current(root):
+                        state = "stale"
+                        record["steps"].clear()
+                        break
+                    if name:
+                        record["steps"].append({"name": name, "ok": code == 0, "ms": elapsed})
+                    if code:
+                        state = "fail"
+                        break
+                    if len(record["steps"]) < len(checks) and name:
+                        _write(directory, session + ".json", record)
+                record.update(state=state, ms=round((time.monotonic() - started) * 1000))
+                _write(directory, session + ".json", record)
+                return state
+
+    def _view(self, directory, session, record):
+        if record["session"] != session:
+            raise ValueError(_INVALID)
+        _validate(record)
+        version, state = record["version"], record["state"]
+        if (state not in ("running", "pass", "fail", "stale")
+                or not re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", version["rev"])
+                or not Path(version["root"]).is_absolute()
+                or (record["ms"] is not None and type(record["ms"]) is not int)):
+            raise ValueError(_INVALID)
+        current = _current(Path(version["root"]))
+        stale = state == "stale" or current != version
+        if stale:
+            state = "stale"
+        elif state == "running":
+            try:
+                with _lock(directory, session):
+                    state = "interrupted"  # No publisher holds the lock anymore.
+            except BlockingIOError:
+                pass
+        preview = self.pool.status("session:" + session)
+        stamp = preview.pop("stamp")
+        if stamp and (state not in ("pass", "fail") or stamp != _stamp(record)):
+            preview.update(state="outdated", url=None, message="Restart the preview after a fresh check.")
+        branch = version["branch"]
+        if not isinstance(branch, str) or not branch.isprintable() or len(branch) > 255 or _PRIVATE.search(branch):
+            branch = ""
+        return {"kind": "result", "token": _stamp(record), "summary": _text(record["summary"], 600),
+                "verify": _text(record["verify"], 1200) if record["verify"] else "",
+                "rev": version["rev"], "branch": branch,
+                "stale": stale, "gone": current is None, "preview": preview,
+                "check": {"state": state, "at": _text(record["at"], 48), "ms": record["ms"],
+                          "rev": version["rev"], "steps": [] if stale else _step_results(record)}}
+
+    def detail(self, session: str) -> dict | None:
+        with self._directory(session) as directory:
+            if directory is None:
+                return None
+            record = _read(directory, session + ".json")
+            return self._view(directory, session, record) if record is not None else None
+
+    def action(self, session: str, action: str, expected: str | None = None) -> dict:
+        if action not in ("start", "open", "stop"):
+            raise ValueError("Unknown preview action.")
+        with self._directory(session) as directory:
+            key = "session:" + session
+            if action == "stop":
+                self.pool.stop(key)
+                row = self.detail(session)
+                if row is None:
+                    raise ValueError("No registered result.")
+                return row
+            if directory is None:
+                raise ValueError("No registered result.")
+            with _lock(directory, session):
+                record = _read(directory, session + ".json")
+                if not record:
+                    raise ValueError("No registered result.")
+                if expected is not None and expected != _stamp(record):
+                    raise ValueError("Preview changed. Review the current result first.")
+                row = self._view(directory, session, record)
+                if row["check"]["state"] not in ("pass", "fail"):
+                    raise ValueError("Run a fresh check before opening this result.")
+                if action == "start":
+                    self.pool.start(key, Path(record["version"]["root"]), record["preview"],
+                                    record["route"], _stamp(record))
+                else:
+                    self.pool.confirm(key, _stamp(record))
+                row = self._view(directory, session, record)
+                if action == "open" and row["preview"]["state"] != "ready":
+                    raise ValueError("Preview changed. Check its current status before opening.")
+                return row

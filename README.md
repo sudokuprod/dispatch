@@ -2,7 +2,7 @@
 
 See your local Codex sessions as they work. Open a chat that needs an answer or review two agents’ changes to the same app. Each managed worktree gets its own port and a check for the files you’re looking at.
 
-**0.1.0-rc.2** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
+**0.1.0-rc.3** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
 
 ## Open your Codex sessions
 
@@ -12,17 +12,41 @@ Use a trusted copy on macOS or Linux, Python 3.9+ with its standard library (inc
 python3 dispatch.py
 ```
 
-Dispatch starts a loopback server and opens the browser. Use `python3 dispatch.py --no-open` to print the URL only. Press Ctrl+C in the terminal to stop it. No Git, hooks, keys, packages or service installation are needed for this view.
+Dispatch starts a loopback server and opens the browser. Use `python3 dispatch.py --no-open` to print the URL only. Press Ctrl+C in the terminal to stop it. Listing sessions needs no Git, hooks, keys, packages or service installation. Checking and previewing results requires Git 2.28+.
 
 ![Dispatch running against a synthetic Codex index. A chat needs input, two are working and one has two active agents.](docs/sessions.png)
 
 1. Start a chat in Codex on this computer. The list refreshes every 2.5 seconds while visible. **Waiting** comes first, then **Working**, then recent history. Search by name, project or branch.
-2. Select a row to open the corresponding conversation in the Codex app. This requires a local handler for `codex://`. Dispatch can’t answer a prompt, cancel a turn or start an agent.
-3. When a turn finishes, look for **Done**. This describes the turn. Only a separate worktree check can verify the code.
+2. Select a session to see **Work stages**. Look for an agent plan, reported updates or a short history of recognized events. **Open in Codex** goes to the conversation via the local `codex://` handler.
+3. Use **Results** to find registered work. Choose **View result**, check the branch, revision and **Checks**, then **Open preview**. Dispatch starts the registered server if necessary and opens its page after checking the version and HTTP response. **Stop** closes only that managed preview.
+4. **Done** describes a turn. A full check independently verifies the code. Changed files disable stale previews. **All sessions** returns to the list with your search preserved.
 
-**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived user threads and counts active direct helpers. The browser receives a thread ID, filtered name, project folder name, branch, timestamps and activity labels. Names, projects and branches can still be sensitive. Message bodies, commands and tool output stay out of the API. The screenshot above uses invented data.
+![A session result with a branch, preview port, two individual check times and four work stages. Synthetic data, real local Git checkout and preview.](docs/review.png)
+
+**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived user threads and counts active direct helpers. The local browser can display names, branches, plan text, agent updates, review instructions and check labels. These can be sensitive. Keep secrets out of handoffs. The API omits transcripts, launch commands and tool output.
 
 Activity is an estimate based on local files. A missing event log gives **History** with no activity data. A session without a safe name gets a short ID. Codex storage formats can change. If the index is missing, set the same `CODEX_HOME` as Codex or try the separate demo. See [the adapter and its limits](docs/ARCHITECTURE.md#codex-discovery).
+
+## Attach a result from a real agent
+
+Codex discovery alone cannot tell Dispatch how to run an app or which tests constitute a full check. For a trusted Git checkout with an existing commit, give the agent the absolute path to this copy of `dispatch.py`. Have it run the following from the root of its own checkout. This example assumes a static site in `public/` with a project check in `check.py`. Substitute your own approved commands.
+
+```sh
+CLI=/absolute/path/to/dispatch.py
+python3 "$CLI" stage "Checking station search"
+python3 "$CLI" result \
+  --summary "Search now matches station names and codes." \
+  --verify "Search for a code and compare the selected station." \
+  --preview 'python3 -m http.server {port} --bind 127.0.0.1 --directory public' \
+  --step "Project tests" 'python3 check.py' \
+  --step "Whitespace" 'git diff --check'
+```
+
+The CLI uses `CODEX_THREAD_ID` or an explicit `--session UUID`. Run `stage` as work progresses. Each `result` runs the full check and replaces the previous handoff for that thread. For a single check use `--check 'python3 check.py'` instead of the named steps. Up to 12 steps run in order, stopping at the first failure or file change. The dashboard updates automatically. A failed check stays visible when opening that exact version for debugging.
+
+The first write creates a private directory at `$XDG_STATE_HOME/dispatch-oss` (default `~/.local/state/dispatch-oss`). To keep data elsewhere, set `DISPATCH_RESULTS_DIR` to the same absolute directory for both CLI and dashboard. Choose a directory outside the reviewed repository, with mode 0700 and no symbolic links. It stores preview arguments, file fingerprints, review text and timings. Keep credentials out of commands. After shutting down the dashboard, you can move this dedicated directory to the Trash to forget the handoffs.
+
+**Existing local Dispatch installations.** When present, compatible registrations, stages and checks in `~/.local/state/dispatch` are read separately. A verified running preview opens directly. For a stopped result, **Open in local Dispatch** uses the original dashboard on port 4848 and its existing sign-in. No companion command is imported or run. Set `DISPATCH_COMPANION_DIR` to a different absolute directory or an empty string to disable this reader. See [matching rules](docs/ARCHITECTURE.md#session-review).
 
 ## Try two worktrees in one command
 
@@ -59,11 +83,11 @@ Pause between the two commands to see **Check outdated**. After a successful che
 
 ## Run from the release archive
 
-Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.2.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.2.tar.gz.sha256`.
+Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.3.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.3.tar.gz.sha256`.
 
 ```sh
-tar -xzf dispatch-0.1.0-rc.2.tar.gz
-cd dispatch-0.1.0-rc.2
+tar -xzf dispatch-0.1.0-rc.3.tar.gz
+cd dispatch-0.1.0-rc.3
 python3 dispatch.py
 ```
 
@@ -105,7 +129,7 @@ python3 "$CLI" --state "$STATE" check units &&
 python3 "$CLI" --state "$STATE" status
 ```
 
-Use `working`, `waiting` or `ready`. These are **self-reported CLI events**. Typing the example yourself creates a manual report under the supplied label. Reply through the original agent channel. The latest full check is independent of the report. It returns 0 on success, 1 for a failed or changed run, and 2 for a CLI or setup error. Run it again after every commit or edit you want to review.
+Use `working`, `waiting` or `ready`. These are **self-reported CLI events**. Typing the example yourself creates a manual report under the supplied label. A report with `--agent Codex` uses the caller's `CODEX_THREAD_ID` when available. Run it from the assigned agent or specify `--session UUID` to link a particular thread. Reply through the original agent channel. The latest full check is independent of the report. It returns 0 on success, 1 for a failed or changed run, and 2 for a CLI or setup error. Run it again after every commit or edit you want to review.
 
 Use **Start preview** on either task. Real apps open in their own tabs. Only the demo embeds sandboxed samples. To reserve specific ports, use `--port 8000 --preview-port 8101 --preview-port 8102` after `serve` or `demo` with ports free for your use.
 

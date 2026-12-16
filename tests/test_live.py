@@ -27,7 +27,7 @@ CREATE TABLE threads (
 """
 
 
-class LiveTest(unittest.TestCase):
+class LiveCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="dispatch-live-")
         self.addCleanup(tmp.cleanup)
@@ -108,6 +108,8 @@ class LiveTest(unittest.TestCase):
             self.assertFalse(any(isinstance(value, (dict, list)) for value in row.values()))
         return {row["id"]: row for row in data["sessions"]}
 
+
+class LiveTest(LiveCase):
     def test_auto_discovery_and_updates_without_git_or_workspace(self):
         self.initialize()
         first, log = self.thread()

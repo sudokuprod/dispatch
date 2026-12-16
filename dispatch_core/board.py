@@ -36,9 +36,15 @@ class Board:
         return {"project": Path(data["repo"]).name, "demo": data["demo"],
                 "tasks": [self._row(data, k) for k in data["tasks"]]}
 
-    def action(self, action, key):
+    def task(self, key):
+        data = self.workspace.read()
+        return dict(self._row(data, key), token=version(data, key))
+
+    def action(self, action, key, *, expected=None):
         data = self.workspace.read()
         self.workspace.get(data, key)
+        if expected is not None and version(data, key) != expected:
+            raise ValueError("The reviewed task changed.")
         if action == "stop":
             self.pool.stop(key)
         elif action == "start":

@@ -1,6 +1,6 @@
 # How Dispatch makes a review decision
 
-The foreground dashboard can observe local Codex sessions, manage a trusted workspace or do both. One workspace describes one Git repository. Only the workspace side owns preview processes. The default launcher ignores workspace files.
+The foreground dashboard can observe local Codex sessions, manage a trusted workspace or do both. One workspace describes one Git repository. Explicit session registrations can point to separate existing Git worktrees. Both share the server’s preview pool. The default launcher ignores workspace files.
 
 ```text
 developer / agent ── CLI ── Workspace ── source.snapshot ── Git + files
@@ -9,7 +9,10 @@ developer / agent ── CLI ── Workspace ── source.snapshot ── Git 
                                 │
 browser ── loopback HTTP ── Board ── Previews ── supervisor ── app
                     │
-                    └── CodexSessions ── SQLite index + ActivityReader
+                    └── SessionReviews ── CodexSessions + Timeline
+                              │
+                              ├── Handoffs ── source.snapshot + Previews
+                              └── Companion (read only)
 ```
 
 ## Interfaces
@@ -20,14 +23,17 @@ browser ── loopback HTTP ── Board ── Previews ── supervisor ─�
 | [source](../dispatch_core/source.py) | Create a fresh branch at a resolved commit and identify the checkout | Reads files and the Git index without refreshing the index on disk. A removed checkout cannot fall back to a parent repository. |
 | [Board](../dispatch_core/board.py) | Combine the last report, current files and the live run | No commands, absolute checkout paths, logs or PIDs in the browser model. |
 | [Previews](../dispatch_core/previews.py) | Allocate ports, launch, probe, reuse and stop | Only an in-memory run can receive a stop request. |
-| [HTTP](../dispatch_core/server.py) | Serve fixed assets, read the board, accept three actions | Only an existing task ID crosses the write interface. |
+| [HTTP](../dispatch_core/server.py) | Serve fixed assets, read the board, accept three actions | The browser can select an existing task or visible session and a fixed action. |
 | [Demo](../dispatch_core/demo.py) | Seed two real branches and synthetic reports | Uses the same task, check and process operations. Refuses incomplete or incompatible state. |
 | [CodexSessions](../dispatch_core/codex.py) | Project local user threads and count active direct helpers | Read-only SQLite connection. Never registers commands, reports or workspace paths. |
 | [ActivityReader](../dispatch_core/activity.py) | Infer turn activity from bounded event tails | Only fixed state labels, timestamps and file identity enter the cache. |
+| [SessionReviews](../dispatch_core/reviews.py) | Resolve one visible thread to its result and stages | A project name or a shared folder cannot select a task. |
+| [Handoffs](../dispatch_core/handoffs.py) | Register an existing worktree and run a full check | Only CLI writers can supply a recipe. A preview stays tied to the files and recipe. |
+| [Companion](../dispatch_core/companion.py) | Read compatible local handoffs and check records | Never execute imported commands or manage another process. |
 
 ## Codex discovery
 
-The default launcher starts a server and asks the OS browser to open its loopback URL. `--no-open` skips the browser request. No background scan runs when the page is closed. The visible page polls every 2.5 seconds and a hidden tab polls every 15 seconds. The sessions-only server has no workspace or preview supervisor. A configured `serve` enables both views unless given `--no-codex`. A demo workspace always disables discovery.
+The default launcher starts a server and asks the OS browser to open its loopback URL. `--no-open` skips the browser request. No background scan runs when the page is closed. The visible page polls every 2.5 seconds and a hidden tab polls every 15 seconds. A configured `serve` enables both views unless given `--no-codex`. A demo workspace always disables discovery.
 
 The adapter selects the highest numbered local state database. A read-only SQLite transaction includes committed changes in the active write-ahead log. A database without a WAL is opened as immutable for that read, avoiding sidecar creation. An unavailable or incompatible index yields a retry state. This is a local storage convention that can change with Codex versions.
 
@@ -36,6 +42,18 @@ Unarchived user threads are ordered by waiting, working and remaining activity, 
 The event reader follows no symlinks below the local sessions directory. It reads ordinary JSONL files backwards from 32 KiB up to 4 MiB and skips records larger than 512 KiB. A recent progress event can imply work for two minutes without a visible start marker. A start or input request expires after 15 quiet minutes. A completed or interrupted turn is a historical observation. Polling, long turns, missing or truncated logs and changes to event formats can all affect these estimates. Missing activity never proves a turn finished.
 
 The browser sends `X-Dispatch: 1` for `GET /api/sessions`. Host, Origin when present and browser fetch metadata must match the local dashboard. The response is marked no-store. Only the theme preference is kept in local storage. All local programs with loopback access remain inside the trust boundary.
+
+## Session review
+
+The list marks registrations without inspecting every checkout. Opening a session refreshes the visible index, then reads only the selected evidence. A native registration keyed by thread UUID takes priority. Next comes a managed task linked by its explicit report, or an exact dedicated checkout with only one thread. Finally, a compatible local result can match by UUID. Without a registration, a matching check on a unique working directory can show checkout evidence alone. Multiple sessions sharing the same directory cannot inherit this fallback.
+
+The [timeline](../dispatch_core/timeline.py) reads up to 1 MiB from the selected log. It prefers the latest structured plan in that turn, preserves reported stages and falls back to fixed event labels. It never uses message text or tool output as progress. Sensitive-looking labels are filtered on a best-effort basis. Treat the dashboard and private state directory as confidential.
+
+The CLI stores up to 12 explicit stages and one current registration per thread. Writes are atomic and locked. A full check runs one command or up to 12 named steps with no shell. It verifies the snapshot after each step and records timings without storing check commands or output. A lost writer lock with an unfinished check yields **Interrupted**. Only a trusted local user should control the recipe, repository, environment and result directory.
+
+The browser reads `GET /api/sessions/{uuid}` and sends `POST /api/sessions/{uuid}/{start|open|stop}` with an empty JSON object, exact Origin and `X-Dispatch: 1`. For start and open the UI also sends `X-Dispatch-Version` from the reviewed result. A changed recipe or snapshot invalidates an old selection. A confirmed open requires a direct 2xx response. Managed session previews stop on dashboard shutdown or when a successful index refresh no longer includes their thread. Worktree previews remain under their board’s ownership.
+
+The optional companion reader uses an exact registration, live process lock, matching clean Git revision and tree, matching recipe and a plain loopback route for direct opening. It reads a bounded tail of local checks and stage events. Missing evidence, unsupported filters, submodules, dirty snapshots or malformed data can prevent confirmation. This external format cannot distinguish a recreated checkout at the same path with identical Git data. The originating dashboard owns any relaunch and its sign-in. No companion authentication data is read.
 
 ## Three independent signals
 

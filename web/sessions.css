@@ -48,7 +48,8 @@
 [data-state=waiting] .state::before, [data-state=working] .state::before { background: currentColor }
 .activity { display: block; margin-top: .25rem }
 time { text-align: right }
-.go { justify-self: end; font-size: .9375rem; font-weight: 550 }
+.go { justify-self: end; font-size: .9375rem; font-weight: 550; color: var(--muted) }
+[data-result=true] .go { color: var(--action); font-weight: 630 }
 #sessions li:focus-within { background: var(--surface) }
 #about { margin: 1.8rem 0 4rem; max-width: 68ch }
 @media (hover:hover) {
@@ -69,6 +70,10 @@ time { text-align: right }
   #filters button { padding-inline: .65rem }
   #filters { gap: 0 }
   .intro { margin-bottom: 1.15rem }
+}
+@media (max-width: 28rem) {
+  #filters { display: grid; width: 100%; grid-template-columns: repeat(2, 1fr) }
+  #filters button { justify-content: space-between }
 }
 @media (max-width: 25rem) {
   #filters button { padding-inline: .5rem; gap: .3rem }

@@ -2,6 +2,8 @@
 
 const $ = selector => document.querySelector(selector);
 const icons = {
+  next: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  back: '<path d="M20 12H4m7 7-7-7 7-7"/>',
   branch: '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 8v8m0 0c0-6 12 0 12-7"/>',
   arrow: '<path d="M6 18 18 6M6 6h12v12"/>',
   stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',

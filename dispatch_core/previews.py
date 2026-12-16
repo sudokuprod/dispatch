@@ -227,6 +227,13 @@ class Previews:
                 run.process.wait()
             return self.status(task_id)
 
+    def prune_sessions(self, visible) -> None:
+        """Only release our own session processes after a successful index refresh."""
+        with self._lock:
+            for task_id in list(self._runs):
+                if task_id.startswith("session:") and task_id[8:] not in visible:
+                    self.stop(task_id)
+
     def close(self) -> None:
         with self._lock:
             self._closed = True

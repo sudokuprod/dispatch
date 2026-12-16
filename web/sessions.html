@@ -8,8 +8,10 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/sessions.css">
+  <link rel="stylesheet" href="/review.css">
   <script src="/base.js" defer></script>
   <script src="/sessions.js" defer></script>
+  <script src="/review.js" defer></script>
 </head>
 <body>
   <header class="mast">
@@ -21,11 +23,12 @@
         </svg>Dispatch
       </strong>
       <a data-switch hidden href="/worktrees">Worktrees</a>
-      <span id="source">Local Codex · Read only</span>
+      <span id="source">Local Codex</span>
       <button id="theme" class="icon" aria-label="Switch theme"></button>
     </div>
   </header>
   <main class="wrap">
+    <div id="overview">
     <div class="intro">
       <h1>Codex sessions</h1>
       <span id="sync">Checking local index…</span>
@@ -35,6 +38,7 @@
         <button data-filter="all" aria-pressed="true">All <span></span></button>
         <button data-filter="working" aria-pressed="false">Working <span></span></button>
         <button data-filter="waiting" aria-pressed="false">Waiting <span></span></button>
+        <button data-filter="results" aria-pressed="false">Results <span></span></button>
       </div>
       <label class="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
@@ -48,7 +52,57 @@
       <button class="primary" hidden></button>
     </div>
     <ol id="sessions" aria-label="Sessions in order of attention"></ol>
-    <p id="about">Activity is estimated from local events. Open a session in the Codex app to see its conversation.</p>
+    <p id="about">Activity is estimated from local events. Select a session to see its stages and checks.</p>
+    </div>
+    <div id="review" hidden>
+      <div class="review-nav">
+        <a id="back" href="#sessions">All sessions</a>
+        <a id="chat" hidden>Open in Codex</a>
+      </div>
+      <p role="status" id="loading">Reading session…</p>
+      <div id="review-content" hidden>
+        <h1 id="session-title" tabindex="-1"></h1>
+        <div class="context"><span class="state"></span><span id="where"></span><time id="last"></time></div>
+        <div class="review-grid">
+          <div class="outcome">
+            <section id="result" aria-labelledby="outcome-title">
+              <h2 id="outcome-title">Result</h2>
+              <p id="summary"></p>
+              <div id="version"></div>
+              <div class="review-actions">
+                <button id="launch" class="primary">Open preview</button>
+                <a id="external" class="primary" target="_blank" rel="noopener noreferrer" hidden>Open in local Dispatch</a>
+                <button id="end">Stop</button>
+                <span id="port" class="address"></span>
+              </div>
+              <p id="hint" role="status"></p>
+              <div id="manual"><h3>What to try</h3><p></p></div>
+              <details id="how">
+                <summary>How to attach a result</summary>
+                <p>Ask the agent to register its preview and full check in this session. Dispatch uses the current thread ID.</p>
+                <code>python3 /path/to/dispatch.py result --help</code>
+              </details>
+            </section>
+            <section id="evidence" aria-labelledby="check-title">
+              <h2 id="check-title">Checks</h2>
+              <div id="check" class="verdict"></div>
+              <p id="checked"></p>
+              <ul id="steps"></ul>
+            </section>
+          </div>
+          <section aria-labelledby="stages-title" class="stages">
+            <h2 id="stages-title">Work stages</h2>
+            <p id="stage-source"></p>
+            <ol id="timeline"></ol>
+            <div id="updates" hidden>
+              <h3>Agent updates</h3>
+              <ol></ol>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p role="alert" id="review-error" hidden></p>
+    </div>
     <noscript>Enable JavaScript to see your local sessions.</noscript>
   </main>
   <template id="session">
@@ -62,7 +116,7 @@
         <span class="activity"></span>
       </div>
       <time></time>
-      <span class="go" aria-hidden="true">Open in Codex</span>
+      <span class="go" aria-hidden="true"><span>Details</span></span>
     </li>
   </template>
 </body>

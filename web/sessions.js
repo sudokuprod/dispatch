@@ -22,9 +22,9 @@ function since(seconds) {
 function createRow(session) {
   const item = $('#session').content.firstElementChild.cloneNode(true);
   const link = item.querySelector('a');
-  link.href = 'codex://threads/' + encodeURIComponent(session.id);
+  link.href = '#session/' + session.id;
   item.querySelector('.branch').insertAdjacentHTML('afterbegin', icon('branch'));
-  item.querySelector('.go').insertAdjacentHTML('beforeend', icon('arrow'));
+  item.querySelector('.go').insertAdjacentHTML('beforeend', icon('next'));
   const parts = {};
   for (const selector of ['a bdi', '.project', '.branch', 'code', '.state', '.activity', 'time']) {
     parts[selector] = item.querySelector(selector);
@@ -48,7 +48,10 @@ function update(row, session) {
     else parts.time.removeAttribute('datetime');
     row.updated = updated;
   }
-  link.setAttribute('aria-label', 'Open in Codex · ' + title + ' · ' + project + ' · ' + label);
+  const actionText = session.hasResult ? 'View result' : 'Details';
+  link.setAttribute('aria-label', actionText + ' · ' + title + ' · ' + project + ' · ' + label);
+  item.querySelector('.go span').textContent = actionText;
+  item.dataset.result = String(session.hasResult);
   parts['.branch'].hidden = !branch;
   item.dataset.state = status;
 }
@@ -68,6 +71,10 @@ function message(title, copy, reset = false) {
   };
 }
 
+function included(session, filter) {
+  return filter === 'all' || filter === session.status || (filter === 'results' && session.hasResult);
+}
+
 function render() {
   const needle = search.value.trim().toLocaleLowerCase();
   const matches = sessions.filter(s =>
@@ -75,9 +82,9 @@ function render() {
   for (const button of filters) {
     const filter = button.dataset.filter;
     button.setAttribute('aria-pressed', String(filter === selected));
-    button.querySelector('span').textContent = matches.filter(s => filter === 'all' || filter === s.status).length;
+    button.querySelector('span').textContent = matches.filter(s => included(s, filter)).length;
   }
-  const shown = matches.filter(s => selected === 'all' || selected === s.status);
+  const shown = matches.filter(s => included(s, selected));
   const announcement = shown.length + ' matching sessions';
   if ($('#announce').textContent !== announcement) $('#announce').textContent = announcement;
   const focused = document.activeElement;
@@ -119,7 +126,7 @@ function unavailable(state) {
 }
 
 async function refresh() {
-  if (pending) return;
+  if (pending || $('#overview').hidden) return;
   pending = true;
   clearTimeout(timer);
   const controller = new AbortController();
@@ -149,4 +156,3 @@ async function refresh() {
 for (const button of filters) button.onclick = () => { selected = button.dataset.filter; render(); };
 search.oninput = render;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-refresh();

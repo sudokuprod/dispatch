@@ -110,11 +110,17 @@ class Workspace:
             raise ValueError("Unknown task ID.")
         return data["tasks"][key]
 
-    def report(self, key, status, note, agent):
+    def report(self, key, status, note, agent, session=None):
         if status not in ("waiting", "working", "ready"):
             raise ValueError("Expected waiting, working or ready.")
         with self.update() as data:
             task = self.get(data, key)
+            if session:
+                if not re.fullmatch(r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}", session):
+                    raise ValueError("Expected a Codex thread UUID.")
+                task["session"] = session
+            else:
+                task.pop("session", None)
             task["event"] = {"agent": label(agent, 60), "status": status,
                              "note": label(note, 500), "at": now()}
 
