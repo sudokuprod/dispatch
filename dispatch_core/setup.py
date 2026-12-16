@@ -114,7 +114,7 @@ class ProjectSetup:
 
         threading.Thread(target=work, daemon=True, name="dispatch-picker").start()
 
-    def decide(self, ticket, action):
+    def decide(self, ticket, action, *, start_preview=False):
         with self.lock:
             if (not self.pending or not secrets.compare_digest(ticket, self.pending[0])
                     or time.monotonic() > self.pending[1]):
@@ -130,10 +130,10 @@ class ProjectSetup:
             raise SetupError("The project changed. Select the folder again and review its commands.")
         project = self.service.registry.connect(root, commands, info["stack"], info["smoke"], action == "auto",
                                                 expected_checkout=checkout, expected_head=info["rev"])
-        self.service.begin(project)
+        self.service.begin(project, start_preview=start_preview)
         return {"id": project["id"]}
 
-    def fork(self, key, name, token):
+    def fork(self, key, name, token, *, start_preview=False):
         if not isinstance(name, str) or not token:
             raise SetupError("Review the current checkout first.")
         project = next((p for p in self.service.registry.list() if p["id"] == key), None)
@@ -147,7 +147,7 @@ class ProjectSetup:
             added = fork_checkout(self.service.registry, project, name, expected=result["rev"])
         except (ValueError, OSError):
             raise SetupError("Could not add that worktree. Check the branch and sibling folder are free.") from None
-        self.service.begin(added)
+        self.service.begin(added, start_preview=start_preview)
         return {"id": added["id"]}
 
     def disconnect(self, key):

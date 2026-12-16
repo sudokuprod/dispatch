@@ -63,6 +63,8 @@ An engineer reviewing two changes needs to spot the open question, identify the 
 
 **Independent launch, 16 December 2026.** The owner wants an engineer's own projects to be as clear as the demo. Start with **Choose folder** next to **Try demo**. Review the proposed launch and check actions in the dashboard. Keep a terminal option for custom commands or a desktop without a picker. Let the reviewer approve automatic checks and first preview startup independently.
 
+**Project selection, 16 December 2026.** A reviewer should only need to choose a supported folder and approve the proposed commands. Keep both options enabled initially. The first successful check can start a preview even after the reviewer leaves the project view. Keep the app’s usual development port free.
+
 **Connected projects, 16 December 2026.** With one project, show **Add worktree** and place controls next to the live app on wide screens. With two, align each branch, check, port and actions under its preview. Place the first waiting conversation above the cards. Offer a link from each project to its session. Keep a smoke check visibly distinct from a project check. Stack projects on a phone. Keep the larger single-project review one click away.
 
 ## Colors

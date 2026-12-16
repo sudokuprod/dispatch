@@ -266,7 +266,7 @@ class Handoffs:
             return describe(record.get("problem"))
 
     def publish(self, session: str, root: Path, commands: dict, summary: str, verify: str = "",
-                *, steps=None, attribution=None, identity=None, runner=None) -> str:
+                *, steps=None, attribution=None, identity=None, runner=None, preview_allowed=None) -> str:
         root, store = Path(root).resolve(), self.directory.resolve()
         if root == store or root in store.parents or store in root.parents:
             raise ValueError("Keep session results outside the checkout.")
@@ -316,6 +316,11 @@ class Handoffs:
                         _write(directory, session + ".json", record)
                 record.update(state=state, ms=round((time.monotonic() - started) * 1000))
                 _write(directory, session + ".json", record)
+                # Honor a one-time setup request under the same writer lock. The
+                # browser may already have left, or the checkout may have changed.
+                if state == "pass" and preview_allowed and _current(root) == record["version"]:
+                    self.pool.start(self.prefix + session, root, record["preview"], record["route"],
+                                    _stamp(record), allowed=preview_allowed)
                 return state
 
     def _view(self, directory, session, record):

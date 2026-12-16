@@ -276,9 +276,9 @@ class ProblemTest(unittest.TestCase):
         release = threading.Event()
         check = service.check
 
-        def paused(*args):
+        def paused(*args, **kwargs):
             release.wait(5)
-            return check(*args)
+            return check(*args, **kwargs)
 
         with patch.object(service, "check", side_effect=paused):
             try:

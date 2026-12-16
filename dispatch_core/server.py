@@ -101,16 +101,23 @@ class Handler(BaseHTTPRequestHandler):
     def setup_request(self, decision, manage, payload):
         setup = self.server.setup
         try:
-            if manage and manage[2] == "fork":
-                if not isinstance(payload, dict) or set(payload) != {"name"}:
-                    return self.send(400, {"error": "Only a worktree name is accepted."})
-                result = setup.fork(manage[1], payload["name"], self.headers.get("X-Dispatch-Version"))
+            fork = manage and manage[2] == "fork"
+            start = False
+            if fork or (decision and decision[2] != "cancel"):
+                if not isinstance(payload, dict) or type(payload.get("startPreview", False)) is not bool:
+                    return self.send(400, {"error": "Choose whether to start a preview."})
+                start = payload.pop("startPreview", False)
+            if fork:
+                if set(payload) != {"name"}:
+                    return self.send(400, {"error": "Supply just the worktree name and preview choice."})
+                result = setup.fork(manage[1], payload["name"], self.headers.get("X-Dispatch-Version"),
+                                    start_preview=start)
             elif payload != {}:
                 return self.send(400, {"error": "Setup actions take an empty object."})
             elif manage:
                 result = setup.disconnect(manage[1])
             elif decision:
-                result = setup.decide(decision[1], decision[2])
+                result = setup.decide(decision[1], decision[2], start_preview=start)
             else:
                 setup.choose()
                 result = setup.view()

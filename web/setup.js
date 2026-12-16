@@ -135,9 +135,6 @@ function checkoutCard(project) {
     if (result?.queued || result?.check.state === 'running' || (!result && project.queued) ||
         result?.preview.state === 'starting') {
       jobTimer = setTimeout(() => { if (!$('#overview').hidden) update(project, linked); },350);
-    } else if (pendingPreviews.has(id) && result) {
-      pendingPreviews.delete(id);
-      if (canStart()) action('start');
     }
   }
 
@@ -216,7 +213,7 @@ function checkoutCard(project) {
   };
   el('.fork').onclick = () => manageProject(project,result,true);
   el('.forget').onclick = () => manageProject(project,result,false);
-  const dispose = () => { suspend(); pendingPreviews.delete(id); item.remove(); choice.remove(); };
+  const dispose = () => { suspend(); item.remove(); choice.remove(); };
   return {item, choice, update, renderFrame, suspend, dispose, canStart, canFork, start:() => action('start'),
     fork:() => manageProject(project,result,true)};
 }

@@ -46,8 +46,12 @@ python3 dispatch.py
 The dashboard opens in your browser and discovers local Codex sessions when a compatible index is available. You can use projects without Codex.
 
 1. Choose **Connect project → Choose folder** or use **Choose folder** on the welcome screen. Pick a trusted Git checkout with at least one commit.
-2. Review the suggested check and preview. **Trust and connect** runs project code as your user, including future edits. [Review the permissions](SECURITY.md) before approving.
-3. Choose **Add worktree** and give each agent its own folder. Prepare dependencies in each checkout. Compare the previews under **Side by side**.
+2. Review the suggested commands. **Trust and connect** runs project code as your user, including future edits. [Review the permissions](SECURITY.md) before approving.
+3. Leave both options on. Dispatch checks the project, starts a local preview if the check passes and checks again after a Codex turn. Choose **Open preview** to use the app.
+
+Dispatch recognizes static sites and common Next.js, Vite and Astro projects, including dev scripts with a fixed port. Have your app’s dependencies ready. Dispatch assigns its own port without editing your files or installing packages.
+
+For a second agent, choose **Add worktree** and prepare its dependencies. Compare the previews under **Side by side**.
 
 Choose **View result** on a linked session to see **Work stages**, checks and the preview. A finished turn can trigger a check on a connected project. If a link is missing, [ask the agent to run `recheck`](docs/AGENT.md). Editing a tracked file makes the previous check stale.
 
@@ -55,6 +59,6 @@ Choose **View result** on a linked session to see **Work stages**, checks and th
 
 ## Project status
 
-The **main ZIP** includes a fix for top-level chats created by Codex on your behalf. The [RC6 archive](docs/VERIFY.md) predates that fix and passed 132 tests on both macOS arm64 and Ubuntu x86_64. Dispatch is for one user on a trusted machine. Keep it on localhost. Windows is unsupported.
+The **main ZIP** supports fixed dev ports and top-level chats created by Codex on your behalf. The [RC6 archive](docs/VERIFY.md) predates these changes and passed 132 tests on both macOS arm64 and Ubuntu x86_64. Dispatch is for one user on a trusted machine. Keep it on localhost. Windows is unsupported.
 
 [User guide](docs/GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

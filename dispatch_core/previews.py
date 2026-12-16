@@ -227,9 +227,12 @@ class Previews:
         self._errors: dict[str, tuple[str, str]] = {}
         self._closed = False
 
-    def start(self, task_id: str, root: Path, argv: list[str], route: str, stamp: str) -> dict:
+    def start(self, task_id: str, root: Path, argv: list[str], route: str, stamp: str, *, allowed=None) -> dict:
         validate_preview(argv, route)
         with self._lock:
+            # Disconnect removes trust before calling stop under this same lock.
+            if allowed is not None and not allowed():
+                return self.status(task_id)
             if self._closed:
                 raise ValueError("The preview pool is closed.")
             previous = self._runs.get(task_id)
@@ -243,7 +246,8 @@ class Previews:
                 return self.status(task_id)
             env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
                    if k in os.environ}
-            env.update(HOST=_HOST, PORT=str(port), npm_config_offline="true", COREPACK_ENABLE_NETWORK="0")
+            env.update(HOST=_HOST, PORT=str(port), npm_config_offline="true", COREPACK_ENABLE_NETWORK="0",
+                       NEXT_TELEMETRY_DISABLED="1", ASTRO_TELEMETRY_DISABLED="1")
             command = [arg.replace("{port}", str(port)) for arg in argv]
             try:
                 process = subprocess.Popen(

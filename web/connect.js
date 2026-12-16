@@ -76,8 +76,7 @@ $('#choose').onclick = async () => {
   } finally { refresh(); }
 };
 
-function expectProject(id, start) {
-  if (start) pendingPreviews.add(id);
+function expectProject() {
   connecting = true;
   toggleSetup(false);
   reviewProject(null);
@@ -91,9 +90,10 @@ async function decide(cancel) {
   $('#approve').disabled = $('#reject').disabled = true;
   try {
     const mode = cancel ? 'cancel' : $('#auto-check').checked ? 'auto' : 'manual';
-    const result = await setupPost('setup/' + ticket + '/' + mode);
+    const options = cancel ? {} : {startPreview:$('#auto-preview').checked};
+    await setupPost('setup/' + ticket + '/' + mode, options);
     approval.close();
-    if (!cancel) expectProject(result.id, $('#auto-preview').checked);
+    if (!cancel) expectProject();
   } catch (e) {
     approval.close();
     toggleSetup(true);
@@ -145,14 +145,11 @@ $('#manage-confirm').onclick = async () => {
   $('#manage-confirm').disabled = $('#manage-cancel').disabled = $('#worktree-name').disabled = true;
   $('#worktree-preview').disabled = true;
   try {
-    const data = await setupPost('projects/' + project.id + (fork ? '/fork' : '/disconnect'),
-      fork ? {name:$('#worktree-name').value} : {}, fork ? result.token : null);
+    await setupPost('projects/' + project.id + (fork ? '/fork' : '/disconnect'),
+      fork ? {name:$('#worktree-name').value, startPreview:$('#worktree-preview').checked} : {}, fork ? result.token : null);
     manager.close();
-    if (fork) expectProject(data.id, $('#worktree-preview').checked);
-    else {
-      pendingPreviews.delete(project.id);
-      setupStatus();
-    }
+    if (fork) expectProject();
+    else setupStatus();
   } catch(e) {
     $('#manage-error').textContent = e.message;
     $('#manage-error').hidden = false;

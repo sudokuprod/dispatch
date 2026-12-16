@@ -73,7 +73,8 @@ def _summary(project):
 def run_check(argv, root, env, cancelled, sink=subprocess.DEVNULL, timeout=900):
     """Own only this command group. A shutdown or timeout must not abandon its children."""
     env = {k: env[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "PWD") if k in env}
-    env.update(CI="1", npm_config_offline="true", COREPACK_ENABLE_NETWORK="0")
+    env.update(CI="1", npm_config_offline="true", COREPACK_ENABLE_NETWORK="0",
+               NEXT_TELEMETRY_DISABLED="1", ASTRO_TELEMETRY_DISABLED="1")
     with subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
                           stdout=sink, stderr=subprocess.STDOUT,
                           start_new_session=True) as process:
@@ -117,7 +118,7 @@ class Connections:
     def _live(self, project):
         return self.registry.match(project["root"]) == project
 
-    def check(self, project, owner=None, turn=None, completed=None):
+    def check(self, project, owner=None, turn=None, completed=None, *, start_preview=False):
         if not self._live(project):
             raise ValueError("This checkout changed. Reconnect it explicitly.")
         key = project["id"]
@@ -133,17 +134,18 @@ class Connections:
             key, Path(project["root"]), project["commands"],
             "Checked after Codex completed a turn." if turn else "Checked from the connected checkout.",
             attribution=attribution, identity=project["identity"], runner=run,
+            preview_allowed=(lambda: not self.stop.is_set() and self._live(project)) if start_preview else None,
             steps=[(label, project["commands"]["check"])],
         )
 
-    def begin(self, project):
+    def begin(self, project, *, start_preview=False):
         """Start the initial check using only the current, trusted registration."""
         registered = self.registry.match(project["root"])
         if not registered or registered != project:
             raise ValueError("This checkout changed. Reconnect it explicitly.")
-        self._queue(registered)
+        self._queue(registered, start_preview=start_preview)
 
-    def _queue(self, project, owner=None, turn=None, completed=None):
+    def _queue(self, project, owner=None, turn=None, completed=None, *, start_preview=False):
         key = project["id"]
         with self.lock:
             if self.stop.is_set():
@@ -151,30 +153,30 @@ class Connections:
             if key in self.jobs:
                 # Reconnecting preserves the ID but replaces the registration. Run
                 # only the newest one once the current writer releases its lock.
-                worker, latest = self.jobs[key]
+                worker, latest, _ = self.jobs[key]
                 if project != latest and self._live(project):
-                    self.jobs[key] = worker, project
+                    self.jobs[key] = worker, project, start_preview
                 return
-            self._start_locked(project, owner, turn, completed)
+            self._start_locked(project, owner, turn, completed, start_preview=start_preview)
 
-    def _start_locked(self, project, owner=None, turn=None, completed=None):
+    def _start_locked(self, project, owner=None, turn=None, completed=None, *, start_preview=False):
         key = project["id"]
 
         def work():
             try:
-                self.check(project, owner, turn, completed)
+                self.check(project, owner, turn, completed, start_preview=start_preview)
             except (ValueError, OSError):
                 with self.lock:
                     self.errors.add(key)
             finally:
                 with self.lock:
-                    _, latest = self.jobs.pop(key)
+                    _, latest, launch = self.jobs.pop(key)
                     if latest != project and not self.stop.is_set():
-                        self._start_locked(latest)
+                        self._start_locked(latest, start_preview=launch)
 
         self.errors.discard(key)
         worker = threading.Thread(target=work, daemon=True)
-        self.jobs[key] = worker, project
+        self.jobs[key] = worker, project, start_preview
         worker.start()
 
     def scan(self):
@@ -239,7 +241,7 @@ class Connections:
         if self.monitor:
             self.monitor.join(timeout=3)
         with self.lock:
-            jobs = [worker for worker, _ in self.jobs.values()]
+            jobs = [worker for worker, _, _ in self.jobs.values()]
         for job in jobs:
             job.join(timeout=3)
 

@@ -19,7 +19,6 @@ function showProblem(el, result) {
 }
 
 const connectedCards = new Map();
-const pendingPreviews = new Set();
 let focusedProject = null;
 
 function layoutProjects() {

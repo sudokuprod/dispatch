@@ -34,8 +34,12 @@ python3 dispatch.py fork /path/to/app search
 | Project | Preview | Check suggestion |
 | --- | --- | --- |
 | Static HTML without package.json | Restricted local server for public/index.html or index.html | check.py if present, otherwise a non-empty HTML smoke check |
-| Vite, Next.js or Astro with a recognized dev script | Existing package manager and dev script with loopback host and assigned port | check, test or build in that order. Build alone is a smoke check. |
+| Vite, Next.js or Astro with a recognized dev script | Project dev script or installed framework CLI on a private loopback port | check, test or build in that order. Build alone is a smoke check. |
 | Other stacks and monorepos | Supply your own foreground command | Supply a check that exits |
+
+**Already using a fixed port?** For a Next.js project with `next dev --port 3000` and `vitest run`, choose the project folder. With a pnpm lockfile, Dispatch suggests `pnpm run test` and the local Next.js executable on `127.0.0.1` with an assigned port. Your own dev script keeps its usual port. The dashboard can finish launching the first preview even if you leave the project view. Keep the Dispatch server running.
+
+The same rule applies to simple Vite and Astro dev scripts. Dispatch replaces literal host and port options using the framework installed in that checkout’s `node_modules/.bin`. It keeps supported framework flags. Custom wrappers, shell expressions and scripts that would skip a `predev` or `postdev` hook need an explicit preview command. No packages are installed. Run only one Next.js dev server per checkout.
 
 Use `python3 dispatch.py inspect /path/to/app` for suggestions without execution. For custom commands, adapt this example for a trusted app with a Python server script. Use single quotes around the commands. A shell pipeline belongs in a project script.
 

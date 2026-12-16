@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -76,13 +77,14 @@ class SetupTest(LiveCase):
             self.assertLess(time.monotonic(), deadline)
             time.sleep(0.05)
 
-    def checked(self, path):
+    def checked(self, path, state="pass", *, ready=False):
         deadline = time.monotonic() + 12
         while True:
             raw = self.get(path)
             self.assertNotIn("check.py", raw)
             result = self.public(raw)["result"]
-            if result and not result["queued"] and result["check"]["state"] == "pass":
+            if (result and not result["queued"] and result["check"]["state"] == state
+                    and (not ready or result["preview"]["state"] == "ready")):
                 return result
             self.assertLess(time.monotonic(), deadline, result)
             time.sleep(0.08)
@@ -119,6 +121,9 @@ class SetupTest(LiveCase):
             self.post(path + "/auto", 403, **{"X-Dispatch": "0"})
             for key in ("path", "check", "preview", "commands"):
                 self.post(path + "/auto", 400, {key: PRIVATE})
+                self.post(path + "/auto", 400, {"startPreview": True, key: PRIVATE})
+            for invalid in (None, 0, 1, "true", [], {}):
+                self.post(path + "/manual", 400, {"startPreview": invalid})
             self.post("/api/setup/" + "0" * 32 + "/auto", 409)
             self.assertEqual(self.proposal(), proposal)
             self.assert_unconnected()
@@ -128,9 +133,38 @@ class SetupTest(LiveCase):
             self.assertIsNone(self.proposal())
             result = self.checked("/api/projects/" + key)
             self.assertTrue(result["auto"])
+            self.assertEqual(result["preview"]["state"], "off")
             self.assertEqual(result["rev"], self.revision)
             self.assertEqual((self.home / "runs").read_text().splitlines(), ["Original"])
             self.assertNotIn("check.py", self.get())
+
+    def test_folder_approval_starts_a_working_preview_without_a_browser_start_request(self):
+        with self.dashboard("--no-open", cli=[*CLI[:-1], "-c", PICKER, CLI[-1]]):
+            self.post("/api/setup/choose")
+            self.assertIsNone(self.proposal())
+            self.post("/api/setup/choose")
+            path = "/api/setup/" + self.proposal()["ticket"] + "/auto"
+            self.assert_unconnected()
+            key = self.post(path, payload={"startPreview": True})["id"]
+            result = self.checked("/api/projects/" + key, ready=True)
+            self.assertTrue(result["auto"])
+            url = urlsplit(result["preview"]["url"])
+            self.assertEqual((url.hostname, url.port), ("127.0.0.1", result["preview"]["port"]))
+            with closing(http.client.HTTPConnection(url.hostname, url.port, timeout=5)) as client:
+                client.request("GET", url.path)
+                with client.getresponse() as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.read(), b"Original")
+            self.assertEqual((self.home / "runs").read_text().splitlines(), ["Original"])
+
+    def test_failed_or_unrequested_first_preview_stays_off(self):
+        for page, requested, state in (("Broken", True, "fail"), ("Original", False, "pass")):
+            (self.repo / "index.html").write_text(page)
+            with self.subTest(page=page), self.dashboard("--project", self.repo, "--no-open"):
+                path = "/api/setup/" + self.proposal()["ticket"] + "/auto"
+                key = self.post(path, payload={"startPreview": requested})["id"]
+                result = self.checked("/api/projects/" + key, state)
+                self.assertEqual(result["preview"]["state"], "off")
 
     def test_confirmation_rechecks_script_checkout_identity_and_head(self):
         for change in ("script", "folder", "head"):
@@ -161,6 +195,55 @@ class SetupTest(LiveCase):
             self.post("/api/setup/" + proposal["ticket"] + "/auto", 409)
             self.assert_unconnected()
 
+    def test_fixed_port_folder_uses_checkout_cli_and_reviewed_package_check(self):
+        package = self.repo / "package.json"
+        package.write_text(json.dumps({"scripts": {"dev": "next dev --port 3300", "test": "vitest run"}}))
+        (self.repo / "pnpm-lock.yaml").touch()
+        # Stand-ins keep the test independent of Node and any package registry.
+        local = self.repo / "node_modules" / ".bin"
+        local.mkdir(parents=True)
+        preview = local / "next"
+        preview.write_text("""#!/bin/sh
+set -eu
+[ "$*" = "dev --hostname 127.0.0.1 --port $PORT" ]
+[ -s "$HOME/runs" ]
+exec python3 -BS -m http.server "$PORT" --bind 127.0.0.1
+""")
+        preview.chmod(0o755)
+        manager = self.home / "pnpm"
+        manager.write_text("""#!/bin/sh
+set -eu
+[ "$*" = "run test" ]
+[ "$CI" = 1 ]
+[ "$npm_config_offline" = true ]
+exec python3 -BS check.py
+""")
+        manager.chmod(0o755)
+        self.env["PATH"] = str(self.home) + os.pathsep + self.env["PATH"]
+        with self.dashboard("--no-open", cli=[*CLI[:-1], "-c", PICKER, CLI[-1]]):
+            self.post("/api/setup/choose")
+            self.assertIsNone(self.proposal())
+            self.post("/api/setup/choose")
+            proposal = self.proposal()
+            self.assertEqual((proposal["stack"], proposal["check"]), ("Next.js", "pnpm run test"))
+            self.assertEqual(proposal["preview"], "./node_modules/.bin/next dev --hostname 127.0.0.1 --port {port}")
+            self.assert_unconnected()
+            path = "/api/setup/" + proposal["ticket"] + "/auto"
+            key = self.post(path, payload={"startPreview": True})["id"]
+            result = self.checked("/api/projects/" + key, ready=True)
+            self.assertTrue(result["auto"])
+            self.assertEqual((self.home / "runs").read_text().splitlines(), ["Original"])
+            self.assertIn("--port 3300", package.read_text())
+
+    def test_matching_recipe_still_requires_new_approval_if_manifest_changes(self):
+        package = self.repo / "package.json"
+        package.write_text(json.dumps({"scripts": {"dev": "next dev -p 3200", "test": "vitest run"}}))
+        with self.dashboard("--project", self.repo, "--no-open"):
+            path = "/api/setup/" + self.proposal()["ticket"] + "/auto"
+            package.write_text(package.read_text().replace("3200", "3000"))
+            self.post(path, 409, {"startPreview": True})
+            self.assert_unconnected()
+
     def test_registration_matches_the_inspected_folder_git_directory_and_head(self):
         service = Connections(self.root / "state", None, None)
         self.addCleanup(service.close)
@@ -188,6 +271,28 @@ class SetupTest(LiveCase):
                 self.assertEqual(service.registry.list(), [])
                 begin.assert_not_called()
 
+    def test_disconnect_before_launch_revokes_the_one_time_preview(self):
+        pool = Previews()
+        self.addCleanup(pool.close)
+        service = Connections(self.root / "state", None, pool)
+        self.addCleanup(service.close)
+        setup = ProjectSetup(service, self.repo)
+        with patch.object(service, "begin"):
+            key = setup.decide(setup.view()["proposal"]["ticket"], "auto")["id"]
+        project, = service.registry.list()
+        start = pool.start
+
+        def disconnect_then_start(*args, **kwargs):
+            setup.disconnect(key)
+            return start(*args, **kwargs)
+
+        with patch.object(pool, "start", side_effect=disconnect_then_start), \
+                patch("dispatch_core.previews._pick_port") as allocate, \
+                patch("dispatch_core.connections.run_check", return_value=0):
+            self.assertEqual(service.check(project, start_preview=True), "pass")
+            self.assertEqual(service.registry.list(), [])
+            allocate.assert_not_called()
+
     def test_reconnecting_during_a_check_runs_the_newest_registration_once(self):
         pool = Previews()
         self.addCleanup(pool.close)
@@ -199,19 +304,20 @@ class SetupTest(LiveCase):
             started.set()
             return 0 if release.wait(8) else 1
 
-        def connect(mode):
+        def connect(mode, start_preview):
             setup = ProjectSetup(service, self.repo)
-            return setup.decide(setup.view()["proposal"]["ticket"], mode)["id"]
+            ticket = setup.view()["proposal"]["ticket"]
+            return setup.decide(ticket, mode, start_preview=start_preview)["id"]
 
         with patch("dispatch_core.connections.run_check", side_effect=pause) as run, \
-                patch("dispatch_core.projects.time") as clock:
+                patch("dispatch_core.previews._pick_port") as launch, patch("dispatch_core.projects.time") as clock:
             # Registration order must survive a wall-clock correction.
             clock.time.side_effect = [300.0, 200.0, 100.0]
             try:
-                key = connect("auto")
+                key = connect("auto", True)
                 self.assertTrue(started.wait(5))
-                self.assertEqual(connect("auto"), key)
-                self.assertEqual(connect("manual"), key)
+                self.assertEqual(connect("auto", True), key)
+                self.assertEqual(connect("manual", False), key)
                 self.assertIsNone(service.detail(key))
                 self.assertEqual(run.call_count, 1)
             finally:
@@ -221,6 +327,7 @@ class SetupTest(LiveCase):
                 self.assertLess(time.monotonic(), deadline)
                 time.sleep(0.01)
             self.assertEqual(run.call_count, 2)
+            launch.assert_not_called()
             result = service.detail(key)
             self.assertFalse(result["auto"])
             self.assertEqual(result["check"]["state"], "pass")
@@ -229,23 +336,26 @@ class SetupTest(LiveCase):
     def test_manual_project_can_fork_only_a_named_sibling_at_the_reviewed_version(self):
         peer = self.root / "sample app-review"
         with self.dashboard("--project", self.repo, "--no-open"):
-            key = self.post("/api/setup/" + self.proposal()["ticket"] + "/manual")["id"]
+            path = "/api/setup/" + self.proposal()["ticket"] + "/manual"
+            key = self.post(path, payload={"startPreview": True})["id"]
             first = "/api/projects/" + key
-            original = self.checked(first)
+            original = self.checked(first, ready=True)
             self.assertFalse(original["auto"])
             version = {"X-Dispatch-Version": original["token"]}
             fork = first + "/fork"
-            payload = {"name": "review"}
+            payload = {"name": "review", "startPreview": True}
             self.post(fork, 409, payload)
             self.post(fork, 409, payload, **{"X-Dispatch-Version": "wrong"})
             self.post(fork, 409, {"name": "../review"}, **version)
             self.post(fork, 400, dict(payload, path=str(peer)), **version)
             self.post(fork, 400, dict(payload, check=PRIVATE), **version)
+            self.post(fork, 400, dict(payload, startPreview=1), **version)
             self.assertFalse(peer.exists())
             self.assertEqual(self.git("branch", "--list", "dispatch/review"), "")
             second = "/api/projects/" + self.post(fork, payload=payload, **version)["id"]
             self.assertNotEqual(first, second)
-            sibling = self.checked(second)
+            sibling = self.checked(second, ready=True)
+            self.assertNotEqual(sibling["preview"]["port"], original["preview"]["port"])
             self.assertFalse(sibling["auto"])
             self.assertEqual((sibling["rev"], sibling["branch"]), (self.revision, "dispatch/review"))
             self.assertTrue((peer / ".git").is_file())

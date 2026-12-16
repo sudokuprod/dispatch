@@ -46,6 +46,42 @@ class DetectionTest(unittest.TestCase):
                 self.assertFalse(info["smoke"])
                 recipe(info["preview"], info["check"], info["route"])
 
+    def test_existing_bindings_use_one_local_executable_and_one_private_port(self):
+        for script, expected in (
+            ("next dev --port 3300", "next dev --hostname 127.0.0.1 --port {port}"),
+            ("next dev --webpack -p 4000 -H 0.0.0.0", "next dev --webpack --hostname 127.0.0.1 --port {port}"),
+            ("next dev --hostname=localhost --turbopack", "next dev --turbopack --hostname 127.0.0.1 --port {port}"),
+            ("vite --port=10000", "vite --host 127.0.0.1 --port {port} --strictPort"),
+            ("vite --host 0.0.0.0", "vite --host 127.0.0.1 --port {port} --strictPort"),
+            ("vite serve --strictPort --port 5173 --force", "vite --force --host 127.0.0.1 --port {port} --strictPort"),
+            ("vite --host --port 5173", "vite --host 127.0.0.1 --port {port} --strictPort"),
+            ("astro dev --host", "astro dev --host 127.0.0.1 --port {port}"),
+            ("astro dev --host localhost --port 4321", "astro dev --host 127.0.0.1 --port {port}"),
+        ):
+            with self.subTest(script=script):
+                self.manifest({"dev": script, "test": "vitest run"}, packageManager="pnpm@9.0.0")
+                original = self.package.read_bytes()
+                with patch("subprocess.Popen", side_effect=AssertionError("unexpected execution")):
+                    info = detect(self.root)
+                self.assertEqual(info["preview"], "./node_modules/.bin/" + expected)
+                self.assertEqual(info["check"], "pnpm run test")
+                self.assertFalse(info["smoke"])
+                recipe(info["preview"], info["check"], info["route"])
+                self.assertEqual(self.package.read_bytes(), original)
+
+    def test_custom_dev_keeps_check_suggestion_but_never_guesses_a_replacement(self):
+        for suffix in ("--port", "--port=", "--port 0", "--port 65536", "--port １２", "-p $PORT",
+                       "-p 80 --port 81", "--port 80; echo x", "--port 80 && echo x", "--port 80\\nexit",
+                       "--hostname", "--port 80 --hostname example.org", "--hostname ::1 -H localhost", "--port 80 --unknown",
+                       "--port 80 --turbo --webpack", "--port 80 --", "--port 80 --port=81"):
+            with self.subTest(suffix=suffix):
+                self.manifest({"dev": "next dev " + suffix, "check": "custom"})
+                info = detect(self.root)
+                self.assertEqual((info["preview"], info["check"]), ("", "npm run check"))
+        for hook in ("predev", "postdev"):
+            self.manifest({"dev": "next dev --port 3000", hook: "custom", "test": "vitest run"})
+            self.assertEqual(detect(self.root)["preview"], "")
+
     def test_unknown_ambiguous_or_incomplete_js_requires_overrides(self):
         self.manifest({"dev": "vite", "test": "vitest run"}, packageManager="pnpm@9.0.0")
         self.assertEqual(detect(self.root)["check"], "pnpm run test")
@@ -57,8 +93,8 @@ class DetectionTest(unittest.TestCase):
         self.assertTrue(info["smoke"])
         self.manifest({"dev": "vite", "test": "vitest"})
         self.assertEqual(detect(self.root)["check"], "")
-        for command in ("custom", "vite && something", "next build", "vite --port=10000",
-                        "vite --host 0.0.0.0", "astro preview", "vite --open", "vite\n--force",
+        for command in ("custom", "vite && something", "next build", "vite --port=$PORT",
+                        "vite --host example.org", "astro preview", "vite --open", "vite\n--force",
                         "vite custom", "next dev -p3000"):
             with self.subTest(command=command):
                 self.manifest({"dev": command, "check": "custom"})
