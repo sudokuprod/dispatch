@@ -1,0 +1,142 @@
+"""Build the reviewed source archive from Git objects, without checkout metadata."""
+
+import argparse
+import ast
+import gzip
+import hashlib
+import io
+import os
+import re
+import subprocess
+import tarfile
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = frozenset("""
+.gitignore
+LICENSE
+PRODUCT.md
+README.md
+dispatch.py
+dispatch_core/__init__.py
+dispatch_core/board.py
+dispatch_core/demo.py
+dispatch_core/previews.py
+dispatch_core/server.py
+dispatch_core/source.py
+dispatch_core/workspace.py
+docs/ARCHITECTURE.md
+docs/DESIGN.md
+docs/PROVENANCE.md
+docs/demo.png
+docs/walkthrough.gif
+example/check.py
+example/tide.html
+tests/__init__.py
+tests/test_previews.py
+tests/test_server.py
+tests/test_source.py
+tests/test_workspace.py
+tools/accept.py
+tools/release.py
+tools/verify.sh
+web/app.js
+web/index.html
+web/style.css
+""".split())
+
+
+def git(*args):
+    env = {"PATH": os.environ.get("PATH", os.defpath), "GIT_CONFIG_GLOBAL": os.devnull,
+           "GIT_CONFIG_NOSYSTEM": "1", "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1"}
+    return subprocess.check_output(
+        ["git", "--no-replace-objects", "-c", "core.fsmonitor=false", *args],
+        cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60,
+    )
+
+
+def clean_head():
+    if not (ROOT / ".git").exists():
+        raise ValueError("Build from a complete Git checkout.")
+    revision = git("rev-parse", "--verify", "HEAD^{commit}").strip()
+    if git("status", "--porcelain", "-z", "--untracked-files=all"):
+        raise ValueError("Commit or set aside local changes before building.")
+    if any(not entry.startswith(b"H ") for entry in git("ls-files", "-v", "-z").split(b"\0") if entry):
+        raise ValueError("Use a full checkout without skipped or hidden changes.")
+    return revision
+
+
+def manifest(revision):
+    entries = {}
+    for entry in git("ls-tree", "-r", "-z", revision).split(b"\0"):
+        if not entry:
+            continue
+        meta, name = entry.split(b"\t", 1)
+        mode, kind, oid = meta.split()
+        if kind != b"blob" or mode not in (b"100644", b"100755"):
+            raise ValueError("Only ordinary files can be released.")
+        entries[os.fsdecode(name)] = (int(mode, 8) & 0o777, oid)
+    if entries.keys() != FILES:
+        raise ValueError("Tracked files differ from FILES. Review the release manifest.")
+    return {path: (mode, git("cat-file", "blob", oid)) for path, (mode, oid) in entries.items()}
+
+
+def version(contents):
+    # Read the committed literal without importing code from the working copy.
+    for node in ast.parse(contents).body:
+        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == ["VERSION"]:
+            value = ast.literal_eval(node.value)
+            if isinstance(value, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9.]+)?", value):
+                return value
+    raise ValueError("Missing or invalid dispatch_core.VERSION.")
+
+
+def archive(prefix, entries):
+    output = io.BytesIO()
+    with gzip.GzipFile(fileobj=output, mode="wb", filename="", mtime=0, compresslevel=9) as stream:
+        with tarfile.open(fileobj=stream, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+            for name, (mode, data) in sorted(entries.items()):
+                member = tarfile.TarInfo(f"{prefix}/{name}")
+                member.size, member.mode = len(data), mode
+                tar.addfile(member, io.BytesIO(data))
+    return output.getvalue()
+
+
+def build(destination):
+    destination = destination.resolve()
+    if destination.is_relative_to(ROOT):
+        raise ValueError("Choose an output directory outside this checkout.")
+    revision = clean_head()
+    entries = manifest(revision)
+    entries["REVISION"] = (0o644, revision + b"\n")
+    prefix = "dispatch-" + version(entries["dispatch_core/__init__.py"][1])
+    payload = archive(prefix, entries)
+    if clean_head() != revision:
+        raise ValueError("HEAD moved while building. Retry.")
+    destination.mkdir(parents=True, exist_ok=True)
+    artifact = destination / (prefix + ".tar.gz")
+    sidecar = artifact.with_suffix(".gz.sha256")
+    checksum = f"{hashlib.sha256(payload).hexdigest()}  {artifact.name}\n"
+    if sidecar.exists() or sidecar.is_symlink():
+        raise FileExistsError
+    with artifact.open("xb") as out:
+        out.write(payload)
+    with sidecar.open("x", encoding="ascii") as out:
+        out.write(checksum)
+    print(f"Revision {revision.decode('ascii')}")
+    print(checksum, end="")
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("destination", type=Path, help="External directory for a new tar.gz and SHA-256")
+    args = cli.parse_args()
+    try:
+        build(args.destination)
+    except FileExistsError:
+        cli.error("Output exists. Choose a fresh directory.")
+    except ValueError as error:
+        cli.error(str(error))
+    except (OSError, subprocess.SubprocessError):
+        cli.error("Release failed. Check Git availability, permissions and free space.")

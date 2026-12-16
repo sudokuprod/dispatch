@@ -1,3 +1,122 @@
 # Dispatch
 
-Review parallel work in local Git worktrees.
+Review two agents’ changes to the same app. See who needs an answer, open either branch on its own port and check which files passed. Stop one preview without interrupting the other.
+
+**0.1.0-rc.1** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
+
+## Try it in one command
+
+Use a trusted, writable copy of this directory on macOS or Linux. You need Python 3.9+ with its standard library, Git 2.28+ on PATH and a modern browser. No package install, API keys, account or network access beyond loopback.
+
+```sh
+python3 dispatch.py demo
+```
+
+Open the printed `http://127.0.0.1:…` address. Dispatch creates a sample repository, two linked worktrees and two real HTTP servers. It runs the sample project's full check for each version. The handoffs and tide values are synthetic.
+
+![Tidepool on Dispatch. Next high tide needs input and Daily tidal range is ready for review. Each has a branch, commit, full check, port and separate controls.](docs/demo.png)
+
+1. Read the time zone question under **Next high tide**. Expand **Full check passed** to see its worktree, checked commit and file fingerprint.
+2. Open both previews. Choose **Stop** on the first task and open the second again. Restart the first.
+3. Switch to **Review** for a larger view of the ready task. Pick the other task in the queue to see its question. Use Tab and Enter throughout.
+4. In a second terminal in this directory, change a file without committing. Only the first check should go stale.
+
+```sh
+printf '\n<!-- local edit -->\n' >> .dispatch-demo/trees/high-tide/public/index.html
+python3 dispatch.py --state .dispatch-demo check high-tide
+```
+
+Pause between the two commands to see **Check outdated**. After a successful check, choose **Restart** to serve the new version. A fresh check cannot upgrade a running process.
+
+<details>
+<summary>Watch one preview stop, its peer stay live and an edit invalidate the first check</summary>
+
+![Recorded local demo with independent stop, open, restart, edit and restoration of the checked file.](docs/walkthrough.gif)
+
+</details>
+
+**Stop and remove the demo.** Press Ctrl+C in the terminal running Dispatch. The dashboard and its previews exit. A second `demo` run reuses the worktrees. To discard just the sample, move `.dispatch-demo` to the Trash. On macOS with `trash` installed, run `trash .dispatch-demo`. On Linux, use the file manager's Trash or `gio trash .dispatch-demo` if available. All sample Git data lives inside that directory. No service is installed.
+
+## Run from the release archive
+
+Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.1.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.1.tar.gz.sha256`.
+
+```sh
+tar -xzf dispatch-0.1.0-rc.1.tar.gz
+cd dispatch-0.1.0-rc.1
+python3 dispatch.py demo
+```
+
+You can run from the unpacked folder directly. Keep it in place while using the demo. Use `python3 dispatch.py --state /absolute/path/to/new-folder demo` to put all demo state elsewhere. Always put `--state` before the subcommand.
+
+## Connect your own app
+
+Start from the Dispatch directory. Point `init` at a **trusted local repository with a commit**, outside Dispatch. This example assumes a static site in `public/` with a project check in `check.py`. Substitute your own two commands. Each runs in a task's checkout. Install any project dependencies yourself in each checkout.
+
+```sh
+python3 dispatch.py init ../my-app \
+  --preview 'python3 -m http.server {port} --bind 127.0.0.1 --directory public' \
+  --route / --check 'python3 check.py'
+
+python3 dispatch.py task search --title "Search by station"
+python3 dispatch.py task units --title "Display metric units"
+python3 dispatch.py serve
+```
+
+Each `task` prints a checkout path. Give one path to each agent. The branches `dispatch/search` and `dispatch/units` start from the repository's HEAD. Your original working files remain in place. The default local workspace is `.dispatch-state`, separate from the demo. Use a new state directory for each project.
+
+**Choose startup commands deliberately.** Supply a foreground HTTP server that honors `127.0.0.1` and `{port}`. For an existing Vite setup, for example, use `--preview 'npm run dev -- --host 127.0.0.1 --port {port} --strictPort' --check 'npm run check'`. Commands are split into arguments without shell expansion. Put pipelines or setup in a trusted project script. The route must respond directly with HTTP 2xx. Serve only an intended public directory.
+
+## Connect an agent
+
+Any agent that can run local commands can report work. No hook or transcript access is required. In a second terminal in the Dispatch directory, set two absolute paths. Give these values and the task ID to the agent running in its assigned worktree.
+
+```sh
+CLI="$PWD/dispatch.py"
+STATE="$PWD/.dispatch-state"
+python3 "$CLI" --state "$STATE" report search --agent Codex \
+  --status waiting --note "Should search include closed stations?"
+python3 "$CLI" --state "$STATE" check search
+python3 "$CLI" --state "$STATE" check units &&
+  python3 "$CLI" --state "$STATE" report units --agent Codex \
+    --status ready --note "Compare the units on the station page."
+python3 "$CLI" --state "$STATE" status
+```
+
+Use `working`, `waiting` or `ready`. These are **self-reported CLI events**. Typing the example yourself creates a manual report under the supplied label. Reply through the original agent channel. The latest full check is independent of the report. It returns 0 on success, 1 for a failed or changed run, and 2 for a CLI or setup error. Run it again after every commit or edit you want to review.
+
+Use **Start preview** on either task. Real apps open in their own tabs. Only the demo embeds sandboxed samples. To reserve specific ports, run `serve --port 8000 --preview-port 8101 --preview-port 8102` with ports free for your use.
+
+**Finish a real project carefully.** Stop Dispatch, review and integrate each change, then use `git worktree list` in your repository. Remove each finished checkout with `git worktree remove /absolute/path/to/checkout` without force. Branches remain yours. Keep the state directory until you have accounted for all worktrees. Deleting a real workspace can lose uncommitted changes.
+
+## Limits and troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| Check outdated | The version changed. Run `check ID` against the intended checkout. A later failing check supersedes an earlier pass. |
+| Worktree unavailable | Restore the original checkout or create a fresh task. A replacement at the same path cannot inherit its check. |
+| Preview failed or timed out | Confirm the command is installed, stays in the foreground and returns 2xx on the exact route within 30 seconds. Run it manually in that checkout on a free port to see its output. |
+| Port busy or workspace locked | Stop your own prior instance or select another workspace or free port. Dispatch never stops an unrelated listener. |
+| Demo interrupted during setup | Pick a fresh `--state` path. Inspect the old directory before moving it to the Trash. |
+
+This is a **single-user local tool**. Only use trusted code, commands and state directories. A local program can reach loopback. Do not expose the dashboard through port forwarding. Dispatch does not sandbox project commands. Detached servers, submodules, nested repositories and Windows are outside this release. Ignored files, symlink destinations and external dependencies are outside the fingerprint. See [process ownership and check semantics](docs/ARCHITECTURE.md).
+
+## Verify and build
+
+```sh
+sh tools/verify.sh
+```
+
+This runs an offline black-box acceptance test and the integration suite. The acceptance test requires system `python3` and `git` on `/usr/bin:/bin`. It launches with an empty HOME, measures time to the first matching preview, validates both Git branches and HTTP bodies, edits one, checks rejection of browser-supplied commands, stops servers and repeats after a restart. Tests use disposable data.
+
+For **independent Linux x86_64 acceptance**, unpack the verified archive on a dedicated clean runner with those system tools. From the unpacked folder run the following command and save its output and exit status alongside the archive digest and `REVISION`.
+
+```sh
+env -i HOME="$(mktemp -d)" PATH=/usr/bin:/bin sh tools/verify.sh --require-linux
+```
+
+An architecture check alone cannot establish runner independence. Independent Linux verification remains pending for this candidate.
+
+To produce a source archive from a clean Git checkout, use `python3 -I -S tools/release.py ../release-output`. The output directory must be outside the checkout. The builder checks an explicit file manifest, includes the source commit in `REVISION` and writes a SHA-256 sidecar. See [source and distribution review](docs/PROVENANCE.md).
+
+For changes, keep the CLI and demo offline, cover new behavior with real disposable repositories, run the verification script and review the release manifest. No screenshot baselines are required.

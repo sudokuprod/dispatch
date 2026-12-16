@@ -1,0 +1,21 @@
+# Source and distribution review
+
+This release candidate starts with a new Git history. An existing private dashboard informed the workflow, review hierarchy, palette and regression scenarios. No source file, commit, configuration, agent rule, registry, credential, conversation, third-party skill or journal was imported. The product has its own English implementation and synthetic example.
+
+The exact archive allowlist is [FILES in the builder](../tools/release.py). The builder reads ordinary blobs from a clean Git revision and adds one generated file, `REVISION`. It refuses extra tracked paths, missing entries, links, skipped files and a dirty checkout. It writes the digest beside the archive. A digest only establishes identity relative to a trusted copy of that digest.
+
+| Files | Origin and distribution |
+| --- | --- |
+| CLI and `dispatch_core/` | New Python source. Only standard library imports and the installed Git executable. |
+| `web/` | New HTML, JavaScript, CSS and inline SVG paths. System fonts. No CDN or bundled library. |
+| `example/` | Original synthetic Tidepool HTML, chart geometry, sample values and validation code. |
+| `docs/demo.png` | Browser capture of the live synthetic board. |
+| `docs/walkthrough.gif` | Eight browser captures of that board and its second preview, encoded as a short GIF. Only the demo checkout was edited. |
+| `tests/`, `tools/` | New local tests, offline runner and source builder. |
+| Markdown and ignore rules | New project documentation and repository hygiene. |
+
+The browser, automation runner, accessibility scanner and GIF encoder used for documentation and review are development tools. Their packages, fonts and source code are absent from this distribution. Python and Git are prerequisites supplied by the operator.
+
+## License
+
+The maintainer approved the [MIT License](../LICENSE) for this candidate on 16 December 2026. Copyright (c) 2026 Dispatch contributors.
