@@ -264,4 +264,6 @@ async function act(id, action) {
 }
 
 window.addEventListener('hashchange', layout);
+$('#board').textContent = 'Reading worktrees…';
 refresh();
+$('#startup-hint').hidden = true;

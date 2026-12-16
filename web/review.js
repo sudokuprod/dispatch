@@ -457,4 +457,6 @@ window.addEventListener('hashchange', navigate);
 document.addEventListener('visibilitychange', () => {
   if (active && !document.hidden && !busy) readReview(++version);
 });
+$('#sync').textContent = 'Checking local index…';
 navigate();
+$('#startup-hint').hidden = true;

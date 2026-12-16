@@ -203,6 +203,7 @@ The check panel shows a fixed explanation, the failed step and an exit code or s
 
 | What you see | What to do |
 | --- | --- |
+| Plain text, missing controls or a disconnected dashboard | Keep the terminal running. Open the latest address it prints. A restart can assign a different port. Close any page left over from an earlier process. |
 | No suggested commands | Use `inspect` and supply `connect --preview … --check …` for an unsupported stack. |
 | Missing dependencies | Prepare that checkout with your normal trusted setup. Choose **Run check**. Dispatch never installs project dependencies. |
 | Separate tab required | The route may reject framing or return a non-HTML response. Choose **Open preview**. Keep the application’s security headers. |

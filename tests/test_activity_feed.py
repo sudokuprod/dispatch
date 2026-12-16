@@ -65,7 +65,7 @@ class ActivityFeedTest(LiveCase):
         self.edit(2)
         self.command(3, 0)
         self.record("task_complete", 4, last_agent_message=PRIVATE)
-        with self.dashboard():
+        with self.dashboard("--no-open"):
             self.assertNotIn("feed", self.sessions()[self.owner])
             detail = json.loads(self.get("/api/sessions/" + self.owner))
             self.assertIsNone(detail["result"])

@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import re
 import selectors
 import sqlite3
 import subprocess
@@ -67,7 +68,13 @@ class LiveCase(unittest.TestCase):
             file.write(json.dumps(event) + "\n")
 
     @contextmanager
-    def dashboard(self, *args, cli=CLI):
+    def dashboard(self, *args, cli=CLI, stub_browser=False):
+        # Temporary dashboards disappear at test exit. Never send a user's
+        # browser to one, even if a new test forgets to pass --no-open.
+        if stub_browser:
+            self.assertIsNot(cli, CLI)
+        elif "--no-open" not in args:
+            args = ("--no-open", *args)
         process = subprocess.Popen([*cli, *args], env=self.env, cwd=self.root, text=True,
                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
         try:
@@ -156,7 +163,7 @@ sys.argv = sys.argv[1:]
 sys.path.insert(0, str(Path(sys.argv[0]).parent))
 runpy.run_path(sys.argv[0], run_name='__main__')
 """
-        with self.dashboard(cli=[*CLI[:-1], "-c", bootstrap, CLI[-1]]):
+        with self.dashboard(cli=[*CLI[:-1], "-c", bootstrap, CLI[-1]], stub_browser=True):
             self.assertIn(key, self.sessions())
             self.get("/api/board", expected=404)
             opened = self.root / "opened"
@@ -164,6 +171,31 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             while time.monotonic() < deadline and not (opened.exists() and opened.stat().st_size):
                 time.sleep(0.02)
             self.assertEqual(opened.read_text(), self.origin)
+
+    def test_temporary_dashboard_suppresses_browser_and_serves_startup_assets(self):
+        # Capture launch attempts inside the child, including during shutdown.
+        bootstrap = """
+import runpy, sys, webbrowser
+from pathlib import Path
+webbrowser.open = lambda url: Path("attempted").touch()
+sys.argv = sys.argv[1:]
+sys.path.insert(0, str(Path(sys.argv[0]).parent))
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        with self.dashboard(cli=[*CLI[:-1], "-c", bootstrap, CLI[-1]]):
+            html = self.get("/")
+            self.assertIn("latest address", html)
+            assets = re.findall(r'(?:href|src)="(/[^"]+\.(?:js|css))"', html)
+            self.assertTrue({"/style.css", "/sessions.js", "/review.js"}.issubset(assets))
+            for path in assets:
+                with closing(http.client.HTTPConnection("127.0.0.1", urlsplit(self.origin).port, timeout=5)) as client:
+                    client.request("GET", path)
+                    with client.getresponse() as res:
+                        self.assertEqual(res.status, 200, path)
+                        mime = "text/css" if path.endswith(".css") else "text/javascript"
+                        self.assertEqual(res.headers.get_content_type(), mime)
+                        self.assertTrue(res.read(), path)
+        self.assertFalse((self.root / "attempted").exists())
 
     def test_latest_numeric_index_legacy_schema_and_missing_events(self):
         self.initialize()
