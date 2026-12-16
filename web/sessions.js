@@ -7,12 +7,27 @@ const labels = {working:'Working', waiting:'Waiting', done:'Done', stopped:'Stop
 const rows = new Map();
 let sessions = [], selected = 'all', timer, pending = false;
 
+function jumpToHeading(selector) {
+  const title = $(selector);
+  title.focus({preventScroll:true});
+  title.scrollIntoView({block:'start'});
+}
+
+$('#to-sessions').onclick = () => jumpToHeading('#sessions-title');
+$('#to-projects').onclick = () => jumpToHeading('#dashboard-title');
+$('#to-sessions').insertAdjacentHTML('beforeend', icon('next'));
+$('#to-projects').insertAdjacentHTML('beforeend', icon('next'));
+
 const sourcesButton = $('#agents-toggle');
 const sourcesPanel = $('#agents');
 $('#source-alert').insertAdjacentHTML('beforeend', icon('warning'));
 sourcesButton.onclick = () => {
   sourcesPanel.hidden = !sourcesPanel.hidden;
   sourcesButton.setAttribute('aria-expanded', String(!sourcesPanel.hidden));
+  if (!sourcesPanel.hidden) {
+    $('.workspace').scrollTop = 0;
+    sourcesPanel.querySelector('h2').focus({preventScroll:true});
+  }
 };
 sourcesPanel.onkeydown = event => {
   if (event.key === 'Escape') {
@@ -171,6 +186,7 @@ function createRow(session) {
 function update(row, session) {
   const {item, parts, link} = row;
   const {title, project, branch, status, action, updated, helpers} = session;
+  projectMark(item.querySelector('.project-mark'), project);
   const label = labels[status];
   const activity = helpers ? action + ' · ' + helpers + (helpers === 1 ? ' active agent' : ' active agents') : action;
   const values = {'a bdi': title, '.agent-name': agentPrefix(session), '.project': project, code: branch, '.state':label,

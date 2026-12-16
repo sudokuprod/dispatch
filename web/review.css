@@ -1,20 +1,30 @@
 .review-nav, .context, .review-actions, #steps li, #timeline li {
   display: flex; align-items: center; gap: .75rem; flex-wrap: wrap
 }
-.review-nav { margin-block: 1.25rem 1rem; justify-content: space-between }
-.review-nav a { color: var(--action); padding-inline: 0 }
+.review-nav { margin-block: .25rem .75rem; justify-content: space-between }
+.review-nav a { background: var(--surface); padding-inline: 1rem }
 .review-nav a:hover { text-decoration: underline; text-underline-offset: .2em }
 #review svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor;
   stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; flex: none }
-#session-title { max-width: 35ch; outline: none; font-size: 2.45rem }
-.context { margin: 1rem 0 2.2rem; gap: .5rem 1.15rem; color: var(--muted) }
-.review-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 2.7rem; align-items: start; margin-bottom: 4rem }
-#review h2 { font-size: 1.4rem; letter-spacing: -.025em }
+#session-title { max-width: 44ch; outline: none; font-size: clamp(2rem, 3.2vw, 3rem) }
+.context { margin: .75rem 0 1.25rem; gap: .5rem 1.15rem; color: var(--muted) }
+.review-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(21rem, 1fr);
+  gap: var(--gutter); align-items: start; margin-bottom: 4rem }
+#review h2 { font-size: 1.5rem; letter-spacing: -.025em }
 #review h3 { margin: 0 0 .4rem; font-size: 1rem; font-weight: 580 }
-#result { padding: var(--padding); border: 1px solid var(--line); background: var(--surface); border-radius: 16px }
-#summary { font-size: 1.12rem; margin-top: .9rem; max-width: 56ch }
-#version { font: 400 .9rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+#review { margin-inline: auto; max-width: 100rem }
+.desk:has(#overview[hidden]) { max-width: calc(100rem + 2 * var(--gutter)) }
+#session-title,.context { padding-inline: .75rem }
+.outcome { display: grid; gap: var(--gutter); grid-template-columns: minmax(0,1fr) }
+#result, #evidence, .stages {
+  padding: var(--padding); background: var(--surface); border-radius: var(--radius)
+}
+#session-frame[data-version] { width: 100%; aspect-ratio: 1.95; max-height: clamp(14rem, 100vh - 23rem, 40rem) }
+#result { display: flex; flex-direction: column }
+#result .review-actions { order: -1; margin: 0 0 1rem }
+#result h2 { font-size: 1.25rem }
+#summary { font-size: 1rem; margin-top: .5rem; max-width: 56ch }
+#version { font: 400 .875rem/1.5 var(--mono);
   color: var(--muted); margin-top: .65rem }
 .review-actions { margin-top: 1.25rem; gap: .5rem }
 #port { margin-left: .4rem }
@@ -25,7 +35,7 @@
 #manual p { max-width: 60ch }
 #how { margin-top: 1rem }
 #how code { display: block; margin-top: .8rem }
-#evidence { margin: 1.8rem var(--padding) 0 }
+#evidence { margin: 0 }
 #check { margin-top: 1rem; font-size: 1rem; gap: .55rem }
 #checked { margin-top: .5rem; font-variant-numeric: tabular-nums }
 #stage-source { margin-top: .55rem }
@@ -63,8 +73,8 @@
 #review-error:not([hidden]) { position: sticky; bottom: .75rem; background: var(--surface);
   border-radius: var(--radius); padding: 1rem; border: 1px solid var(--line) }
 @media (max-width: 53rem) {
-  #session-title { font-size: 1.9rem }
-  .review-grid { grid-template-columns: minmax(0,1fr); gap: 2rem }
+  #session-title { font-size: 1.75rem }
+  .review-grid { grid-template-columns: minmax(0,1fr) }
   .review-nav { margin: .65rem 0 1rem }
   .context { margin: .65rem 0 1.25rem; gap: .35rem .85rem }
   #evidence { margin-inline: 0 }
@@ -97,19 +107,31 @@
 #activity-feed > li[data-state=running], #activity-feed > li[data-kind=files]:not([data-state=fail]) { --marker: var(--action) }
 #activity-feed > li[data-state=stopped] { --marker: var(--wait) }
 #activity-feed > li:not([data-kind=turn])::before { background: var(--marker) }
-#activity-feed strong { font-weight: 590; flex: 1 1 10rem }
+#activity-feed strong { font-weight: 500; flex: 1 1 7rem }
 #activity-feed [data-kind=turn] strong { color: var(--muted); font-weight: 480 }
 .event-source { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums }
-.event-state { font-weight: 570; color: var(--marker) }
+.event-state { font-weight: 500; color: var(--marker) }
 .event-problem { color: var(--ink) }
-.event-fact { white-space: nowrap }
+.event-fact { display: inline-block; max-width: 100% }
 #activity-feed ul li { padding-top: .3rem; font-size: .875rem }
 #activity-feed code { flex: 1 1 12rem; min-width: 0; unicode-bidi: isolate }
 #activity-feed ul li > span { display: flex; gap: .55rem; flex-wrap: wrap; color: var(--muted) }
 #activity-feed .file-action { text-transform: capitalize }
-#activity-feed .added, #activity-feed .removed { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+#activity-feed .added, #activity-feed .removed { font-family: var(--mono) }
 #activity-feed .added { color: var(--ok) }
 #activity-feed .removed { color: var(--bad) }
 #activity-feed summary { color: var(--action); font-size: .9375rem }
 #feed-limit { margin-bottom: 1rem }
 #stage-source:not([hidden]) { border-top: 1px solid var(--line); padding-top: 1rem; color: var(--ink); font-weight: 580 }
+#activity-feed > li:last-child { padding-bottom: 0 }
+#activity-feed > li:has(+ li[hidden]) { padding-bottom: 0 }
+#review .feed-head { margin: -.25rem 0 .25rem }
+#review #feed-toggle { background: var(--soft); border-radius: var(--pill); padding-inline: .875rem; margin: 0 }
+#review #feed-toggle:hover { background: var(--line) }
+#review #port { margin-left: auto; margin-right: 0 }
+#review .review-actions { gap: .25rem }
+#review .review-actions button:not(.primary) { padding-inline: .75rem }
+@media (max-width: 53rem) {
+  #session-frame[data-version] { aspect-ratio: 1.6 }
+  .review-nav a { font-size:.875rem; padding-inline:.75rem }
+}

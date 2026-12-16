@@ -8,11 +8,11 @@ Start in the [Dispatch folder](../README.md#try-the-demo). For your own projects
 
 ## Connect a project
 
-1. Choose the top folder of a **trusted Git checkout** with at least one commit. Review the branch, revision, preview and check. Only approve code you control. Project scripts, including future edits, run as your user.
+1. Select **Choose folder**. If a project is already connected, select **Connect project** first. Choose the top folder of a **trusted Git checkout** with at least one commit. Review the branch, revision, preview and check. Only approve code you control. Project scripts, including future edits, run as your user.
 2. Select **Trust and connect**. Dispatch runs the first check when the project is ready. Leave **Start preview** enabled to see the app when it passes. Use **Open preview** to interact in a separate tab. A failed check includes a next step and stays visible while you debug.
 3. Choose **Add worktree**, enter `search` and review the new branch and folder. For an app called `weather`, this creates `weather-search` beside it on branch `dispatch/search`. It starts at the selected commit with the same commands and check mode. Uncommitted edits and installed dependencies stay in the original checkout.
 4. Give one folder to each agent. Compare the live cards in **Side by side**. Switch to **Review** to enlarge one version. **Stop** affects only that card. After a restart, **Start both previews** is available when both checks pass and neither preview is running.
-5. Look for **Waiting** above the cards. Open a session to inspect its stages, branch, preview and check. After a manual edit use **Run check**, then **Restart preview** if needed. The project menu (**•••**) adds another worktree or disconnects this checkout. Git files and branches remain yours.
+5. Look for **Waiting** above the previews. On wider screens, the session list stays on the left as you scroll through projects. On narrow screens, choose **Sessions** to jump to the list and **Projects** to return. Open a session to inspect its stages, branch, preview and check. After a manual edit use **Run check**, then **Restart preview** if needed. The project menu (**•••**) adds another worktree or disconnects this checkout. Git files and branches remain yours.
 
 ### Start with a folder
 

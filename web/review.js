@@ -244,6 +244,8 @@ function showPreview(data) {
   $('#link-project').onclick = () => {
     reviewProject(data.projectId);
     savedScroll = 0;
+    returnLink = null;
+    $('.workspace').scrollTop = 0;
   };
   setText('#outcome-title', attach ? 'No preview attached' : providers[r.kind]);
   setText('#summary', r?.summary || (attach
@@ -262,6 +264,9 @@ function showPreview(data) {
     $('#external').href = 'http://127.0.0.1:4848/result.html?session=' + data.id;
   }
   primary.hidden = !managed && !ready;
+  const retryFirst = r?.kind === 'connected' && needsCheck(r);
+  $('#recheck').classList.toggle('primary', retryFirst);
+  primary.classList.toggle('primary', !retryFirst);
   primary.disabled = busy || starting || stale || blocked;
   const text = busy || starting ? 'Opening…' : p.state === 'error' ? 'Retry preview' : 'Open preview';
   primary.innerHTML = icon(ready ? 'arrow' : 'play');
@@ -417,6 +422,7 @@ function navigate() {
     for (const card of connectedCards.values()) card.suspend();
     layoutProjects();
     if (!previous) lastRow = key;
+    if (sourcesButton.getAttribute('aria-expanded') === 'true') sourcesButton.click();
     $('#loading').hidden = false;
     $('#review-content').hidden = true;
     $('#review-error').hidden = true;

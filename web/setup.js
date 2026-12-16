@@ -48,6 +48,11 @@ async function openChecked(id, result, resource, current, onProgress) {
   return callReview(id, 'open', token, resource);
 }
 
+function needsCheck(result) {
+  return Boolean(result?.stale || result?.issue ||
+    ['fail', 'stale', 'interrupted', 'missing'].includes(result?.check.state));
+}
+
 function checkoutCard(project) {
   const {id} = project;
   const item = $('#checkout-card').content.firstElementChild.cloneNode(true);
@@ -91,6 +96,7 @@ function checkoutCard(project) {
       : result?.issue ? 'Check could not start. Verify the checkout.'
       : checking ? 'Checking…' : result ? verdictText(result, state) : 'Reading check…';
     el('h2 bdi').textContent = choice.querySelector('strong').textContent = project.name;
+    projectMark(el('.project-mark'), project.name);
     el('.project-stack').textContent = [project.stack === 'Unknown' ? 'Custom' : project.stack,
       project.auto ? 'Auto' : 'Manual'].join(' · ');
     el('.more').setAttribute('aria-label','Project actions for ' + project.name);
@@ -136,7 +142,9 @@ function checkoutCard(project) {
     stop.hidden = !p?.port;
     stop.disabled = running;
     launch.hidden = preparing;
-    retry.classList.toggle('primary', preparing && !result.setup);
+    const retryFirst = preparing ? !result.setup : needsCheck(result);
+    launch.classList.toggle('primary', !retryFirst);
+    retry.classList.toggle('primary', retryFirst);
     retry.disabled = running || unavailable || checking || (preparing && Boolean(result.setup));
     layoutProjects();
   }
@@ -234,13 +242,11 @@ function checkoutCard(project) {
 function updateSetup(data) {
   const projects = data.projects || [];
   const visible = new Set(projects.map(p => p.id));
-  const hasSessions = Boolean(data.sessions?.length);
-  const empty = !projects.length && !hasSessions;
+  const empty = !projects.length;
   showSources(data);
   $('#connect-actions').hidden = empty;
   if (!demoBusy) showDemo(data.demoUrl);
-  $('#dashboard-title').textContent = empty ? 'Compare live branches' : !projects.length ? 'Agent sessions' : 'Projects';
-  $('#sessions-title').hidden = !projects.length && hasSessions;
+  $('#dashboard-title').textContent = empty ? 'Compare live branches' : 'Projects';
   if (welcome !== empty || (projects.length && !connectedCards.size)) {
     welcome = empty;
     toggleSetup(empty);

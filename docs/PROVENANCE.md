@@ -1,6 +1,6 @@
 # Source and distribution review
 
-This release candidate starts with a new Git history. An existing private dashboard informed the workflow, review hierarchy, palette and regression scenarios. No source file, commit, configuration, agent rule, registry, credential, conversation, third-party skill or journal was imported. The product has its own English implementation and synthetic example.
+This release candidate starts with a new Git history. An existing private dashboard informed the workflow, review hierarchy, and regression scenarios. No source file, commit, configuration, agent rule, registry, credential, conversation, third-party skill or journal was imported. The product has its own English implementation and synthetic example.
 
 The exact archive allowlist is [FILES in the builder](../tools/release.py). The builder reads ordinary blobs from a clean Git revision and adds one generated file, `REVISION`. It refuses extra tracked paths, missing entries, links, skipped files and a dirty checkout. It writes a ZIP with fixed timestamps and Unix modes, then writes the digest beside the archive. A digest only establishes identity relative to a trusted copy of that digest.
 
@@ -9,12 +9,12 @@ The exact archive allowlist is [FILES in the builder](../tools/release.py). The 
 | CLI, `Dispatch.command` and `dispatch_core/` | New shell launcher and Python source. Python standard library and the installed Git executable. The optional folder chooser calls system-provided osascript, Zenity, KDialog or Tk. The optional local index and event files stay outside the release. |
 | `web/` | New HTML, JavaScript, CSS and inline SVG paths. System fonts. No CDN or bundled library. |
 | `example/` | Original synthetic Tidepool HTML, chart geometry, sample values and validation code. |
-| `docs/dispatch.svg` | Original vector artwork using the project mark, system fonts and example branches. |
+| `docs/dispatch.svg` | Original vector artwork using the project mark, system fonts and the branching pattern from setup. |
 | `docs/demo.png` | Browser capture of the live synthetic board. |
 | `docs/sessions.png`, `docs/review.png` | Browser captures with an invented Codex index and scripted events. The session preview uses a real disposable Git checkout of the sample app and its local project check. |
 | `docs/diagnosis.png` | A synthetic session with an intentional assertion failure in the temporary checkout. |
 | `docs/walkthrough.gif` | Eight browser captures of that board and its second preview, encoded as a short GIF. Only the demo checkout was edited. |
-| `docs/projects.png` | Synthetic Codex metadata, a disposable Git repository and two real checked worktrees captured in a browser. |
+| `docs/projects.png` | Synthetic Codex metadata, two checked Git copies of Tidepool with separate local branches and live previews captured in a browser. |
 | `docs/demo.mp4` | Original screen recording of the synthetic demo with captions. An offline script edits one worktree and reruns the check off screen. No third-party footage, music or voices. |
 | Issue forms and pull request template | Original contribution prompts. |
 | `.github/workflows/` | Verification workflow for the public repository. Uses Git and runner-provided system tools. |

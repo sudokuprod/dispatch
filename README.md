@@ -4,13 +4,13 @@
 
 Dispatch runs locally. Follow Codex, [Claude Code and DeepSeek TUI](docs/AGENTS-SETUP.md), other command-line agents and [trusted cloud branches](docs/AGENT.md#cloud-branch). Review the files and test results each client reports alongside a separate check of the actual checkout.
 
-**RC9 quick start.** Extract `dispatch-0.1.0-rc.9.zip` or open this checkout. From the folder containing `dispatch.py`, run `python3 dispatch.py`. Choose **Connect project**, review the commands and open **Agent sources**. If you already have this folder, you have everything needed to run Dispatch.
+**RC9 quick start.** Extract `dispatch-0.1.0-rc.9.zip` or open this checkout. From the folder containing `dispatch.py`, run `python3 dispatch.py`. Select **Choose folder**, review the commands and open **Agent sources**. If a project is already connected, use **Connect project** to add another. If you already have this folder, you have everything needed to run Dispatch.
 
 [Connect an agent](#connect-an-agent) · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
 
 ![Two Tidepool branches with separate preview ports and checks. A Codex session is waiting for input.](docs/projects.png)
 
-*Projects view with two live Git worktrees and synthetic Codex activity.*
+*Two live Git checkouts with synthetic Codex activity. Select a session to see its work and checks.*
 
 ## Try the demo
 

@@ -2,42 +2,42 @@
 name: Dispatch
 description: Follow local and cloud agents and review two Git worktrees.
 colors:
-  bg: "#191b1f"
-  surface: "#22252a"
-  soft: "#2b2f36"
-  line: "#393e46"
-  ink: "#f0f2f5"
-  muted: "#b1b8c2"
-  action: "#b5cfea"
-  on-action: "#152537"
-  ok: "#88d9b3"
-  wait: "#f5c074"
-  bad: "#ffa8a0"
-  bg-light: "#f5f3ee"
-  surface-light: "#fffefa"
-  soft-light: "#eeeee9"
-  line-light: "#d8d8d1"
-  ink-light: "#1c232b"
-  muted-light: "#515c66"
-  action-light: "#3c5571"
+  bg: "#080808"
+  surface: "#1b1b1b"
+  soft: "#2b2b2b"
+  line: "#393939"
+  ink: "#fafafa"
+  muted: "#b5b5b5"
+  action: "#a9c2ff"
+  on-action: "#0d1941"
+  ok: "#78e6a9"
+  wait: "#ffce72"
+  bad: "#ff9b90"
+  bg-light: "#f1f1ef"
+  surface-light: "#ffffff"
+  soft-light: "#e7e7e4"
+  line-light: "#d5d5d2"
+  ink-light: "#141414"
+  muted-light: "#585858"
+  action-light: "#203fce"
   on-action-light: "white"
   ok-light: "#126541"
   wait-light: "#925300"
   bad-light: "#a63734"
 typography:
-  project: {fontSize: "2.75rem", fontWeight: 630, lineHeight: 1.12, letterSpacing: "-.038em"}
-  task: {fontSize: "1.75rem", fontWeight: 630, lineHeight: 1.12, letterSpacing: "-.03em"}
+  project: {fontSize: "2.5rem", fontWeight: 400, lineHeight: 1.12, letterSpacing: "-.035em"}
+  task: {fontSize: "1.625rem", fontWeight: 400, lineHeight: 1.12, letterSpacing: "-.03em"}
   body:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    fontFamily: '"Helvetica Neue", Helvetica, Arial, system-ui, sans-serif'
     fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.4
   reference:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: ".875rem"
-    lineHeight: 1.5
-rounded: {control: "9px", panel: "16px"}
-spacing: {panel: "1.65rem", columns: "1.4rem", controls: ".5rem"}
+    lineHeight: 1.4
+rounded: {control: "999px", panel: "12px"}
+spacing: {panel: "1.25rem", columns: ".5rem", controls: ".5rem"}
 components:
   preview-button:
     backgroundColor: "{colors.action}"
@@ -54,6 +54,10 @@ components:
 ## Overview
 
 **16 December 2026** · [Style tokens](../web/style.css) · [Session list](../web/sessions.js) · [Board behavior](../web/app.js)
+
+**Visual direction, 16–17 December 2026.** The owner chose [PORTO ROCHA](https://www.portorocha.com/) for the visual language and [Astryx](https://astryx.atmeta.com/docs/layout) for precision. A compact index on the left faces the work on the right. Use a centered, tightly set wordmark, neutral fields, small gaps, unframed media and quiet captions. The brightest area should be the work itself. Project symbols are drawn locally and repeat across the session and its checkout. They help locate a project and never encode a check result. Keep the identity and controls legible with previews off.
+
+Use the layout and spacing principles of the Astryx table filter and work item detail templates. Group related controls, align the sources, filter counts and matching rows, and give actions, current selection, focus and press distinct roles. Implement with native HTML and local styles so an unpacked ZIP stays self-contained. No reference artwork, fonts or component code ships.
 
 **Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. Search and keyboard focus survive polling. Keep synthetic data behind an explicit demo action.
 
@@ -73,7 +77,7 @@ An engineer reviewing two changes needs to spot the open question, identify the 
 
 ## Colors
 
-Graphite is the default. The light theme uses warm paper and brighter task panels. Blue marks the main action, keyboard focus and review readiness. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words.
+The default is near-black with charcoal panels. Light mode uses a cool neutral ground and white panels. Blue marks the main action, keyboard focus and review readiness. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words.
 
 ## Typography
 
@@ -81,17 +85,17 @@ Use the system sans serif for project and task titles. Limit the width of questi
 
 ## Layout
 
-**Side by side** is the default. In the [Tidepool demo](../example/tide.html), the reviewer can read the time zone question, compare the peak and range markers and open either version without changing selection. Two equal columns align the preview controls on a board up to 72rem wide.
+**Side by side** is the default. In the [Tidepool demo](../example/tide.html), the reviewer can read the time zone question, compare the peak and range markers and open either version without changing selection. Two equal columns share the available workspace. Pin the session tools above a scrollable list at desktop widths. Keep both columns independently reachable by keyboard. Place project identity, version, verdict and controls in a single caption next to the live view.
 
 **Review** gives one task twice the width of its queue. The task board selects the first ready task with current files, falling back to the first task. Projects begins with the first connected checkout. The larger chart helps inspect the daily range, but reading the time zone question takes an extra click.
 
-At 53rem and below, stack tasks with questions first. Review puts its queue above the selected task. Project and task titles shrink to 2.125rem and 1.5rem.
+Below desktop width use document scrolling, stack the project and session areas and offer direct jumps between them. At 53rem and below, stack demo tasks with questions first. Review puts its queue above the selected task. At the smallest widths, wrap controls, keep project titles readable and use one column for the task and its check.
 
 ## Components
 
 - **Handoff.** Lead with status and task title. Show the branch, short commit and any edits above the check. Expand the verdict for the worktree, checked commit, file fingerprint and timing.
 - **Preview.** Show live, passive views of embeddable local pages. Offer a separate tab for interaction and explain framing restrictions. Remove a stale view immediately on detection. Keep the port and **Stop** beside the primary action. If a new tab is blocked, open the preview in the current tab.
-- **Failure.** Show the affected step, cause and next action next to **Run check**. Use safe summaries and omit raw logs.
+- **Failure.** Give **Run check** the primary treatment for a failed or outdated check in a connected project. Show the affected step, cause and next action. Use safe summaries and omit raw logs.
 - **Feedback.** Give controls at least 44px of height and a 3px focus outline. Use 160ms transitions and briefly highlight the changed action row (280ms). Skip both with reduced motion.
 
 ## Do's and Don'ts

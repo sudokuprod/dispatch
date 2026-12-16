@@ -1,58 +1,64 @@
 #project-tools,#project-tools [role=group],.project-head,.project-version,.project-check,.project-actions,.project-verdict,.version-branch {
   display:flex; align-items:center; gap:.5rem; flex-wrap:wrap
 }
-#project-tools { margin:-.6rem 0 1.25rem; justify-content:space-between }
+#project-tools { margin:0 0 var(--gutter); justify-content:space-between }
 #attention { color:var(--wait); min-width:0; max-width:min(100%,36rem); padding-inline:0; gap:.3rem }
 #attention span { flex:none }
 #attention bdi { text-overflow:ellipsis; overflow:hidden; white-space:nowrap; min-width:0 }
 #attention:hover { text-decoration:underline; text-underline-offset:.2em }
 #project-tools [role=group] { gap:.2rem }
-#project-tools button { color:var(--muted) }
-#project-tools button[aria-pressed=true] { color:var(--ink); background:var(--soft); box-shadow:inset 0 0 0 1px var(--line) }
-#project-tools #start-all,#project-tools #add-worktree { color:var(--action); padding-inline:.2rem }
+#project-tools button[aria-pressed=false] { color:var(--muted) }
+#project-tools button[aria-pressed=false]:hover { color:var(--ink) }
+
+#project-tools #start-all,#project-tools #add-worktree { color:var(--action); padding-inline:1rem }
 #project-layout { display:grid; grid-template-columns:minmax(0,1fr) }
-#project-layout.focused { grid-template-columns:minmax(0,1fr) minmax(0,2.15fr); gap:1.4rem }
-#projects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.35rem; min-width:0 }
+#project-layout.focused { gap:var(--gutter) }
+#projects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gutter); min-width:0 }
 #projects:has(article:only-child),.focused #projects { grid-template-columns:minmax(0,1fr) }
-#project-queue { display:flex; flex-direction:column; gap:.4rem }
-#project-queue button { min-width:0; align-items:stretch }
+#project-queue { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr)); gap:var(--gap) }
+#project-queue button { min-width:0; align-items:stretch; padding:.75rem 1rem; background:var(--surface) }
 #project-queue code { color:var(--muted); font-size:.82rem }
 #project-queue button[data-state=pass] span { color:var(--ok) }
 #project-queue button[data-state=fail] span { color:var(--bad) }
 #project-queue button[data-state=setup] span,
 #project-queue button[data-state=stale] span { color:var(--wait) }
-#projects article { padding-top:calc(var(--padding) - .35rem) }
+#projects article { container: project / inline-size }
+#projects article > * { min-width:0 }
+#projects article:not(:has(.project-frame[data-version])) .project-mark { width:3.75rem }
+#projects .project-mark { width:2.25rem; border-radius:.4rem }
 .project-head,.project-version,.project-check { padding:0 var(--padding) }
-.project-head { position:relative; gap:.1rem .75rem }
-.project-head h2 { font-size:1.45rem; flex:1 1 auto; min-width:0 }
+.project-head { position:relative; gap:.25rem .625rem; margin-block:.875rem .25rem }
+.project-head h2 { font-size:1.5rem; flex:1 1 5rem; min-width:0 }
 .project-head .more { margin-right:-.7rem; font-size:.8rem; letter-spacing:.06em }
 .project-stack,.project-time { color:var(--muted); font-size:.875rem }
 .project-menu { position:absolute; z-index:2; right:1.1rem; top:100%; display:grid; padding:.35rem;
-  background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 24px rgb(0 0 0 / .15) }
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 10px 24px rgb(0 0 0 / .15) }
 .project-menu button { justify-content:flex-start }
-.related { margin:0 var(--padding) .45rem; align-self:flex-start; color:var(--action); min-height:44px;
-  max-width:calc(100% - var(--padding) * 2); padding:.3rem 0; font-size:.9375rem }
+.related { margin:0 var(--padding) .25rem; align-self:flex-start; color:var(--action); min-height:44px;
+  max-width:calc(100% - var(--padding) * 2); padding:.3rem 0; font-size:.9rem; text-align:left }
 .related:hover,#link-project:hover { text-decoration:underline; text-underline-offset:.2em }
 .related[data-state=waiting] { color:var(--wait) }
 #link-project { color:var(--action); padding-left:0 }
 .project-frame { display:grid; place-items:center; overflow:hidden; position:relative; align-self:stretch;
-  aspect-ratio:1.78; max-height:33rem; border-radius:var(--radius); color:var(--muted); text-align:center;
-  isolation:isolate; background:var(--soft); margin:.6rem var(--padding) 0 }
+  aspect-ratio:1.35; max-height:clamp(14rem,100dvh - 26rem,44rem); border-radius:var(--radius); color:var(--muted); text-align:center;
+  isolation:isolate; background:var(--soft); margin:0 }
 .project-frame:not([data-version]) { aspect-ratio:auto; padding:1.25rem; font-size:.95rem }
 .project-frame iframe { display:block; position:absolute; top:0; left:0; border:0; pointer-events:none; transform-origin:0 0;
   color-scheme:normal; background:white }
-#session-frame { margin:1rem 0 0 }
-.project-version { margin-top:auto; padding-top:1.2rem; color:var(--muted); justify-content:space-between }
+#projects .project-frame[data-version] { border-radius:var(--radius) var(--radius) 0 0 }
+#projects article:only-child .project-frame, .focused .project-frame { aspect-ratio:2 }
+#projects article:only-child .project-frame:not([data-version]), .focused .project-frame:not([data-version]) { aspect-ratio:auto }
+.project-version { margin-top:auto; padding-top:.25rem; color:var(--muted); justify-content:space-between }
 .version-branch { flex:1; min-width:0; flex-wrap:nowrap; color:var(--ink) }
-#projects .project-check { margin:.8rem 0 1.25rem; justify-content:space-between }
-.project-verdict { font-weight:550; font-size:.9375rem; gap:.48rem }
+#projects .project-check { margin:.5rem 0 1rem; justify-content:space-between }
+.project-verdict { font-weight:500; font-size:.9375rem; gap:.48rem }
 .project-verdict[data-state=pass] { color:var(--ok) }
 .project-verdict[data-state=fail] { color:var(--bad) }
 .project-verdict[data-state=setup],.project-verdict[data-state=stale],.project-verdict[data-state=interrupted] { color:var(--wait) }
 .project-time { font-variant-numeric:tabular-nums }
-.project-actions { border-top:1px solid var(--line); padding:1rem var(--padding); gap:.4rem }
+.project-actions { border-top:1px solid var(--line); padding:.75rem var(--padding); gap:.25rem }
 .project-actions .address { margin-right:auto }
-.project-actions button { padding-inline:.8rem }
+.project-actions button { padding-inline:.75rem }
 .project-error,.problem { margin:0 var(--padding) 1.25rem }
 .problem { padding:1rem; border-radius:var(--radius); background:color-mix(in srgb,var(--bad) 8%,var(--surface)); font-size:.9375rem }
 .problem strong { color:var(--bad) }
@@ -60,39 +66,28 @@
 .problem.setup-note strong { color:var(--ink) }
 .problem p { margin-top:.35rem; color:var(--ink) }
 #check-problem { margin:1rem 0 0 }
-@media (min-width:53.01rem) {
-  #overview:has(#comparison:not([hidden])) .intro { margin-block:1.75rem 1.55rem }
-  #projects article:only-child:has(.project-frame[data-version]) {
-    display:grid; grid-template-columns:minmax(0,1.45fr) minmax(24rem,1fr);
-    grid-template-rows:auto auto 1fr auto auto auto auto;
-    padding-top:0
-  }
-  #projects article:only-child > :not(.project-frame) { grid-column:2; min-width:0 }
-  #projects article:only-child:has(.project-frame[data-version]) .project-head { margin-top:1.05rem }
-  #projects article:only-child .project-frame[data-version] {
-    grid-column:1; grid-row:1/8; margin:var(--padding) 0 var(--padding) var(--padding); align-self:center
-  }
-  #projects article:only-child .project-version { grid-row:3 }
-  #projects article:only-child .project-check { grid-row:4 }
-  #projects article:only-child .problem { grid-row:5 }
-  #projects article:only-child .project-error { grid-row:6 }
-  #projects article:only-child .project-actions { grid-row:7 }
+#project-tools [role=group] { border-radius: var(--pill); background: var(--surface) }
+#project-tools:has([role=group][hidden]) { justify-content: flex-start }
+#project-tools #add-worktree, #project-tools #start-all { background:var(--surface); color:var(--ink) }
+#project-tools #add-worktree:hover, #project-tools #start-all:hover { background:var(--soft) }
+#project-tools #attention { margin-left:auto; flex:1 1 10rem; justify-content:flex-end; padding-right:.75rem }
+@container workspace (max-width: 46rem) {
+  #projects { grid-template-columns:minmax(0,1fr) }
 }
-@media (max-width:62rem) {
-  #projects { gap:1rem }
-  .project-actions button { padding-inline:.55rem }
-  .project-actions { gap:.25rem }
+@container project (max-width: 28rem) {
+  #projects article > :not(.project-frame) { --padding:1rem }
+  .project-actions button { padding-inline:.55rem; font-size:.875rem }
+  .project-check,.project-version { gap:.25rem }
+  .project-actions .address { font-size:.8125rem }
 }
-@media (max-width:53rem) {
-  #projects,#project-layout.focused { grid-template-columns:minmax(0,1fr) }
-  #project-queue { gap:.25rem }
-}
-@media (max-width:34rem) {
+@container project (max-width: 23rem) {
   .project-actions .address { width:100% }
-  .project-actions button { padding-inline:.65rem }
-  .project-head h2 { flex-basis:60% }
-  .project-head .more { margin-left:auto }
   .project-head .project-stack { order:3; width:100% }
-  .project-check,.project-version { gap:.3rem }
-  #projects .project-check { margin-block:.6rem 1rem }
+  .project-head h2 { flex-basis:50% }
+  .project-actions .launch { margin-left:auto }
+}
+@media (max-width: 53rem) {
+  #projects { grid-template-columns:minmax(0,1fr) }
+  #project-tools #attention { max-width:100%; flex-basis:100%; justify-content:flex-start; padding-left:.75rem }
+  #projects article .project-frame[data-version], #projects article:only-child .project-frame[data-version], .focused .project-frame[data-version] { aspect-ratio:1.6 }
 }

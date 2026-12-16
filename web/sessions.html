@@ -20,157 +20,166 @@
   <script src="/review.js" defer></script>
 </head>
 <body>
-  <header class="mast">
-    <div class="wrap bar">
-      <strong class="brand">
-        <svg viewBox="0 0 36 30" width="36" height="30" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
-          <path d="M2 15h6C16 15 15 5 23 5h9M8 15c8 0 7 10 15 10h9"/>
-          <path d="M15 15h15"/><circle cx="31" cy="5" r="2"/><circle cx="31" cy="25" r="2"/>
-        </svg>Dispatch
-      </strong>
-      <a data-switch hidden href="/worktrees">Worktrees</a>
-      <div id="source">
-        <button id="agents-toggle" aria-expanded="false" aria-controls="agents" aria-label="Agent sources" aria-describedby="source-state">
-          <span id="source-alert" hidden></span>
-          <span><span class="agent-prefix">Agent </span>sources</span>
-        </button>
-        <bdi id="review-agent" hidden></bdi>
+  <main class="desk">
+    <header class="mast">
+      <div class="wrap bar">
+        <strong class="brand">
+          <svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+            <path d="M1 16h8c11 0 10-12 21-12h11M1 16h40M9 16c11 0 10 12 21 12h11"/>
+          </svg>Dispatch
+        </strong>
+        <a data-switch hidden href="/worktrees">Worktrees</a>
+        <div id="source">
+          <button id="agents-toggle" aria-expanded="false" aria-controls="agents" aria-label="Agent sources" aria-describedby="source-state">
+            <span id="source-alert" hidden></span>
+            <span><span class="agent-prefix">Agent </span>sources</span>
+          </button>
+          <bdi id="review-agent" hidden></bdi>
+        </div>
+        <button id="theme" class="icon" aria-label="Switch theme"></button>
       </div>
-      <button id="theme" class="icon" aria-label="Switch theme"></button>
-    </div>
-  </header>
-  <main class="wrap">
+    </header>
     <p id="startup-hint" role="status">If this page stays here, keep Dispatch running and open the latest address printed in its terminal.</p>
     <div id="overview">
-      <section id="agents" aria-label="Agent sources" hidden>
-        <div>
-          <h2>Sources</h2>
-          <p id="source-state" role="status">Checking sources…</p>
-          <ul id="source-list"></ul>
-        </div>
-        <div>
-          <h2>Connect an agent</h2>
-          <div id="agent-target" hidden>
-            <label for="agent-project">Connected project</label>
-            <select id="agent-project" aria-describedby="agent-guide"></select>
+      <div class="workspace">
+        <section id="agents" aria-label="Agent sources" hidden>
+          <div>
+            <h2 tabindex="-1">Sources</h2>
+            <p id="source-state" role="status">Checking sources…</p>
+            <ul id="source-list"></ul>
           </div>
-          <p id="agent-guide" role="status">Connect a trusted project first to get commands for that folder.</p>
-          <p>With automatic checks on, Dispatch starts a local preview after an external agent’s work passes.</p>
-          <details>
-            <summary>Codex</summary>
-            <p>Start a chat in the connected folder. Dispatch reads the local Codex index automatically, including sessions that use other models.</p>
-          </details>
-          <details>
-            <summary>Claude Code</summary>
-            <p>For one session without changing settings, use this in a project without Dispatch hooks.</p>
-            <code data-copy="Claude Code launch">python3 dispatch.py agent launch claude /path/to/project</code>
-            <p>To keep tracking future sessions, use this instead. Merge the printed hooks into the project’s <code>.claude/settings.local.json</code> and restart Claude Code.</p>
-            <code data-copy="Claude Code setup">python3 dispatch.py agent add claude /path/to/project</code>
-          </details>
-          <details>
-            <summary>DeepSeek TUI (Codewhale)</summary>
-            <p>Merge the printed hooks into <code>~/.codewhale/config.toml</code> and restart the client. Dispatch only accepts events from the registered folder.</p>
-            <code data-copy="DeepSeek TUI setup">python3 dispatch.py agent add deepseek /path/to/project</code>
-          </details>
-          <details>
-            <summary>Local command</summary>
-            <p>Replace <code>my-agent</code> with your agent’s command before running.</p>
-            <code data-copy="local agent">python3 dispatch.py agent run /path/to/project -- my-agent</code>
-          </details>
-          <details>
-            <summary>Cloud agent via Git</summary>
-            <p>Choose a clean, dedicated worktree. Replace <code>feature</code> and <code>origin</code> with a trusted branch and remote. Incoming code runs as your user.</p>
-            <code>python3 dispatch.py agent add cloud /path/to/project --branch feature --remote origin</code>
-          </details>
+          <div>
+            <h2>Connect an agent</h2>
+            <div id="agent-target" hidden>
+              <label for="agent-project">Connected project</label>
+              <select id="agent-project" aria-describedby="agent-guide"></select>
+            </div>
+            <p id="agent-guide" role="status">Connect a trusted project first to get commands for that folder.</p>
+            <p>With automatic checks on, Dispatch starts a local preview after an external agent’s work passes.</p>
+            <details>
+              <summary>Codex</summary>
+              <p>Start a chat in the connected folder. Dispatch reads the local Codex index automatically, including sessions that use other models.</p>
+            </details>
+            <details>
+              <summary>Claude Code</summary>
+              <p>For one session without changing settings, use this in a project without Dispatch hooks.</p>
+              <code data-copy="Claude Code launch">python3 dispatch.py agent launch claude /path/to/project</code>
+              <p>To keep tracking future sessions, use this instead. Merge the printed hooks into the project’s <code>.claude/settings.local.json</code> and restart Claude Code.</p>
+              <code data-copy="Claude Code setup">python3 dispatch.py agent add claude /path/to/project</code>
+            </details>
+            <details>
+              <summary>DeepSeek TUI (Codewhale)</summary>
+              <p>Merge the printed hooks into <code>~/.codewhale/config.toml</code> and restart the client. Dispatch only accepts events from the registered folder.</p>
+              <code data-copy="DeepSeek TUI setup">python3 dispatch.py agent add deepseek /path/to/project</code>
+            </details>
+            <details>
+              <summary>Local command</summary>
+              <p>Replace <code>my-agent</code> with your agent’s command before running.</p>
+              <code data-copy="local agent">python3 dispatch.py agent run /path/to/project -- my-agent</code>
+            </details>
+            <details>
+              <summary>Cloud agent via Git</summary>
+              <p>Choose a clean, dedicated worktree. Replace <code>feature</code> and <code>origin</code> with a trusted branch and remote. Incoming code runs as your user.</p>
+              <code>python3 dispatch.py agent add cloud /path/to/project --branch feature --remote origin</code>
+            </details>
+          </div>
+        </section>
+        <div class="intro">
+          <h1 id="dashboard-title" tabindex="-1">Projects</h1>
+          <button id="to-sessions" class="jump">Sessions</button>
+          <div id="connect-actions" hidden>
+            <button id="sample">Try demo</button>
+            <button id="end-demo" hidden>End demo</button>
+            <button id="connect" class="primary" aria-expanded="false" aria-controls="setup">Connect project</button>
+          </div>
         </div>
-      </section>
-      <div class="intro">
-        <h1 id="dashboard-title">Projects</h1>
-        <div id="connect-actions" hidden>
-          <button id="sample">Try demo</button>
-          <button id="end-demo" hidden>End demo</button>
-          <button id="connect" class="primary" aria-expanded="false" aria-controls="setup">Connect project</button>
-        </div>
+        <p id="sample-error" hidden role="alert"></p>
+        <section id="setup" aria-labelledby="setup-title" hidden>
+          <div class="choose">
+            <h2 id="setup-title">Connect a Git project</h2>
+            <p>Choose a trusted folder with at least one commit. Review its launch and check commands before anything runs.</p>
+            <button id="choose" class="primary">Choose folder</button>
+            <details id="terminal">
+              <summary>Use the terminal</summary>
+              <p id="custom-help" role="status" hidden><strong>Custom setup needed.</strong> Enter the selected folder to continue in your terminal.</p>
+              <p>Use an absolute path or start with <code>~/</code>.</p>
+              <label for="checkout">Project folder</label>
+              <input id="checkout" placeholder="~/code/my-app" autocapitalize="off" autocomplete="off" spellcheck="false">
+              <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
+              <p id="copy-status" role="status"></p>
+              <p>For a custom preview, use a foreground server on <code>127.0.0.1</code> with <code>{port}</code>. Your check must exit when finished.</p>
+            </details>
+          </div>
+          <div class="guide">
+            <div class="sample-art" aria-hidden="true">
+              <svg viewBox="0 0 600 300" fill="none" preserveAspectRatio="xMidYMid slice">
+                <g stroke="currentColor" stroke-width="10">
+                  <path d="M-5 0 H165 C314 0 274 -98 454 -98 H605 M-5 300 H165 C314 300 274 398 454 398 H605"/>
+                  <path d="M-5 16 H165 C309 16 277 -82 454 -82 H605 M-5 284 H165 C309 284 277 382 454 382 H605"/>
+                  <path d="M-5 32 H165 C304 32 280 -66 454 -66 H605 M-5 268 H165 C304 268 280 366 454 366 H605"/>
+                  <path d="M-5 48 H165 C299 48 283 -50 454 -50 H605 M-5 252 H165 C299 252 283 350 454 350 H605"/>
+                  <path d="M-5 64 H165 C294 64 286 -34 454 -34 H605 M-5 236 H165 C294 236 286 334 454 334 H605"/>
+                  <path d="M-5 80 H165 C289 80 289 -18 454 -18 H605 M-5 220 H165 C289 220 289 318 454 318 H605"/>
+                  <path d="M-5 96 H165 C284 96 292 -2 454 -2 H605 M-5 204 H165 C284 204 292 302 454 302 H605"/>
+                  <path d="M-5 112 H165 C279 112 295 14 454 14 H605 M-5 188 H165 C279 188 295 286 454 286 H605"/>
+                  <path d="M-5 128 H165 C274 128 298 30 454 30 H605 M-5 172 H165 C274 172 298 270 454 270 H605"/>
+                  <path d="M-5 144 H165 C269 144 301 46 454 46 H605 M-5 156 H165 C269 156 301 254 454 254 H605"/>
+                  <path d="M-5 150H605"/>
+                </g>
+              </svg>
+            </div>
+            <h2>Try two branches first</h2>
+            <p>Open two working previews of Tidepool. Stop one and keep the other running. End the demo to discard both.</p>
+            <div class="demo-actions">
+              <button id="try-demo">Try demo</button>
+              <button id="close-demo" hidden>End demo</button>
+            </div>
+          </div>
+        </section>
+        <p id="setup-status" role="status" hidden></p>
+        <section id="comparison" aria-label="Project previews" hidden>
+          <div id="project-tools">
+            <div role="group" aria-label="Project layout">
+              <button id="together" aria-pressed="true">Side by side</button>
+              <button id="focus-project" aria-pressed="false">Review</button>
+            </div>
+            <button id="start-all">Start both previews</button>
+            <button id="add-worktree" hidden>Add worktree</button>
+            <a id="attention" hidden><span></span><bdi></bdi></a>
+          </div>
+          <div id="project-layout">
+            <div id="project-queue" aria-label="Choose a project" hidden></div>
+            <section id="projects" aria-label="Connected projects"></section>
+          </div>
+        </section>
       </div>
-      <p id="sample-error" hidden role="alert"></p>
-      <section id="setup" aria-labelledby="setup-title" hidden>
-        <div class="choose">
-          <h2 id="setup-title">Connect a Git project</h2>
-          <p>Choose a trusted folder with at least one commit. Review its launch and check commands before anything runs.</p>
-          <button id="choose" class="primary">Choose folder</button>
-          <details id="terminal">
-            <summary>Use the terminal</summary>
-            <p id="custom-help" role="status" hidden><strong>Custom setup needed.</strong> Enter the selected folder to continue in your terminal.</p>
-            <p>Use an absolute path or start with <code>~/</code>.</p>
-            <label for="checkout">Project folder</label>
-            <input id="checkout" placeholder="~/code/my-app" autocapitalize="off" autocomplete="off" spellcheck="false">
-            <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
-            <p id="copy-status" role="status"></p>
-            <p>For a custom preview, use a foreground server on <code>127.0.0.1</code> with <code>{port}</code>. Your check must exit when finished.</p>
-          </details>
+      <section class="library" aria-labelledby="sessions-title">
+        <div class="session-head">
+          <h2 id="sessions-title" tabindex="-1">Agent sessions</h2>
+          <button id="to-projects" class="jump">Projects</button>
+          <span id="sync"></span>
         </div>
-        <div class="guide">
-          <div class="sample-art" aria-hidden="true">
-            <svg viewBox="0 0 400 90">
-              <g fill="none" stroke="currentColor" stroke-width="1" opacity=".3">
-                <path d="M0 22h400M0 46h400M0 70h400" stroke-dasharray="4 5"/>
-              </g>
-              <path class="high" d="M0 42Q28 0 54 28T109 56T164 32T194 19"/>
-              <path class="range" d="M206 64Q237 78 258 47T304 27T355 54T400 40"/>
-              <path class="guide-line" d="M32 15v64M285 20v59M348 55v24"/>
-              <circle cx="32" cy="17" r="4" fill="var(--action)"/>
-              <circle cx="285" cy="20" r="4" fill="var(--ok)"/>
-              <circle cx="348" cy="54" r="4" fill="var(--ok)"/>
-            </svg>
+        <div class="tools" hidden>
+          <div id="filters" role="group" aria-label="Show sessions">
+            <button data-filter="all" aria-pressed="true">All <span></span></button>
+            <button data-filter="working" aria-pressed="false">Working <span></span></button>
+            <button data-filter="waiting" aria-pressed="false">Waiting <span></span></button>
+            <button data-filter="results" aria-pressed="false">Results <span></span></button>
           </div>
-          <h2>Try two branches first</h2>
-          <p>Open two working previews of Tidepool. Stop one and keep the other running. End the demo to discard both.</p>
-          <div class="demo-actions">
-            <button id="try-demo">Try demo</button>
-            <button id="close-demo" hidden>End demo</button>
-          </div>
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
+            <input type="search" id="search" placeholder="Search sessions, agents or projects" aria-label="Search sessions, agents or projects" autocomplete="off" spellcheck="false">
+          </label>
         </div>
+        <p id="announce" class="sr" role="status"></p>
+        <div id="message" class="empty" hidden>
+          <h2></h2>
+          <p></p>
+          <button class="primary" hidden></button>
+        </div>
+        <ol id="sessions" aria-label="Sessions in order of attention"></ol>
+        <p id="about">Select a session to review the work and its checks.</p>
       </section>
-      <p id="setup-status" role="status" hidden></p>
-      <section id="comparison" aria-label="Project previews" hidden>
-        <div id="project-tools">
-          <div role="group" aria-label="Project layout">
-            <button id="together" aria-pressed="true">Side by side</button>
-            <button id="focus-project" aria-pressed="false">Review</button>
-          </div>
-          <button id="start-all">Start both previews</button>
-          <button id="add-worktree" hidden>Add worktree</button>
-          <a id="attention" hidden><span></span><bdi></bdi></a>
-        </div>
-        <div id="project-layout">
-          <div id="project-queue" aria-label="Choose a project" hidden></div>
-          <section id="projects" aria-label="Connected projects"></section>
-        </div>
-      </section>
-    <div class="session-head">
-      <h2 id="sessions-title">Agent sessions</h2>
-      <span id="sync"></span>
-    </div>
-    <div class="tools" hidden>
-      <div id="filters" role="group" aria-label="Show sessions">
-        <button data-filter="all" aria-pressed="true">All <span></span></button>
-        <button data-filter="working" aria-pressed="false">Working <span></span></button>
-        <button data-filter="waiting" aria-pressed="false">Waiting <span></span></button>
-        <button data-filter="results" aria-pressed="false">Results <span></span></button>
-      </div>
-      <label class="search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
-        <input type="search" id="search" placeholder="Search sessions, agents or projects" aria-label="Search sessions, agents or projects" autocomplete="off" spellcheck="false">
-      </label>
-    </div>
-    <p id="announce" class="sr" role="status"></p>
-    <div id="message" class="empty" hidden>
-      <h2></h2>
-      <p></p>
-      <button class="primary" hidden></button>
-    </div>
-    <ol id="sessions" aria-label="Sessions in order of attention"></ol>
-    <p id="about">Select a session to see its activity and the checks Dispatch ran on the project.</p>
     </div>
     <div id="review" hidden>
       <div class="review-nav">
@@ -183,11 +192,11 @@
         <div class="context"><span class="state"></span><span id="where"></span><time id="last"></time></div>
         <div class="review-grid">
           <div class="outcome">
+            <div id="session-frame" class="project-frame" hidden></div>
             <section id="result" aria-labelledby="outcome-title">
               <h2 id="outcome-title">Result</h2>
               <p id="summary"></p>
               <div id="version"></div>
-              <div id="session-frame" class="project-frame" hidden></div>
               <a id="link-project" href="#sessions" hidden>Show connected project</a>
               <div class="review-actions">
                 <button id="launch" class="primary">Open preview</button>
@@ -266,7 +275,9 @@
   </dialog>
   <template id="checkout-card">
     <article>
+      <div class="project-frame" hidden></div>
       <div class="project-head">
+        <span class="project-mark" aria-hidden="true"></span>
         <h2><bdi></bdi></h2>
         <span class="project-stack"></span>
         <button class="more icon" aria-label="Project actions" aria-expanded="false">•••</button>
@@ -276,7 +287,6 @@
         </div>
       </div>
       <a class="related" hidden><bdi></bdi></a>
-      <div class="project-frame" hidden></div>
       <div class="project-version"><span class="version-branch"><code></code></span><code class="version-sha"></code></div>
       <div class="project-check"><span class="project-verdict" role="status"></span><span class="project-time"></span></div>
       <div class="problem" role="status" hidden><strong></strong><p></p></div>
@@ -291,15 +301,16 @@
   </template>
   <template id="session">
     <li>
+      <span class="project-mark" aria-hidden="true"></span>
       <div class="identity">
         <a class="open"><bdi></bdi></a>
+        <time></time>
         <div class="meta"><bdi class="agent-name"></bdi><bdi class="project"></bdi><span class="branch"><code></code></span></div>
       </div>
       <div class="progress">
         <span class="state"></span>
         <span class="activity"></span>
       </div>
-      <time></time>
       <span class="go" aria-hidden="true"><span>Details</span></span>
     </li>
   </template>
