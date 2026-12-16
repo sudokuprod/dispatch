@@ -7,6 +7,142 @@ const labels = {working:'Working', waiting:'Waiting', done:'Done', stopped:'Stop
 const rows = new Map();
 let sessions = [], selected = 'all', timer, pending = false;
 
+const sourcesButton = $('#agents-toggle');
+const sourcesPanel = $('#agents');
+$('#source-alert').insertAdjacentHTML('beforeend', icon('warning'));
+sourcesButton.onclick = () => {
+  sourcesPanel.hidden = !sourcesPanel.hidden;
+  sourcesButton.setAttribute('aria-expanded', String(!sourcesPanel.hidden));
+};
+sourcesPanel.onkeydown = event => {
+  if (event.key === 'Escape') {
+    sourcesButton.click();
+    sourcesButton.focus();
+  }
+};
+
+function isCodex(session) {
+  return !session.provider || session.provider === 'codex';
+}
+
+function agentName(session) {
+  return isCodex(session) ? 'Codex' : session.agent || 'External agent';
+}
+
+// Some clients provide an agent name and short ID in place of a task title.
+function agentPrefix(session) {
+  const name = agentName(session);
+  return session.title.startsWith(name + ' · ') ? '' : name;
+}
+
+function labeledSession(session) {
+  return [agentPrefix(session), session.title].filter(Boolean).join(' · ');
+}
+
+const agentProject = $('#agent-project');
+let projectSnapshot, commandVersion = 0;
+const agentCommands = [...sourcesPanel.querySelectorAll('details > code')].map(code => {
+  const template = code.textContent;
+  if (!code.dataset.copy) return {code, template};
+  const line = document.createElement('div');
+  line.className = 'snippet';
+  const copy = document.createElement('button');
+  copy.textContent = 'Copy';
+  copy.disabled = true;
+  copy.setAttribute('aria-label', 'Copy ' + code.dataset.copy + ' command');
+  const feedback = document.createElement('p');
+  feedback.setAttribute('role', 'status');
+  code.replaceWith(line, feedback);
+  line.append(code, copy);
+  copy.onclick = async () => {
+    const id = agentProject.value;
+    if (!uuid.test(id) || copy.hasAttribute('aria-disabled')) return;
+    const version = commandVersion;
+    copy.setAttribute('aria-disabled', 'true');
+    feedback.textContent = 'Copying…';
+    try {
+      await navigator.clipboard.writeText(template.replace('/path/to/project', '@' + id));
+      if (version === commandVersion) feedback.textContent = 'Copied. Run in the Dispatch folder.';
+    } catch {
+      if (version === commandVersion) feedback.textContent = 'Select and copy the command above manually.';
+    } finally {
+      if (version === commandVersion) copy.removeAttribute('aria-disabled');
+    }
+  };
+  return {code, template, copy, feedback};
+});
+
+function updateAgentCommands() {
+  commandVersion++;
+  const id = agentProject.value;
+  const target = uuid.test(id) ? '@' + id : '';
+  for (const {code, template, copy, feedback} of agentCommands) {
+    code.textContent = target ? template.replace('/path/to/project', target) : template;
+    if (copy) {
+      copy.removeAttribute('aria-disabled');
+      copy.disabled = !target;
+      feedback.textContent = '';
+    }
+  }
+  $('#agent-guide').textContent = target ? 'Run the command for your client in the Dispatch folder.' :
+    agentProject.options.length > 1 ? 'Choose a connected project to get its commands.' :
+    'Connect a trusted project first to get commands for that folder.';
+}
+agentProject.onchange = updateAgentCommands;
+
+function showAgentProjects(projects = []) {
+  const choices = projects.filter(p => p.available && uuid.test(p.id)).map(p => [p.id, p.name]);
+  const snapshot = JSON.stringify(choices);
+  if (snapshot === projectSnapshot) return;
+  const previous = agentProject.value;
+  const first = !projectSnapshot || projectSnapshot === '[]';
+  projectSnapshot = snapshot;
+  const options = choices.map(([id, name]) => new Option(name + ' · ' + id.slice(0, 8), id));
+  agentProject.replaceChildren(new Option('Choose a project', ''), ...options);
+  if (choices.some(([id]) => id === previous)) agentProject.value = previous;
+  else agentProject.value = first && choices.length === 1 ? choices[0][0] : '';
+  $('#agent-target').hidden = !choices.length;
+  updateAgentCommands();
+}
+
+let sourceSnapshot;
+function showSources(data) {
+  showAgentProjects(data.projects);
+  const sources = data.agents?.sources || [];
+  const codex = data.agents?.codex || data.state;
+  const snapshot = JSON.stringify([codex, sources]);
+  if (sourceSnapshot === snapshot) return;
+  sourceSnapshot = snapshot;
+  const list = $('#source-list');
+  list.replaceChildren();
+  const offline = data.state === 'offline';
+  const issues = codex === 'unavailable' || sources.some(source => source.issue);
+  $('#source-alert').hidden = !issues && !offline;
+  const notice = $('#source-state');
+  notice.hidden = !offline && !issues;
+  notice.textContent = offline ? 'Reconnect to Dispatch to see source status.' :
+    issues ? 'Some sources need attention.' : '';
+  if (offline) return;
+  const index = codex === 'connected' ? 'Index available' : codex === 'missing' ? 'No local index' : 'Index unavailable';
+  const local = {name:'Codex', active:codex === 'connected',
+    issue:codex === 'unavailable' ? 'Check your local index permissions and Codex version.' : ''};
+  for (const source of [local, ...sources]) {
+    const row = document.createElement('li');
+    const name = document.createElement('bdi');
+    name.textContent = [source.name, source.project].filter(Boolean).join(' · ');
+    const status = document.createElement('span');
+    status.textContent = source === local ? index : source.issue ? 'Check source' : source.active ? 'Enabled' : 'Inactive';
+    status.dataset.state = source.issue ? 'issue' : source.active ? 'active' : 'inactive';
+    row.append(name, status);
+    if (source.issue) {
+      const problem = document.createElement('p');
+      problem.textContent = source.issue;
+      row.append(problem);
+    }
+    list.append(row);
+  }
+}
+
 function since(seconds) {
   if (!seconds) return '—';
   const elapsed = Math.max(0, Math.floor(Date.now()/1000 - seconds));
@@ -26,7 +162,7 @@ function createRow(session) {
   item.querySelector('.branch').insertAdjacentHTML('afterbegin', icon('branch'));
   item.querySelector('.go').insertAdjacentHTML('beforeend', icon('next'));
   const parts = {};
-  for (const selector of ['a bdi', '.project', '.branch', 'code', '.state', '.activity', 'time']) {
+  for (const selector of ['a bdi', '.agent-name', '.project', '.branch', 'code', '.state', '.activity', 'time']) {
     parts[selector] = item.querySelector(selector);
   }
   return {item, parts, link};
@@ -37,7 +173,7 @@ function update(row, session) {
   const {title, project, branch, status, action, updated, helpers} = session;
   const label = labels[status];
   const activity = helpers ? action + ' · ' + helpers + (helpers === 1 ? ' active agent' : ' active agents') : action;
-  const values = {'a bdi': title, '.project': project, code: branch, '.state':label,
+  const values = {'a bdi': title, '.agent-name': agentPrefix(session), '.project': project, code: branch, '.state':label,
     '.activity':activity, time:since(updated)};
   for (const [selector, value] of Object.entries(values)) {
     if (parts[selector].textContent !== value) parts[selector].textContent = value;
@@ -49,7 +185,8 @@ function update(row, session) {
     row.updated = updated;
   }
   const actionText = session.hasResult ? 'View result' : 'Details';
-  link.setAttribute('aria-label', actionText + ' · ' + title + ' · ' + project + ' · ' + label);
+  link.setAttribute('aria-label', [actionText, labeledSession(session), project, label].join(' · '));
+  parts['.agent-name'].hidden = !values['.agent-name'];
   item.querySelector('.go span').textContent = actionText;
   item.dataset.result = String(session.hasResult);
   parts['.branch'].hidden = !branch;
@@ -82,11 +219,11 @@ function render() {
   if (waiting.length) {
     attention.href = '#session/' + waiting[0].id;
     attention.querySelector('span').textContent = (waiting.length > 1 ? waiting.length + ' waiting' : 'Waiting') + ' ·';
-    attention.querySelector('bdi').textContent = waiting[0].title;
+    attention.querySelector('bdi').textContent = labeledSession(waiting[0]);
   }
   const needle = search.value.trim().toLocaleLowerCase();
   const matches = sessions.filter(s =>
-    [s.title, s.project, s.branch].some(value => value.toLocaleLowerCase().includes(needle)));
+    [s.title, s.project, s.branch, agentName(s)].some(value => value?.toLocaleLowerCase().includes(needle)));
   for (const button of filters) {
     const filter = button.dataset.filter;
     button.setAttribute('aria-pressed', String(filter === selected));
@@ -112,17 +249,17 @@ function render() {
   if (list.contains(focused) && document.activeElement !== focused) focused.focus({preventScroll:true});
   if (focused.matches('.open') && !focused.isConnected) search.focus({preventScroll:true});
   $('#message').hidden = true;
-  if (!sessions.length) message('No sessions yet', 'Start a chat in Codex to see it here. Projects work independently.');
+  if (!sessions.length) message('No sessions yet', 'Start a Codex chat or open Agent sources to connect another client.');
   else if (!shown.length && !needle && selected === 'results') {
-    message('No session results yet', 'Connect a project and complete a Codex turn in that checkout. Its result will appear here.', true);
+    message('No session results yet', 'Connect a project and let the agent finish a task in that checkout.', true);
   }
-  else if (!shown.length) message('No matching sessions', 'Try another project, branch or activity filter.', true);
+  else if (!shown.length) message('No matching sessions', 'Try another agent, project, branch or activity filter.', true);
 }
 
 function unavailable(state) {
   $('#attention').hidden = true;
   const messages = {
-    missing:['No local sessions yet', 'Start a Codex chat in a connected folder to see its stages and checks here. Projects also work without Codex.'],
+    missing:['No sessions yet', 'Open Agent sources to connect a client or start a local Codex chat. You can also review projects without an agent.'],
     unavailable:['Can’t read the Codex index', 'Check the file permissions and Codex version. Dispatch will keep trying.'],
     offline:['Disconnected from Dispatch', 'Check the local server. If you restarted it, use the new URL in your terminal.'],
   };
@@ -135,6 +272,7 @@ function unavailable(state) {
   list.replaceChildren();
   message(...messages[state]);
   if (state === 'offline') {
+    showSources({state:'offline'});
     $('#comparison').hidden = true;
     for (const card of connectedCards.values()) card.suspend();
     layoutProjects();

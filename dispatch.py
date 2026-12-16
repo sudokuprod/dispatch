@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from dispatch_core import VERSION
-from dispatch_core import onboarding
+from dispatch_core import onboarding, agent_cli
 from dispatch_core.demo import prepare, validate
 from dispatch_core.server import serve
 from dispatch_core.workspace import Workspace, recipe
@@ -23,7 +23,7 @@ def port(text):
 
 
 def parser():
-    cli = argparse.ArgumentParser(description="Open your local Codex sessions, or review Git worktrees.")
+    cli = argparse.ArgumentParser(description="Open your local and cloud agent sessions, or review Git worktrees.")
     cli.add_argument("--version", action="version", version="Dispatch " + VERSION)
     cli.add_argument("--state", type=Path, help="Workspace location (before the subcommand)")
     cli.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
@@ -31,6 +31,7 @@ def parser():
     cli.add_argument("--project", type=Path, help="Open the dashboard and review this Git folder before connecting")
     commands = cli.add_subparsers(dest="action")
     onboarding.register(commands)
+    agent_cli.register(commands)
     stage = commands.add_parser("stage", help="Record a progress update for this Codex session")
     stage.add_argument("text", help="Short progress update, visible on the local dashboard")
     result = commands.add_parser("result", help="Check and register the current worktree for session review")
@@ -76,6 +77,8 @@ def main():
     args = parser().parse_args()
     if args.project and (args.action or args.state):
         raise ValueError("Use --project with the dashboard only.")
+    if args.action == "agent":
+        return agent_cli.run(args)
     if args.action in onboarding.ACTIONS:
         return onboarding.run(args)
     if args.action in ("stage", "result"):

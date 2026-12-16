@@ -34,6 +34,10 @@ _PRIVATE = re.compile(
 _INVALID = "Invalid or inaccessible session result. Register it again from the CLI."
 
 
+class ChangedAfterTurn(ValueError):
+    """The reported version is no longer available for an automatic check."""
+
+
 def _text(value, limit):
     if not isinstance(value, str) or not value.isprintable() or _PRIVATE.search(value):
         raise ValueError("Use plain text without paths, URLs or credentials.")
@@ -320,7 +324,8 @@ class Handoffs:
             return describe(record.get("problem"))
 
     def publish(self, session: str, root: Path, commands: dict, summary: str, verify: str = "",
-                *, steps=None, attribution=None, identity=None, runner=None, preview_allowed=None) -> str:
+                *, steps=None, attribution=None, identity=None, runner=None, preview_allowed=None,
+                expected_snapshot=None) -> str:
         root, store = Path(root).resolve(), self.directory.resolve()
         if root == store or root in store.parents or store in root.parents:
             raise ValueError("Keep session results outside the checkout.")
@@ -349,6 +354,8 @@ class Handoffs:
                             record["history"] = _completed_checks(prior)[-_CHECK_HISTORY:]
                     record["attribution"] = attribution
                 version = snapshot(root)
+                if expected_snapshot and (version["rev"], version["stamp"], version["branch"]) != expected_snapshot:
+                    raise ChangedAfterTurn("The checkout changed since the agent finished.")
                 # Several rapid retries can share a second. Preserve their order in the feed.
                 at = datetime.now(timezone.utc).isoformat(timespec="microseconds") if attribution else now()
                 record.update(version=version, state="running", at=at, ms=None)

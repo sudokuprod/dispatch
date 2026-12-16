@@ -9,7 +9,7 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const checkText = {pass:'Full check passed', fail:'Full check failed', stale:'Check outdated',
   running:'Full check running', interrupted:'Check interrupted', missing:'No full check recorded'};
 const phase = {pending:'Pending', completed:'Completed', in_progress:'In progress'};
-const stageCopy = {plan:'Codex plan', reported:'Agent updates'};
+const stageCopy = {plan:'plan', reported:'Agent updates'};
 const providers = {connected:'Connected project', workspace:'Worktree', result:'Agent result', companion:'Local Dispatch', checks:'Worktree'};
 let active, lastRow, savedScroll = 0, version = 0, reviewTimer, busy = false, details;
 $('#back').insertAdjacentHTML('afterbegin', icon('back'));
@@ -82,13 +82,13 @@ function fileList(files) {
   return list;
 }
 
-function feedEntry(entry) {
+function feedEntry(entry, agent) {
   const row = document.createElement('li');
   row.dataset.kind = entry.kind;
   row.dataset.state = entry.state;
   const heading = document.createElement('div');
   const label = feedText('strong', entry.title);
-  const source = entry.kind === 'verification' ? 'Dispatch' : 'Codex';
+  const source = entry.kind === 'verification' ? 'Dispatch' : agent;
   const older = new Date(entry.at).toDateString() !== new Date().toDateString();
   const stamp = feedText('span', [source, clock(entry.at, older)].filter(Boolean).join(' · '), 'event-source');
   stamp.title = clock(entry.at, true);
@@ -144,6 +144,7 @@ feedToggle.onclick = () => limitFeed(feedToggle.getAttribute('aria-expanded') !=
 const feedRows = new Map();
 function showFeed(data, reset) {
   const entries = data.feed?.entries || [];
+  const agent = agentName(data);
   if (reset) {
     feedList.replaceChildren();
     feedRows.clear();
@@ -160,10 +161,10 @@ function showFeed(data, reset) {
     for (const file of entry.files || []) paths.add(file.path);
     if (entry.kind === 'check' || entry.kind === 'verification') checks++;
     if (entry.recovered) retries++;
-    const signature = JSON.stringify(entry);
+    const signature = JSON.stringify([agent, entry]);
     let cached = feedRows.get(entry.id);
     if (cached?.signature !== signature) {
-      const row = feedEntry(entry);
+      const row = feedEntry(entry, agent);
       if (cached) {
         if (cached.row === next) next = row;
         cached.row.replaceWith(row);
@@ -203,7 +204,7 @@ function showStages(data) {
     text:s.text, detail:clock(s.at), title:clock(s.at, true),
   })));
   $('#stage-source').hidden = !stages.length;
-  setText('#stage-source', stageCopy[stageSource] || '');
+  setText('#stage-source', stageSource === 'plan' ? agentName(data) + ' plan' : stageCopy[stageSource] || '');
   renderSteps('#timeline', stages.map((s, i) => ({
     text:s.text, detail:phase[s.status] || clock(s.at), title:clock(s.at, true),
     status:s.status || (i === stages.length-1 ? 'latest' : ''),
@@ -298,8 +299,10 @@ function display(data) {
   const context = data.status === 'waiting' ? data.action : branch;
   setText('#where', [data.project, context, data.helpers ? data.helpers + ' active helpers' : ''].filter(Boolean).join(' · '));
   setText('#last', since(data.updated));
-  $('#chat').href = 'codex://threads/' + data.id;
-  $('#chat').hidden = false;
+  setText('#review-agent', agentName(data));
+  $('#chat').hidden = $('#codex-recheck').hidden = !isCodex(data);
+  if (isCodex(data)) $('#chat').href = 'codex://threads/' + data.id;
+  else $('#chat').removeAttribute('href');
   if (first) $('#update-history').open = false;
   showFeed(data, first);
   showStages(data);
@@ -405,6 +408,9 @@ function navigate() {
   clearTimeout(timer);
   review.hidden = !active;
   overview.hidden = Boolean(active);
+  sourcesButton.hidden = Boolean(active);
+  $('#review-agent').hidden = !active;
+  setText('#review-agent', '');
   document.title = active ? 'Dispatch · Session review' : 'Dispatch · Local projects';
   clearFrame($('#session-frame'));
   if (active) {

@@ -1,5 +1,7 @@
 # Verify Dispatch
 
+For the RC9 preview, use the ZIP and SHA-256 file from the same local build and substitute `rc.9` for `rc.8` in the commands below. The offline suite includes mixed-client hooks on synthetic payloads, an independent foreground process, a JSON stream and a real Git remote on disk. A successful run does not certify third-party clients, accounts or networks.
+
 Use the [RC8 release](https://github.com/sudokuprod/dispatch/releases/tag/v0.1.0-rc.8) for a specific, reproducible build. Download [dispatch-0.1.0-rc.8.zip](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.8/dispatch-0.1.0-rc.8.zip) and its [SHA-256 file](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.8/dispatch-0.1.0-rc.8.zip.sha256) into an empty directory. GitHub’s automatic source archives have a different layout and digest. **Code → Download ZIP** follows the branch.
 
 ## Run from the release archive

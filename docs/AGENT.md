@@ -1,6 +1,6 @@
 # Working with an agent
 
-Give Codex your normal task. The automatic feed uses structured local events. Explicit stage reports are optional. For other tools, [mix local and remote agents](#mix-local-and-remote-agents) without giving them access to the dashboard.
+Give your agent a normal task. Choose **Agent sources** in Dispatch for a project-specific command. You can [connect Claude Code or DeepSeek](AGENTS-SETUP.md), [watch a local process](#local-command), [follow a cloud branch](#cloud-branch) or [connect an event stream](#custom-event-stream). Codex discovery needs no additional setup.
 
 Use one trusted checkout per task. The developer runs Dispatch and approves the checkout. The agent works in that checkout. No agent configuration, hooks or plugins are installed.
 
@@ -38,19 +38,74 @@ For a custom review with named steps, use [an explicit session result](GUIDE.md#
 
 ## Mix local and remote agents
 
-Choose the integration by how the work arrives. A model name alone does not identify a session, a checkout or a completed test.
+A model name alone does not identify a session, a checkout or a completed test. Connect the tool that edits files. Keep the dashboard running. Connect each trusted checkout once and enable **Check when a connected agent finishes**. After an external completion, Dispatch checks the exact version and starts a preview when that check passes. A manual project waits for **Run check**. An agent's own test report and the independent project verdict have separate labels.
 
-| What you have | What to connect | What you see |
+| Source | Setup | Visible work |
 | --- | --- | --- |
-| Codex writing compatible local events | A trusted project folder | Session feed, automatic check on a recognized completion and a preview |
-| A local editor, CLI or agent using any model | One checkout per task | Local checks and previews. Optionally publish a short handoff with `report` |
-| A cloud job returning a branch or commit | Review the exact Git result in a separate local checkout | Evidence for the files checked locally. No remote transcript or automatic cloud status |
+| Codex | Compatible local index | Local sessions and recognized work events |
+| Claude Code | [Temporary launch or hooks](AGENTS-SETUP.md#claude-code) | Turns, permission requests, edits and shell checks |
+| DeepSeek TUI / Codewhale | [Enable hooks once](AGENTS-SETUP.md#deepseek-tui-and-codewhale) | TUI transitions, recognized shell receipts and Git changes |
+| Other local CLI | [Run in foreground](#local-command) | Process lifetime and observable checkout changes |
+| Cloud worker | [Follow a Git branch](#cloud-branch) | Delivered commits and files, plus any [streamed events](#custom-event-stream) |
+| Custom client | [Send JSON lines](#custom-event-stream) | Events supplied by your adapter |
 
-For example, a DeepSeek-backed client that writes files can work in a local checkout. A Claude Code user can hand off a Git branch. No provider credentials or cloud callbacks are required by Dispatch. It does not launch those services, fetch private branches or discover third-party sessions. For remote changes, review the source, dependencies and scripts before authorizing execution. A checkout can run code with your account.
+Examples use a checkout path. **Agent sources** can substitute an `@project-uuid` reference instead. Use the same user and state directory in all terminals. A source must be enabled for the checkout. After reconnecting a project, remove the old source and add it again.
+
+### Local command
+
+From the Dispatch folder, replace `my-agent` with your installed client and pass arguments after the separator.
+
+```sh
+python3 dispatch.py agent run --name "Local worker" /path/to/project -- my-agent
+```
+
+The client keeps its terminal, environment and account. Dispatch watches Git changes roughly once a second and again at exit. A successful process exit ends this run. An interactive process may span many turns. For per-turn checks or internal test results use hooks or an adapter. Use one process per checkout. A process that detaches can finish before its work does.
+
+### Cloud branch
+
+Use a **dedicated, clean checkout** with Git 2.29+ on a local branch other than main, master or trunk. Start it at a known ancestor of the remote result. Use **Add worktree** in Dispatch and prepare its dependencies. Check which repository `origin` names. Never enable this for an untrusted pull request. **You authorize future code from everyone who can write to this branch to run as your local account.**
+
+```sh
+python3 dispatch.py agent add cloud /path/to/review --remote origin --branch feature/search --name "Cloud search"
+```
+
+Type the remote branch name in the terminal after review. Only use `--trust-branch` for preapproved unattended runs. The dashboard checks the named remote periodically, about every 15 seconds plus Git operations. It fetches new commits and advances the local branch only by fast-forward. It does not push, reset a dirty tree, resolve conflicts or install dependencies. Keep local edits and other agents out of this checkout. If **Agent sources** shows a sync issue, stop the dashboard and inspect the local branch, uncommitted changes, remote access and history before rebinding.
+
+Supported transports include a local absolute Git path, public HTTPS without embedded credentials and SSH with an existing key and known host. SSH must work non-interactively. Dispatch polls your Git server. Your provider credentials stay in your client. For a service such as [Claude Code in the cloud](https://code.claude.com/docs/en/claude-code-on-the-web), use the branch where the service pushes work. A branch exposes changes after delivery. A branch alone cannot tell Dispatch what the remote worker did before pushing.
+
+### Custom event stream
+
+An adapter can consume a tool's native events or run on your side of an authenticated transport. Feed UTF-8 JSON lines to the local CLI. The example below assumes your own `my-adapter` command.
+
+```sh
+python3 dispatch.py agent add custom /path/to/project --name "Studio"
+my-adapter | python3 dispatch.py agent stream /path/to/project
+```
+
+Send one object per line, up to 1 MiB. Use a short opaque session ID, one `start` per turn and a unique optional `id` per event. Emit `edit` after a successful edit. In `command`, provide the actual exit code when known. Commands are parsed as data and never executed. Optional `output` is used transiently for test counts. Send only the relevant summary.
+
+```jsonl
+{"session":"run-42","type":"start","id":"a"}
+{"session":"run-42","type":"command","id":"b","command":"pytest","code":1}
+{"session":"run-42","type":"edit","id":"c","path":"src/search.py"}
+{"session":"run-42","type":"command","id":"d","command":"pytest","code":0}
+{"session":"run-42","type":"finish","id":"e"}
+```
+
+Other event types are `waiting` and `error`. Only `finish` schedules a project check on a local stream. To report remote progress on a checkout already bound with `agent add cloud`, use `my-adapter | python3 dispatch.py agent stream /path/to/review --cloud`. Send one worker's events per branch in order. Remote events share the branch session. A remote finish waits for a new Git delivery. A reported revision or successful command cannot authorize a preview.
+
+### Remove a source
+
+```sh
+python3 dispatch.py agent list
+python3 dispatch.py agent remove SOURCE_ID
+```
+
+This removes the binding and recorded agent events. It leaves the connected project, Git files, client settings and existing project check in place. Stop previews and remove any client hooks you installed. To disable the project too, disconnect it.
 
 ### Review two different sources
 
-For an occasional review, bring each trusted version into a separate checkout with your usual Git workflow. Connect each folder in **Projects** and clear **Check after Codex finishes a turn**. The first check still runs on connection. Choose **Run check** after further changes. **Side by side** shows both previews.
+For an occasional review, bring each trusted version into a separate checkout with your usual Git workflow. Connect each folder in **Projects** and clear **Check when a connected agent finishes**. The first check still runs on connection. Choose **Run check** after further changes. **Side by side** shows both previews.
 
 To label the agents and their handoffs, use an explicit task board instead. From the Dispatch directory, point `init` at your trusted project. This example assumes a dedicated `public/` folder and a project test script named `check.py`. Replace those commands with your own.
 

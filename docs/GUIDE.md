@@ -1,6 +1,6 @@
 # Using Dispatch
 
-[Connect a project](#connect-a-project) · [Codex sessions](#review-codex-sessions) · [Demo](#try-two-worktrees-in-one-command) · [Troubleshooting](#limits-and-troubleshooting)
+[Connect a project](#connect-a-project) · [Agent sources](AGENT.md#mix-local-and-remote-agents) · [Codex sessions](#review-codex-sessions) · [Demo](#try-two-worktrees-in-one-command) · [Troubleshooting](#limits-and-troubleshooting)
 
 Start in the [Dispatch folder](../README.md#try-the-demo). For your own projects, run `python3 dispatch.py`. On macOS you can also open **Dispatch.command**. The browser opens on `127.0.0.1`. Use `--no-open` to print the URL instead. Press Ctrl+C to stop the server and its previews.
 
@@ -57,7 +57,7 @@ A **project check** means the approved command exited successfully. Review its c
 
 The CLI saves an incomplete connection and exits with status 2 when preparation is needed. After setup run `python3 dispatch.py recheck /path/to/app` to explicitly run the approved check, or use the dashboard.
 
-**Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Clear **Check after Codex finishes a turn** or use `connect --no-auto` to disable completion-triggered checks. Both modes run the first check at connection if the checkout is ready. Use `inspect` for a read-only suggestion. A CLI connection leaves preview startup to **Start preview** in the dashboard. While the dashboard runs, it looks for a recent, timestamped Codex completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](../SECURITY.md).
+**Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Clear **Check when a connected agent finishes** or use `connect --no-auto` to disable completion-triggered checks. Both modes run the first check at connection if the checkout is ready. Use `inspect` for a read-only suggestion. A CLI connection leaves preview startup to **Start preview** in the dashboard. For a [connected external agent](AGENT.md#mix-local-and-remote-agents), a successful completion check starts its preview. For Codex, the dashboard looks for a recent, timestamped completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](../SECURITY.md).
 
 ```sh
 python3 dispatch.py projects

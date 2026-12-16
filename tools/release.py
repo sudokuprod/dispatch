@@ -28,7 +28,12 @@ dispatch.py
 dispatch_core/__init__.py
 dispatch_core/activity.py
 dispatch_core/activity_feed.py
+dispatch_core/agent_cli.py
+dispatch_core/agent_hooks.py
+dispatch_core/agents.py
 dispatch_core/board.py
+dispatch_core/branch_agent.py
+dispatch_core/branch_monitor.py
 dispatch_core/codex.py
 dispatch_core/command_events.py
 dispatch_core/companion.py
@@ -51,6 +56,7 @@ dispatch_core/static_site.py
 dispatch_core/timeline.py
 dispatch_core/workspace.py
 docs/AGENT.md
+docs/AGENTS-SETUP.md
 docs/ARCHITECTURE.md
 docs/DESIGN.md
 docs/GUIDE.md
@@ -68,7 +74,12 @@ example/check.py
 example/tide.html
 tests/__init__.py
 tests/test_activity_feed.py
+tests/test_agent_hooks.py
 tests/test_agent_interop.py
+tests/test_branch_agent.py
+tests/test_cloud_dashboard.py
+tests/test_external_agents.py
+tests/test_mixed_dashboard.py
 tests/test_first_run.py
 tests/test_check_history.py
 tests/test_command_events.py

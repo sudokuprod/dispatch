@@ -16,8 +16,10 @@ from datetime import datetime
 from pathlib import Path
 
 from .activity import _open
+from .agents import Agents
+from .branch_monitor import BranchMonitor
 from .codex import _text
-from .handoffs import Handoffs
+from .handoffs import ChangedAfterTurn, Handoffs
 from .projects import Projects
 from .source import git
 
@@ -141,8 +143,11 @@ class Connections:
         self.codex = codex
         self.stop = threading.Event()
         self.lock = threading.Lock()
+        self.agents = Agents(directory)
+        self.branches = BranchMonitor(self.agents, self.stop)
         self.jobs = {}
         self.errors = set()
+        self.blocked_turns = {}
         self.first_previews = {}
         self.monitor = None
 
@@ -156,16 +161,33 @@ class Connections:
         attribution = dict(owner=owner, turn=turn, completed=completed, automatic=bool(turn),
                            connected=project["connected"])
         label = _summary(project)
+        expected = None
+        summary = "Checked after Codex completed a turn." if turn else "Checked from the connected checkout."
+        if turn and turn.startswith("agent:"):
+            event = self.agents.get()["sessions"].get(owner)
+            if not event or event.get("turn") != turn[6:]:
+                return
+            expected = (event["rev"], event["stamp"], event["branch"])
+            start_preview = True
+            summary = "Checked after the agent finished."
+
+        def allowed():
+            if self.stop.is_set() or not self._live(project):
+                return False
+            if expected:
+                latest = self.agents.get()["sessions"].get(owner, {})
+                return latest.get("turn") == turn[6:]
+            return True
 
         def run(argv, root, env, sink):
-            if self.stop.is_set() or not self._live(project):
+            if not allowed():
                 return "cancelled"
             return run_check(argv, root, env, self.stop, sink)
         return self.results.publish(
             key, Path(project["root"]), project["commands"],
-            "Checked after Codex completed a turn." if turn else "Checked from the connected checkout.",
+            summary, expected_snapshot=expected,
             attribution=attribution, identity=project["identity"], runner=run,
-            preview_allowed=(lambda: not self.stop.is_set() and self._live(project)) if start_preview else None,
+            preview_allowed=allowed if start_preview else None,
             steps=[(label, project["commands"]["check"])],
         )
 
@@ -204,9 +226,11 @@ class Connections:
         def work():
             try:
                 self.check(project, owner, turn, completed, start_preview=start_preview)
-            except (ValueError, OSError):
+            except (ValueError, OSError) as exc:
                 with self.lock:
                     self.errors.add(key)
+                    if isinstance(exc, ChangedAfterTurn):
+                        self.blocked_turns[key] = turn
             finally:
                 with self.lock:
                     _, latest, launch = self.jobs.pop(key)
@@ -218,6 +242,12 @@ class Connections:
         self.jobs[key] = worker, project, start_preview
         worker.start()
 
+    def index(self):
+        locations = {}
+        view = self.codex.view(locations=locations)
+        self.agents.extend(view, locations)
+        return view, locations
+
     def scan(self):
         projects = self.registry.list()
         live = self.registry.matches({p["id"]: p["root"] for p in projects})
@@ -228,8 +258,7 @@ class Connections:
                     self.first_previews.pop(key)
         if not any(p["auto"] for p in projects):
             return
-        locations = {}
-        view = self.codex.view(locations=locations)
+        view, locations = self.index()
         if view["state"] != "connected":
             return
         matches = self.registry.matches({key: loc[0] for key, loc in locations.items()})
@@ -246,7 +275,11 @@ class Connections:
             for row in rows:
                 if row["status"] != "done" or row["updated"] < int(project["connected"]):
                     continue
-                event = _completion(self.codex.home / "sessions", locations[row["id"]][1])
+                location = locations[row["id"]][1]
+                if isinstance(location, dict):
+                    event = (location["time"], "agent:" + location["turn"])
+                else:
+                    event = _completion(self.codex.home / "sessions", location)
                 if event and project["connected"] < event[0] <= time.time() + 5:
                     candidates.append((*event, row["id"]))
             if not candidates:
@@ -255,7 +288,18 @@ class Connections:
             if len(candidates) > 1 and candidates[0][0] == candidates[1][0]:
                 continue  # Concurrent edits cannot be attributed by a timestamp tie.
             at, turn, owner = candidates[0]
-            if any(row["id"] != owner and row["updated"] >= int(at) for row in rows):
+            with self.lock:
+                if self.blocked_turns.get(key) == turn:
+                    continue
+            def conflict(row):
+                if row["id"] == owner:
+                    return False
+                evidence = locations[row["id"]][1]
+                if isinstance(evidence, dict):
+                    return evidence["time"] >= at
+                return row["updated"] >= int(at)
+
+            if any(conflict(row) for row in rows):
                 continue
             try:
                 prior = self.results.metadata(key)
@@ -280,9 +324,11 @@ class Connections:
                 self.stop.wait(2)
         self.monitor = threading.Thread(target=loop, name="dispatch-checkouts", daemon=True)
         self.monitor.start()
+        self.branches.start()
 
     def close(self):
         self.stop.set()
+        self.branches.close()
         if self.monitor:
             self.monitor.join(timeout=3)
         with self.lock:

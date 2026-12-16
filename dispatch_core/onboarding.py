@@ -93,7 +93,7 @@ def _suggest(args):
     auto = not args.no_auto
     print("Allow this checkout to run local code with your account, including future edits.")
     print("Run the first check on connection when dependencies are ready.")
-    print("Then check after Codex finishes a turn." if auto else "Then check only on request.")
+    print("Then check after a connected agent finishes." if auto else "Then check only on request.")
     if not args.yes:
         if not sys.stdin.isatty():
             raise ValueError("Review the commands first, then use --yes for non-interactive setup.")

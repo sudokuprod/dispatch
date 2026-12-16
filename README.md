@@ -2,7 +2,9 @@
 
 **Review two agents’ changes side by side.** Give each agent a Git worktree. Open both versions, see which revision passed and stop one preview while the other keeps running.
 
-Dispatch runs locally. Codex sessions get an automatic activity feed. Other agents can share work through [Git and the task board](docs/AGENT.md#mix-local-and-remote-agents).
+Dispatch runs locally. Follow Codex, [Claude Code and DeepSeek TUI](docs/AGENTS-SETUP.md), other command-line agents and [trusted cloud branches](docs/AGENT.md#cloud-branch). Review the files and test results each client reports alongside a separate check of the actual checkout.
+
+**RC9 preview.** The new Agent sources panel is in this checkout and the RC9 candidate archive. The public RC8 archive below supports automatic Codex discovery and manual handoffs.
 
 **[Download RC8 ZIP](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.8/dispatch-0.1.0-rc.8.zip)** · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
 
@@ -49,11 +51,13 @@ The dashboard opens in your browser and discovers local Codex sessions when a co
 
 1. Choose **Connect project → Choose folder** or use **Choose folder** on the welcome screen. Pick a trusted Git checkout with at least one commit.
 2. Review the suggested commands. **Trust and connect** runs project code as your user, including future edits. [Review the permissions](SECURITY.md) before approving.
-3. Leave both options on. Dispatch checks the project, starts a local preview if the check passes and checks again after a Codex turn. Choose **Open preview** to use the app.
+3. Leave both options on. Dispatch checks the project, starts a local preview if the check passes and checks again after a recognized agent completion. Choose **Open preview** to use the app.
 
 Dispatch recognizes static sites and common Next.js, Vite and Astro projects, including dev scripts with a fixed port. Have your app’s dependencies ready. Dispatch assigns its own port without editing your files or installing packages.
 
 **Another stack?** Choose **Use the terminal**. Enter the project folder and paste the generated command in a terminal in the Dispatch folder. Supply any missing commands at the prompts. After approval, choose **Start preview** and then **Open preview**. [See a custom setup](docs/GUIDE.md#what-runs).
+
+**Other clients?** Open **Agent sources**, select the connected project and copy the command for your client. Run it in the Dispatch folder. [Choose a source](docs/AGENT.md#mix-local-and-remote-agents) or [build an adapter](docs/AGENT.md#custom-event-stream). Remote branches require separate approval because incoming code can execute locally.
 
 **Two agents?** Choose **Add worktree**. This creates a sibling checkout from the latest commit. Open a separate agent or chat in each folder and give it a task. If you see **Setup needed**, prepare dependencies in that folder. Choose **Run check** when it says **Ready to check**, then compare under **Side by side**.
 

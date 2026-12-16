@@ -98,7 +98,7 @@ function checkoutCard(project) {
     el('.related').hidden = !linked;
     if (linked) {
       el('.related').href = '#session/' + linked.id;
-      el('.related bdi').textContent = labels[linked.status] + ' · ' + linked.title;
+      el('.related bdi').textContent = labels[linked.status] + ' · ' + labeledSession(linked);
       el('.related').dataset.state = linked.status;
     }
     el('.version-branch code').textContent = branch;
@@ -236,11 +236,11 @@ function updateSetup(data) {
   const visible = new Set(projects.map(p => p.id));
   const hasSessions = Boolean(data.sessions?.length);
   const empty = !projects.length && !hasSessions;
-  $('#source').textContent = data.state === 'connected' ? 'Local Codex' : 'Local only';
+  showSources(data);
   $('#connect-actions').hidden = empty;
   if (!demoBusy) showDemo(data.demoUrl);
-  $('#dashboard-title').textContent = empty ? 'Compare live branches' : !projects.length ? 'Codex sessions' : 'Projects';
-  $('#codex-title').hidden = !projects.length && hasSessions;
+  $('#dashboard-title').textContent = empty ? 'Compare live branches' : !projects.length ? 'Agent sessions' : 'Projects';
+  $('#sessions-title').hidden = !projects.length && hasSessions;
   if (welcome !== empty || (projects.length && !connectedCards.size)) {
     welcome = empty;
     toggleSetup(empty);

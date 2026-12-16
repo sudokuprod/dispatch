@@ -29,13 +29,61 @@
         </svg>Dispatch
       </strong>
       <a data-switch hidden href="/worktrees">Worktrees</a>
-      <span id="source">Local Codex</span>
+      <div id="source">
+        <button id="agents-toggle" aria-expanded="false" aria-controls="agents" aria-label="Agent sources" aria-describedby="source-state">
+          <span id="source-alert" hidden></span>
+          <span><span class="agent-prefix">Agent </span>sources</span>
+        </button>
+        <bdi id="review-agent" hidden></bdi>
+      </div>
       <button id="theme" class="icon" aria-label="Switch theme"></button>
     </div>
   </header>
   <main class="wrap">
     <p id="startup-hint" role="status">If this page stays here, keep Dispatch running and open the latest address printed in its terminal.</p>
     <div id="overview">
+      <section id="agents" aria-label="Agent sources" hidden>
+        <div>
+          <h2>Sources</h2>
+          <p id="source-state" role="status">Checking sources…</p>
+          <ul id="source-list"></ul>
+        </div>
+        <div>
+          <h2>Connect an agent</h2>
+          <div id="agent-target" hidden>
+            <label for="agent-project">Connected project</label>
+            <select id="agent-project" aria-describedby="agent-guide"></select>
+          </div>
+          <p id="agent-guide" role="status">Connect a trusted project first to get commands for that folder.</p>
+          <p>With automatic checks on, Dispatch starts a local preview after an external agent’s work passes.</p>
+          <details>
+            <summary>Codex</summary>
+            <p>Start a chat in the connected folder. Dispatch reads the local Codex index automatically, including sessions that use other models.</p>
+          </details>
+          <details>
+            <summary>Claude Code</summary>
+            <p>For one session without changing settings, use this in a project without Dispatch hooks.</p>
+            <code data-copy="Claude Code launch">python3 dispatch.py agent launch claude /path/to/project</code>
+            <p>To keep tracking future sessions, use this instead. Merge the printed hooks into the project’s <code>.claude/settings.local.json</code> and restart Claude Code.</p>
+            <code data-copy="Claude Code setup">python3 dispatch.py agent add claude /path/to/project</code>
+          </details>
+          <details>
+            <summary>DeepSeek TUI (Codewhale)</summary>
+            <p>Merge the printed hooks into <code>~/.codewhale/config.toml</code> and restart the client. Dispatch only accepts events from the registered folder.</p>
+            <code data-copy="DeepSeek TUI setup">python3 dispatch.py agent add deepseek /path/to/project</code>
+          </details>
+          <details>
+            <summary>Local command</summary>
+            <p>Replace <code>my-agent</code> with your agent’s command before running.</p>
+            <code data-copy="local agent">python3 dispatch.py agent run /path/to/project -- my-agent</code>
+          </details>
+          <details>
+            <summary>Cloud agent via Git</summary>
+            <p>Choose a clean, dedicated worktree. Replace <code>feature</code> and <code>origin</code> with a trusted branch and remote. Incoming code runs as your user.</p>
+            <code>python3 dispatch.py agent add cloud /path/to/project --branch feature --remote origin</code>
+          </details>
+        </div>
+      </section>
       <div class="intro">
         <h1 id="dashboard-title">Projects</h1>
         <div id="connect-actions" hidden>
@@ -100,7 +148,7 @@
         </div>
       </section>
     <div class="session-head">
-      <h2 id="codex-title">Codex sessions</h2>
+      <h2 id="sessions-title">Agent sessions</h2>
       <span id="sync"></span>
     </div>
     <div class="tools" hidden>
@@ -112,7 +160,7 @@
       </div>
       <label class="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
-        <input type="search" id="search" placeholder="Search sessions, projects or branches" aria-label="Search sessions, projects or branches" autocomplete="off" spellcheck="false">
+        <input type="search" id="search" placeholder="Search sessions, agents or projects" aria-label="Search sessions, agents or projects" autocomplete="off" spellcheck="false">
       </label>
     </div>
     <p id="announce" class="sr" role="status"></p>
@@ -122,7 +170,7 @@
       <button class="primary" hidden></button>
     </div>
     <ol id="sessions" aria-label="Sessions in order of attention"></ol>
-    <p id="about">Activity is estimated from local events. Select a session to see its stages and checks.</p>
+    <p id="about">Select a session to see its activity and the checks Dispatch ran on the project.</p>
     </div>
     <div id="review" hidden>
       <div class="review-nav">
@@ -154,8 +202,10 @@
                 <summary>How to attach a result</summary>
                 <p>Choose Connect project on the main screen and select this checkout. You can also use the terminal.</p>
                 <code>python3 dispatch.py connect /path/to/project</code>
-                <p>To link the current version now, run this inside the agent session from the connected checkout.</p>
-                <code>python3 /path/to/dispatch.py recheck</code>
+                <div id="codex-recheck">
+                  <p>To link the current version now, run this inside the Codex session from the connected checkout.</p>
+                  <code>python3 /path/to/dispatch.py recheck</code>
+                </div>
               </details>
             </section>
             <section id="evidence" aria-labelledby="check-title">
@@ -197,7 +247,7 @@
     <dl><dt>Preview</dt><dd id="suggested-preview"></dd>
         <dt id="check-label">Check</dt><dd id="suggested-check"></dd></dl>
     <p>Connecting runs the first check when dependencies are ready. Project code runs as your user, including future edits.</p>
-    <label><input id="auto-check" type="checkbox" checked> Check after Codex finishes a turn</label>
+    <label><input id="auto-check" type="checkbox" checked> Check when a connected agent finishes</label>
     <label><input id="auto-preview" type="checkbox" checked> Start preview when the first check passes</label>
     <div class="modal-actions"><button id="reject" autofocus>Cancel</button><button id="approve" class="primary">Trust and connect</button></div>
   </dialog>
@@ -243,7 +293,7 @@
     <li>
       <div class="identity">
         <a class="open"><bdi></bdi></a>
-        <div class="meta"><bdi class="project"></bdi><span class="branch"><code></code></span></div>
+        <div class="meta"><bdi class="agent-name"></bdi><bdi class="project"></bdi><span class="branch"><code></code></span></div>
       </div>
       <div class="progress">
         <span class="state"></span>

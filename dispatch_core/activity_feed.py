@@ -207,11 +207,15 @@ class WorkFeed:
             rows, clipped = self._read(log, checkout, owner)
         except (OSError, ValueError, TypeError):
             rows, clipped = [], False
-        # The result card remains the sole authority on freshness. A timestamp
-        # on a historical verification says only when that command ran.
-        merged = list(rows)
-        for verification in _verifications(history, smoke):
-            index = next((i for i, row in enumerate(merged)
-                          if row["at"] and row["at"] > verification["at"]), len(merged))
-            merged.insert(index, verification)
-        return dict(entries=merged[-_ENTRIES:], truncated=clipped or len(merged) > _ENTRIES)
+        return merge_checks(rows, clipped, history, smoke)
+
+
+def merge_checks(rows, clipped, history, smoke):
+    # The result card remains the sole authority on freshness. A timestamp
+    # on a historical verification says only when that command ran.
+    merged = list(rows)
+    for verification in _verifications(history, smoke):
+        index = next((i for i, row in enumerate(merged)
+                      if row["at"] and row["at"] > verification["at"]), len(merged))
+        merged.insert(index, verification)
+    return dict(entries=merged[-_ENTRIES:], truncated=clipped or len(merged) > _ENTRIES)

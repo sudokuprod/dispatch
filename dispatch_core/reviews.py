@@ -62,8 +62,7 @@ class SessionReviews:
         return None
 
     def _index(self):
-        locations = {}
-        view = self.codex.view(locations=locations)
+        view, locations = self.connections.index()
         if view["state"] == "connected":
             self.local.pool.prune_sessions(locations)
         return view, locations
@@ -140,7 +139,12 @@ class SessionReviews:
             # A writer can finish while this request is assembling the feed.
             if not any(row["at"] == result["check"]["at"] for row in history):
                 history.append(result["check"])
-        feed = self.feed.read(log, checkout, key, history, smoke=bool(matched and matched["smoke"]))
+        smoke = bool(matched and matched["smoke"])
+        if isinstance(log, dict):
+            feed = self.connections.agents.feed(key, history, smoke)
+            return dict(row, result=result, feed=feed, projectId=matched["id"] if matched else None,
+                        stages=[], stageSource="events", updates=[], updateHistory=[])
+        feed = self.feed.read(log, checkout, key, history, smoke=smoke)
         stages = self.local.stages(key)
         if self.companion:
             stages = self.companion.stages(key) + stages

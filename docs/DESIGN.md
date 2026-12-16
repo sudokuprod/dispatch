@@ -1,6 +1,6 @@
 ---
 name: Dispatch
-description: Follow local Codex sessions and review two Git worktrees.
+description: Follow local and cloud agents and review two Git worktrees.
 colors:
   bg: "#191b1f"
   surface: "#22252a"
@@ -57,6 +57,8 @@ components:
 
 **Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. Search and keyboard focus survive polling. Keep synthetic data behind an explicit demo action.
 
+**Multiple agents, 16 December 2026.** The owner wants local and cloud agents to appear in the same list with their work, checks and previews. Identify the source on the project, in each session row and beside its timeline events. Keep Dispatch verification separate from the agent’s own reports. Search includes the agent name. Show the Codex deep link only for Codex sessions. Keep **Agent sources** in the masthead with status and setup instructions available on demand. The browser never configures hooks or approves an incoming cloud branch.
+
 **Session review decision, 16 December 2026.** The owner wants to open previews and see stages and checks directly from the session. Selecting a row now opens [the session review](../web/review.js). Keep the direct link to Codex in the header. Give **Open preview** the blue primary action, keep its version and independent check nearby, and place the work timeline beside it. At narrow widths, stack result, checks and stages in that order. Show **Details** for sessions without a registered result and **View result** for registrations. Connection loss hides stale controls.
 
 An engineer reviewing two changes needs to spot the open question, identify the exact checkout that passed and open either version. Keep each task’s branch, check and preview controls together. The masthead identifies synthetic demo tasks or local CLI reports.
@@ -102,6 +104,7 @@ At 53rem and below, stack tasks with questions first. Review puts its queue abov
 
 - Begin with no session index. Open and end the disposable demo. Review a proposal, cancel once and then approve it. Create a second checkout via **Add worktree**. Inspect both cards and test the waiting link with the keyboard. Start both previews, open one from the associated session, edit its source, recheck, restart and stop it. Confirm the other still responds.
 
+- Open **Agent sources**, inspect enabled, inactive and unavailable sources, expand setup instructions with the keyboard and dismiss them. Filter a synthetic mixed list by agent name, review a local agent and a cloud agent and compare their events to the Dispatch check. Verify that only Codex has a chat link, including after navigating back and opening a different session.
 - Open the session list with a changing synthetic index. Check sorting, search, missing logs, empty and disconnected states, automatic recovery and keyboard focus when a row moves. Keep real conversations out of captures.
 - Compare both layouts in both themes at 1600, 1000 and 390px. Try long names, enlarged text and keyboard navigation. Keep focus visible across updates.
 - Start both previews. Stop one and verify the other still opens. Check launch progress, failure and retry.

@@ -5,10 +5,17 @@ Dispatch is a single-user review tool for a trusted workstation. Use the most re
 ## Before connecting a checkout
 
 - Review its contents, Git configuration, dependency scripts and the proposed actions in the confirmation dialog or terminal. The dialog labels built-in static serving and smoke checks in plain English. Connection authorizes local execution as you, including future edits. A checkout can read your files and use the network. Only connect projects and agents you trust.
-- Clear **Check after Codex finishes a turn** or use `connect --no-auto` to check only on connection and explicit requests. Use `inspect` to read suggestions without starting commands. Disconnect before checking out untrusted changes. Stop the dashboard first if a check is in progress. Disconnecting forgets the registration and leaves files, branches and historical check records on disk.
+- Clear **Check when a connected agent finishes** or use `connect --no-auto` to check only on connection and explicit requests. Use `inspect` to read suggestions without starting commands. Disconnect before checking out untrusted changes. Stop the dashboard first if a check is in progress. Disconnecting forgets the registration and leaves files, branches and historical check records on disk.
 - Use a dedicated test account for sensitive work. Keep credentials out of commands, paths, plan text, labels and review instructions. Filters catch only some patterns. The detector never installs dependencies. Offline npm settings do not isolate arbitrary programs.
 - Serve a dedicated public directory on 127.0.0.1. The included HTML server limits file types and paths. It cannot identify private content inside an allowed file. An app's own server has its own access rules.
 - Keep the dashboard and previews local. Never bind a preview to all interfaces, forward a port or place the dashboard behind a public proxy. The browser checks are no protection against another process on your machine.
+
+## Agent connections
+
+- Native hooks run locally as the client user. Generate them in a trusted, stable Dispatch folder. Commands include absolute local paths. Keep generated configuration out of version control. The foreground launcher passes the terminal and user environment to your installed client. Each client controls what it sends to its provider.
+- Local adapter events are claims. Another process with access to the same account could submit them. A completion may trigger the already approved checkout commands. Only Dispatch’s own fresh check controls a preview. The dashboard accepts no hook payloads, repository addresses or shell commands.
+- Cloud mode uses **outbound Git access** to the chosen remote while the dashboard runs. Before trusting a branch, review who can push there and the code they can change. Incoming changes may execute immediately as your user, including through a live development server. Branch pinning and fast-forward checks protect continuity, not code safety. Use an isolated account or VM. Never point it at unknown contributions. Review changes manually if this level of trust is inappropriate.
+- To revoke access, stop the dashboard and any foreground clients, remove the source with `agent remove`, remove your client hooks and disconnect the project. Removing a source cannot undo a checkout update or terminate a command already running.
 
 ## Browser controls
 
