@@ -203,7 +203,10 @@
   align-items:center; column-gap:.75rem; font-size:var(--text-ui); min-height:3.25rem; padding:.25rem 0 }
 .run-log li > * { min-width:0 }
 .run-log .caption { grid-column:1/-1; margin-bottom:.5rem }
-.run-log a { justify-self:start }
+/* Let the link size to its text. A stretched grid cell with an inline flex
+   SVG can acquire an intrinsic square height in narrow Safari windows. */
+.run-log a { display:block; justify-self:start; width:fit-content; line-height:1.4; padding-block:.75rem }
+.run-log a svg { margin-left:.5rem; vertical-align:middle }
 .run-log li > :nth-child(5) { justify-self:end; text-align:right }
 .run-log li > :nth-child(5) svg { flex:none }
 .import-help { margin-top:.25rem }
