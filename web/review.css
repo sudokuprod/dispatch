@@ -71,3 +71,45 @@
   #port { margin-left: 0 }
   #summary { font-size: 1rem }
 }
+
+.feed-head, #activity-feed > li > div, #activity-feed ul li {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .75rem
+}
+.feed-head { align-items: center }
+#feed-toggle { color: var(--action); padding-inline: .5rem; margin-block: -.3rem }
+#feed-summary, #feed-limit, .event-detail, .event-problem {
+  color: var(--muted); font-size: .9375rem; font-variant-numeric: tabular-nums
+}
+#feed-summary { margin-top: .5rem }
+#activity-feed, #activity-feed ul { margin: 0; padding: 0; list-style: none }
+#activity-feed { margin-top: 1.15rem }
+#activity-feed > li { position: relative; padding: 0 0 1.1rem 1.4rem; --marker: var(--muted) }
+#activity-feed > li::before {
+  content: ""; position: absolute; left: 0; top: .48rem; width: .56rem; height: .56rem;
+  border-radius: 50%; border: 1.5px solid var(--marker); box-sizing: border-box
+}
+#activity-feed > li:has(+ li:not([hidden]))::after {
+  content: ""; position: absolute; left: .25rem; top: 1.24rem; width: 1px;
+  height: calc(100% - 1rem); background: var(--line)
+}
+#activity-feed > li:is([data-kind=check],[data-kind=verification])[data-state=pass] { --marker: var(--ok) }
+#activity-feed > li[data-state=fail] { --marker: var(--bad) }
+#activity-feed > li[data-state=running], #activity-feed > li[data-kind=files]:not([data-state=fail]) { --marker: var(--action) }
+#activity-feed > li[data-state=stopped] { --marker: var(--wait) }
+#activity-feed > li:not([data-kind=turn])::before { background: var(--marker) }
+#activity-feed strong { font-weight: 590; flex: 1 1 10rem }
+#activity-feed [data-kind=turn] strong { color: var(--muted); font-weight: 480 }
+.event-source { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.event-state { font-weight: 570; color: var(--marker) }
+.event-problem { color: var(--ink) }
+.event-fact { white-space: nowrap }
+#activity-feed ul li { padding-top: .3rem; font-size: .875rem }
+#activity-feed code { flex: 1 1 12rem; min-width: 0; unicode-bidi: isolate }
+#activity-feed ul li > span { display: flex; gap: .55rem; flex-wrap: wrap; color: var(--muted) }
+#activity-feed .file-action { text-transform: capitalize }
+#activity-feed .added, #activity-feed .removed { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+#activity-feed .added { color: var(--ok) }
+#activity-feed .removed { color: var(--bad) }
+#activity-feed summary { color: var(--action); font-size: .9375rem }
+#feed-limit { margin-bottom: 1rem }
+#stage-source:not([hidden]) { border-top: 1px solid var(--line); padding-top: 1rem; color: var(--ink); font-weight: 580 }

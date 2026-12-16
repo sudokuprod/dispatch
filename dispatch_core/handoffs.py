@@ -13,6 +13,7 @@ import subprocess
 import time
 import uuid
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -24,6 +25,7 @@ from .workspace import label, now
 
 _LIMIT = 128 * 1024
 _HISTORY = 12
+_CHECK_HISTORY = 8
 _MAX_STEPS = 12
 _PRIVATE = re.compile(
     r"(?<![\w.-])~?/|\\|://|\bwww\.|\b(?:mailto|file|data):|"
@@ -149,6 +151,34 @@ def _attribution(record):
     return data
 
 
+def _completed_checks(record):
+    """Select bounded facts only. Never copy a recipe, output or free-form diagnostic."""
+    prior = record.get("history")
+    rows = prior[-_CHECK_HISTORY:] if isinstance(prior, list) else []
+    if record.get("state") in ("pass", "fail"):
+        rows.append(dict(record, stamp=record["version"]["stamp"]))
+    checks = []
+    for row in rows:
+        if not isinstance(row, dict) or row.get("state") not in ("pass", "fail"):
+            continue
+        at, ms, stamp = row.get("at"), row.get("ms"), row.get("stamp")
+        if (type(ms) is not int or not 0 <= ms <= 86400000
+                or not isinstance(stamp, str) or not re.fullmatch(r"[a-f0-9]{64}", stamp)
+                or not isinstance(at, str) or not re.fullmatch(r"[0-9T:.-]{19,26}\+00:00", at)):
+            continue
+        try:
+            datetime.fromisoformat(at)
+        except ValueError:
+            continue
+        check = dict(state=row["state"], at=at, ms=ms, stamp=stamp)
+        if row["state"] == "fail":
+            problem = describe(row.get("problem"))
+            check["problem"] = {k: problem[k] for k in ("category", "code", "passed", "failed", "line")
+                                if k in problem}
+        checks.append(check)
+    return checks
+
+
 def _stamp(record):
     # A running preview also depends on the selected command and route.
     parts = record["version"], record["preview"], record["route"]
@@ -226,8 +256,6 @@ class Handoffs:
             raise ValueError(_INVALID) from None
 
     def stage(self, session: str, text: str):
-        from datetime import datetime, timezone
-
         text = _text(text, 240)
         with self._directory(session, write=True) as directory:
             with _lock(directory, session + ".stages", writer=True, wait=True):
@@ -258,6 +286,27 @@ class Handoffs:
             if not record or record["session"] != session:
                 return {}
             return dict(_attribution(record), at=record["at"], state=record["state"])
+
+    def history(self, project, owner, *, include_last=False):
+        """Keep historical evidence separate from the current preview authorization."""
+        key = project["id"]
+        with self._directory(key) as directory:
+            if directory is None or not owner:
+                return []
+            record = self._result_record(directory, key, project)
+            if not record or record["session"] != key or _attribution(record).get("owner") != owner:
+                return []
+            checks = _completed_checks(record)
+            for i, check in enumerate(checks):
+                stamp = check.pop("stamp")
+                if i + 1 < len(checks):
+                    next_check = checks[i + 1]
+                    check.update(changedBeforeNext=stamp != next_check["stamp"], nextAt=next_check["at"])
+                if check["state"] == "fail":
+                    check["problem"] = describe(check["problem"])
+            if not include_last and record["state"] in ("pass", "fail"):
+                checks = checks[:-1]
+            return checks[-_CHECK_HISTORY:]
 
     def problem(self, session, expected=None):
         """Return a current failure hint to the CLI without starting a preview pool."""
@@ -293,8 +342,16 @@ class Handoffs:
                         else:
                             # Preserve the latest observed completion across manual retries.
                             attribution.update(turn=previous.get("turn"), completed=previous.get("completed"))
+                        # A different chat, a new approval or an unowned setup check starts fresh.
+                        if (attribution.get("owner") and previous.get("owner") == attribution["owner"]
+                                and prior["session"] == session and prior["version"]["identity"] == identity
+                                and prior["version"]["root"] == str(root)):
+                            record["history"] = _completed_checks(prior)[-_CHECK_HISTORY:]
                     record["attribution"] = attribution
-                record.update(version=snapshot(root), state="running", at=now(), ms=None)
+                version = snapshot(root)
+                # Several rapid retries can share a second. Preserve their order in the feed.
+                at = datetime.now(timezone.utc).isoformat(timespec="microseconds") if attribution else now()
+                record.update(version=version, state="running", at=at, ms=None)
                 if identity and record["version"]["identity"] != identity:
                     raise ValueError("Checkout replaced. Reconnect it explicitly.")
                 _write(directory, session + ".json", record)

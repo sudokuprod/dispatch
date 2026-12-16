@@ -6,6 +6,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
+from .activity_feed import WorkFeed
 from .codex import CodexSessions
 from .companion import Companion
 from .handoffs import Handoffs
@@ -24,6 +25,7 @@ def local_handoffs(pool):
 class SessionReviews:
     def __init__(self, board, pool):
         self.codex = CodexSessions()
+        self.feed = WorkFeed(self.codex.home / "sessions")
         self.local = local_handoffs(pool)
         self.board = board
         from .connections import Connections
@@ -128,12 +130,19 @@ class SessionReviews:
             raise LookupError("Unknown session")
         cwd, log = locations[key]
         matched = self.connections.registry.match(cwd) if cwd else None
+        checkout = matched["root"] if matched else cwd
         if sum(path == cwd for path, _ in locations.values()) > 1:
             cwd = ""  # A shared folder alone cannot identify a session's check.
         tasks = self._tasks(locations)
         result = self._result(key, cwd, tasks, action, expected, self.connections.owners(locations))
+        history = self.connections.history(matched, key, include_last=True) if matched else []
+        if result and result["kind"] == "connected" and result["check"]["state"] == "running":
+            # A writer can finish while this request is assembling the feed.
+            if not any(row["at"] == result["check"]["at"] for row in history):
+                history.append(result["check"])
+        feed = self.feed.read(log, checkout, key, history, smoke=bool(matched and matched["smoke"]))
         stages = self.local.stages(key)
         if self.companion:
             stages = self.companion.stages(key) + stages
-        return dict(row, result=result, projectId=matched["id"] if matched else None,
+        return dict(row, result=result, feed=feed, projectId=matched["id"] if matched else None,
                     **timeline(self.codex.home / "sessions", log, stages))

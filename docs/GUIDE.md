@@ -70,13 +70,24 @@ Reconnect to change approved commands. For a built-in static site, stop Dispatch
 ![The local session list with a waiting question, an active change and completed turns. All session data is synthetic.](sessions.png)
 
 1. Start a chat in Codex on this computer. The visible list refreshes every 1.2 seconds with connected projects and every 2.5 seconds otherwise. **Waiting** comes first, then **Working**, then recent history. Search by name, project or branch.
-2. Select a session to see **Work stages**. Look for the latest turn’s plan, reported updates or recognized events. **Update history** keeps older updates and entries whose turn cannot be confirmed. **Open in Codex** goes to the conversation via the local `codex://` handler.
+2. Select a session to see **Work stages**. The newest file changes and checks appear first. Use **Show all** to read earlier activity. Structured plans and optional agent updates appear separately. **Update history** keeps older updates and entries whose turn cannot be confirmed. **Open in Codex** goes to the conversation via the local `codex://` handler.
 3. Use **Results** to find registered work. Choose **View result**, check the branch, revision and **Checks**, then **Open preview**. Dispatch starts the registered server if necessary and opens its page after checking the version and HTTP response. **Stop** closes only that managed preview.
 4. **Done** describes a turn. Read the check label to see the scope of verification. Changed files disable stale previews. **All sessions** returns to the list with your search preserved.
 
 ![A session result with a live preview, branch, port, timed project check and four work stages. Synthetic data, real local Git checkout and preview.](review.png)
 
-**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived top-level chats, including separate chats Codex creates on your behalf, and counts active direct helpers. The local browser can display names, branches, plan text, agent updates, review instructions and check labels. These can be sensitive. Keep secrets out of handoffs. The session list omits transcripts and tool output. A pending connection shows the suggested commands for approval.
+### Read the activity feed
+
+Give Codex your normal task. No special prompt, agent skill or CLI call is needed. The feed can show work before you connect a project. Approval is required for Dispatch to run your project's check or start a preview.
+
+- **Codex** marks work recorded by the agent. File rows show relative paths and, when available, the lines added and removed. An unrecognized or sensitive path stays hidden. Shell-only edits may leave no structured file record.
+- Recognized test, lint, build and type-check commands show an outcome and available counts or timing. A command chain gets a single outcome. **No verdict** means the result could not be established. A failed search is usually omitted.
+- **Passed after edits** means the same check failed, an edit was observed and a repeat succeeded. **Passed on retry** means the repeat succeeded without an observed edit. A different filter or working directory is a different command. This evidence does not establish which edit fixed a bug.
+- **Dispatch** marks separate checks of the approved checkout. Always look at **Checks** for the current verdict. Earlier results can refer to older code. If a change makes a preview outdated, **Open preview** restarts it after a fresh check.
+
+The feed shows recent evidence only. A long log, an unsupported event format or a command wrapper can leave gaps. An empty feed is not proof that the agent did nothing.
+
+**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived top-level chats, including separate chats Codex creates on your behalf, and counts active direct helpers. The local browser can display names, branches, relative file paths, plan text, agent updates, review instructions and check labels. These can be sensitive. Keep secrets out of handoffs. The session list omits transcripts and tool output. A pending connection shows the suggested commands for approval.
 
 Activity is an estimate based on local files. A missing event log gives **History** with no activity data. A session without a safe name gets a short ID. Codex storage formats can change. If the index is missing, set the same `CODEX_HOME` as Codex or try the separate demo. See [the adapter and its limits](ARCHITECTURE.md#codex-discovery).
 

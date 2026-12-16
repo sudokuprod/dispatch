@@ -165,7 +165,13 @@
             </section>
           </div>
           <section aria-labelledby="stages-title" class="stages">
-            <h2 id="stages-title">Work stages</h2>
+            <div class="feed-head">
+              <h2 id="stages-title">Work stages</h2>
+              <button id="feed-toggle" aria-controls="activity-feed" aria-expanded="false" hidden>Show all</button>
+            </div>
+            <p id="feed-summary" role="status"></p>
+            <ol id="activity-feed" aria-label="Recent activity, newest first"></ol>
+            <p id="feed-limit" hidden>Earlier activity may be missing from this view.</p>
             <p id="stage-source"></p>
             <ol id="timeline"></ol>
             <div id="updates" hidden>

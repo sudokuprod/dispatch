@@ -107,3 +107,9 @@ At 53rem and below, stack tasks with questions first. Review puts its queue abov
 - When offline, mark the check unavailable and disable preview actions. On an empty board, show the command to create the first task.
 
 **Two-agent review, 16 December 2026.** A reviewer opening a session needs the latest turn’s work and the check for that checkout. Keep earlier updates in a collapsed **Update history**. Show **Setup needed** in a neutral style until the local tools are available. Then offer **Run check** as the primary action. Reserve a failed check for a command that actually ran.
+
+**Automatic activity feed, 16 December 2026.** A reviewer needs to see which files changed, which checks ran and whether a previous failure passed on retry without prompting the agent to report progress. Keep the primary preview action next to the current verdict. Show the newest seven events first with their source and time, let the reviewer expand the rest, and preserve focus across refreshes. Use filenames, line counts and fixed diagnostic labels. Never put command lines, patches or transcripts on the screen. Keep the structured plan and explicit updates separate.
+
+### Rejected
+
+16 December 2026 · A rolling list of generic tool labels as the primary work history. The owner could not identify the work or determine what had passed. Keep the state visible while waiting for recognizable evidence.

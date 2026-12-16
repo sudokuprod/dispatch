@@ -27,13 +27,16 @@ SECURITY.md
 dispatch.py
 dispatch_core/__init__.py
 dispatch_core/activity.py
+dispatch_core/activity_feed.py
 dispatch_core/board.py
 dispatch_core/codex.py
+dispatch_core/command_events.py
 dispatch_core/companion.py
 dispatch_core/connections.py
 dispatch_core/demo.py
 dispatch_core/detect.py
 dispatch_core/diagnostics.py
+dispatch_core/file_events.py
 dispatch_core/handoffs.py
 dispatch_core/onboarding.py
 dispatch_core/picker.py
@@ -64,6 +67,9 @@ docs/walkthrough.gif
 example/check.py
 example/tide.html
 tests/__init__.py
+tests/test_activity_feed.py
+tests/test_check_history.py
+tests/test_command_events.py
 tests/test_activity.py
 tests/test_companion.py
 tests/test_detect.py

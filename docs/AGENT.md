@@ -1,5 +1,7 @@
 # Working with an agent
 
+Give Codex your normal task. The automatic feed uses structured local events. Explicit stage reports are optional.
+
 Use one trusted checkout per task. The developer runs Dispatch and approves the checkout. The agent works in that checkout. No agent configuration, hooks or plugins are installed.
 
 ## Developer

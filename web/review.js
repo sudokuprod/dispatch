@@ -9,7 +9,7 @@ const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const checkText = {pass:'Full check passed', fail:'Full check failed', stale:'Check outdated',
   running:'Full check running', interrupted:'Check interrupted', missing:'No full check recorded'};
 const phase = {pending:'Pending', completed:'Completed', in_progress:'In progress'};
-const stageCopy = {plan:'Codex plan', reported:'Agent updates', events:'Recent activity from Codex'};
+const stageCopy = {plan:'Codex plan', reported:'Agent updates'};
 const providers = {connected:'Connected project', workspace:'Worktree', result:'Agent result', companion:'Local Dispatch', checks:'Worktree'};
 let active, lastRow, savedScroll = 0, version = 0, reviewTimer, busy = false, details;
 $('#back').insertAdjacentHTML('afterbegin', icon('back'));
@@ -53,8 +53,145 @@ function renderSteps(selector, items) {
   el.hidden = !items.length;
 }
 
+const recentLimit = 7;
+const feedToggle = $('#feed-toggle');
+const feedList = $('#activity-feed');
+const feedLabels = {running:'Running', pass:'Passed', fail:'Failed', stopped:'Stopped',
+  unknown:'No verdict', interrupted:'Interrupted', stale:'Outdated'};
+
+function feedText(tag, text, style) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (style) node.className = style;
+  return node;
+}
+
+function fileList(files) {
+  const list = document.createElement('ul');
+  for (const file of files) {
+    const item = document.createElement('li');
+    const path = feedText('code', file.path);
+    path.dir = 'ltr';
+    const changes = document.createElement('span');
+    if (file.action) changes.append(feedText('span', file.action, 'file-action'));
+    if (file.added > 0) changes.append(feedText('span', '+' + file.added, 'added'));
+    if (file.removed > 0) changes.append(feedText('span', '−' + file.removed, 'removed'));
+    item.append(path, changes);
+    list.append(item);
+  }
+  return list;
+}
+
+function feedEntry(entry) {
+  const row = document.createElement('li');
+  row.dataset.kind = entry.kind;
+  row.dataset.state = entry.state;
+  const heading = document.createElement('div');
+  const label = feedText('strong', entry.title);
+  const source = entry.kind === 'verification' ? 'Dispatch' : 'Codex';
+  const older = new Date(entry.at).toDateString() !== new Date().toDateString();
+  const stamp = feedText('span', [source, clock(entry.at, older)].filter(Boolean).join(' · '), 'event-source');
+  stamp.title = clock(entry.at, true);
+  heading.append(label, stamp);
+  row.append(heading);
+
+  let status = feedLabels[entry.state];
+  const facts = [];
+  if (entry.recovered) status = entry.afterEdits ? 'Passed after edits' : 'Passed on retry';
+  if (entry.state === 'fail' && entry.failed) status = entry.failed + ' failed';
+  if (entry.state === 'pass' && !entry.recovered && Number.isInteger(entry.passed)) {
+    status = entry.passed + ' passed';
+  } else if (Number.isInteger(entry.passed)) {
+    facts.push(entry.passed + (entry.recovered ? ' passing' : ' passed'));
+  }
+  if (entry.code && entry.state !== 'pass') facts.push('exit ' + entry.code);
+  if (Number.isFinite(entry.ms)) facts.push(duration(entry.ms));
+  if (status && entry.kind !== 'turn' && entry.kind !== 'files') {
+    const line = feedText('p', '', 'event-detail');
+    line.append(feedText('span', status, 'event-state'));
+    for (const fact of facts) line.append(' · ', feedText('span', fact, 'event-fact'));
+    row.append(line);
+  }
+  if (entry.problem && !(entry.failed && entry.problem === 'Tests failed')) {
+    row.append(feedText('p', entry.problem, 'event-problem'));
+  }
+
+  const files = entry.files || [];
+  if (files.length) row.append(fileList(files.slice(0, 3)));
+  if (files.length > 3) {
+    const more = document.createElement('details');
+    const count = files.length - 3;
+    more.append(feedText('summary', count + (count === 1 ? ' more file' : ' more files')), fileList(files.slice(3)));
+    row.append(more);
+  }
+  if (entry.hiddenFiles) {
+    const hidden = entry.hiddenFiles === 1 ? '1 hidden path' : entry.hiddenFiles + ' hidden paths';
+    row.append(feedText('p', hidden, 'event-detail'));
+  }
+  return row;
+}
+
+function limitFeed(expanded) {
+  const count = feedList.childElementCount;
+  feedToggle.hidden = count <= recentLimit;
+  feedToggle.setAttribute('aria-expanded', String(expanded));
+  setText('#feed-toggle', expanded ? 'Show recent' : 'Show all ' + count);
+  for (const [i, row] of [...feedList.children].entries()) row.hidden = !expanded && i >= recentLimit;
+}
+feedToggle.onclick = () => limitFeed(feedToggle.getAttribute('aria-expanded') !== 'true');
+
+// Reuse unchanged entries. Polling should preserve expanded file lists and keyboard focus.
+const feedRows = new Map();
+function showFeed(data, reset) {
+  const entries = data.feed?.entries || [];
+  if (reset) {
+    feedList.replaceChildren();
+    feedRows.clear();
+  }
+  const ids = new Set(entries.map(entry => entry.id));
+  for (const [id, old] of feedRows) {
+    if (ids.has(id)) continue;
+    old.row.remove();
+    feedRows.delete(id);
+  }
+  const paths = new Set();
+  let checks = 0, retries = 0, next = feedList.firstChild;
+  for (const entry of [...entries].reverse()) {
+    for (const file of entry.files || []) paths.add(file.path);
+    if (entry.kind === 'check' || entry.kind === 'verification') checks++;
+    if (entry.recovered) retries++;
+    const signature = JSON.stringify(entry);
+    let cached = feedRows.get(entry.id);
+    if (cached?.signature !== signature) {
+      const row = feedEntry(entry);
+      if (cached) {
+        if (cached.row === next) next = row;
+        cached.row.replaceWith(row);
+      }
+      cached = {row, signature};
+      feedRows.set(entry.id, cached);
+    }
+    if (cached.row !== next) feedList.insertBefore(cached.row, next);
+    next = cached.row.nextSibling;
+  }
+  const focus = [...feedList.children].findIndex(row => row.contains(document.activeElement));
+  limitFeed(!reset && (feedToggle.getAttribute('aria-expanded') === 'true' || focus >= recentLimit));
+  const summary = [];
+  if (paths.size) summary.push(paths.size + (paths.size === 1 ? ' file' : ' files'));
+  if (checks) summary.push(checks + (checks === 1 ? ' check' : ' checks'));
+  if (retries) summary.push(retries + (retries === 1 ? ' retry passed' : ' retries passed'));
+  if (!summary.length) {
+    const activity = entries.some(entry => entry.kind !== 'turn');
+    summary.push(activity ? 'Latest activity first' :
+      data.status === 'working' ? 'Waiting for file changes or checks.' : 'No file changes or checks recorded.');
+  }
+  setText('#feed-summary', summary.join(' · '));
+  $('#feed-limit').hidden = !data.feed?.truncated;
+}
+
 function showStages(data) {
-  const {stages, stageSource} = data;
+  const {stageSource} = data;
+  const stages = stageCopy[stageSource] ? data.stages || [] : [];
   const history = $('#update-history');
   history.hidden = !data.updateHistory?.length;
   if (history.hidden) history.open = false;
@@ -65,7 +202,8 @@ function showStages(data) {
   renderSteps('#updates ol', (data.updates || []).map(s => ({
     text:s.text, detail:clock(s.at), title:clock(s.at, true),
   })));
-  setText('#stage-source', stages.length ? stageCopy[stageSource] : 'No stages or recent events available.');
+  $('#stage-source').hidden = !stages.length;
+  setText('#stage-source', stageCopy[stageSource] || '');
   renderSteps('#timeline', stages.map((s, i) => ({
     text:s.text, detail:phase[s.status] || clock(s.at), title:clock(s.at, true),
     status:s.status || (i === stages.length-1 ? 'latest' : ''),
@@ -149,18 +287,21 @@ function showPreview(data) {
 }
 
 function display(data) {
-  const first = !details;
+  const first = details?.id !== data.id;
   details = data;
   $('#loading').hidden = true;
   $('#review-content').hidden = false;
   setText('#session-title', data.title);
   $('.context').dataset.state = data.status;
   setText('.context .state', labels[data.status]);
-  setText('#where', [data.project, data.action, data.helpers ? data.helpers + ' active helpers' : ''].filter(Boolean).join(' · '));
+  const branch = data.branch === data.result?.branch ? '' : data.branch;
+  const context = data.status === 'waiting' ? data.action : branch;
+  setText('#where', [data.project, context, data.helpers ? data.helpers + ' active helpers' : ''].filter(Boolean).join(' · '));
   setText('#last', since(data.updated));
   $('#chat').href = 'codex://threads/' + data.id;
   $('#chat').hidden = false;
   if (first) $('#update-history').open = false;
+  showFeed(data, first);
   showStages(data);
   showPreview(data);
   showCheck(data.result);

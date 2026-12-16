@@ -318,6 +318,14 @@ class Connections:
                                 available=valid, issue=issue, queued=queued))
         return entries
 
+    def history(self, project, owner, *, include_last=False):
+        if not project or not owner or not self._live(project):
+            return []
+        try:
+            return self.results.history(project, owner, include_last=include_last)
+        except (OSError, ValueError):
+            return []  # A concurrent reconnect can replace the result.
+
     def result(self, project, action=None, expected=None, *, owner=None):
         key = project["id"]
         meta = self.results.metadata(key)

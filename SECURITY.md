@@ -18,7 +18,7 @@ Treat the preview like visiting the app locally. A passive frame still runs Java
 
 ## Local data
 
-The default dashboard reads the local Codex index and bounded event tails. Session names, project labels, plans and other metadata can be sensitive. The browser can see them. Avoid screen sharing or screenshots of live sessions. Use the standalone demo for demonstrations. The optional companion is disabled unless an absolute directory is configured.
+The default dashboard reads the local Codex index and bounded event tails. Session names, project labels, plans and other metadata can be sensitive. The browser can see them. Work stages also exposes filtered relative filenames, change counts, check labels, timings and fixed diagnostic categories. Sensitive filenames may evade the filter. Review the screen before sharing it. Command arguments, patches and raw output are excluded from feed responses. Avoid screen sharing or screenshots of live sessions. Use the standalone demo for demonstrations. The optional companion is disabled unless an absolute directory is configured.
 
 Private state uses owner-only directories and files. The local service records approved paths and commands. Connected checks retain their command arguments for subsequent runs. Session reports retain preview arguments and check evidence. The pending proposal shows suggested actions. Failure summaries can include an exit code, test counts or a line number. Raw check output is discarded. The source fingerprint excludes ignored files and external dependencies. Treat a passing result as evidence of the configured check at the time shown.
 
