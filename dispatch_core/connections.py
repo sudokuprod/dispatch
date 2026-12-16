@@ -1,0 +1,273 @@
+"""Trusted checkout checks, independent of any pre-existing agent dashboard."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import signal
+import stat
+import subprocess
+import threading
+import time
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+
+from .activity import _open
+from .codex import _text
+from .handoffs import Handoffs
+from .projects import Projects
+
+
+def _completion(sessions, log):
+    """Key the last actual completion by file position, never by a chat title or a tool call."""
+    try:
+        fd = _open(sessions, Path(log))
+        try:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode):
+                return None
+            offset = max(0, info.st_size - (1 << 20))
+            data = os.pread(fd, info.st_size - offset, offset)
+        finally:
+            os.close(fd)
+    except (OSError, ValueError, TypeError):
+        return None
+    end = offset + len(data)
+    for line in reversed(data.split(b"\n")[int(bool(offset)):]):
+        end -= len(line) + 1
+        if b"event_msg" not in line or len(line) > 512 * 1024:
+            continue
+        try:
+            e = json.loads(line.decode())
+            p = e.get("payload")
+            if e.get("type") != "event_msg" or not isinstance(p, dict):
+                continue
+            if p.get("type") in ("task_started", "turn_aborted"):
+                return None
+            if p.get("type") != "task_complete":
+                continue
+            stamp = e.get("timestamp")
+            if not isinstance(stamp, str):
+                return None
+            try:
+                date = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                if date.utcoffset() is None:
+                    return None
+                at = date.timestamp()
+            except (ValueError, OverflowError, OSError):
+                return None
+            fingerprint = f"{info.st_dev}/{info.st_ino}/{end}/{p.get('turn_id', '')}"
+            return at, hashlib.sha256(fingerprint.encode()).hexdigest()
+        except (ValueError, AttributeError, RecursionError, TypeError, OSError, OverflowError):
+            continue
+    return None
+
+
+def _summary(project):
+    return "Static site smoke check" if project["smoke"] and project["stack"] == "Static HTML" else (
+        "Build check" if project["smoke"] else "Project check")
+
+
+def run_check(argv, root, env, cancelled):
+    """Own only this command group. A shutdown or timeout must not abandon its children."""
+    env = {k: env[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "PWD") if k in env}
+    env.update(CI="1", npm_config_offline="true", COREPACK_ENABLE_NETWORK="0")
+    with subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                          start_new_session=True) as process:
+        deadline = time.monotonic() + 900
+        try:
+            while not cancelled.is_set() and time.monotonic() < deadline:
+                try:
+                    return process.wait(timeout=0.25)
+                except subprocess.TimeoutExpired:
+                    continue
+        finally:
+            if process.returncode is None:
+                for sig in (signal.SIGTERM, signal.SIGKILL):
+                    try:
+                        os.killpg(process.pid, sig)
+                    except ProcessLookupError:
+                        break
+                    if sig == signal.SIGTERM:
+                        time.sleep(0.15)
+                process.wait()
+        return 1
+
+
+class Connections:
+    def __init__(self, directory, codex, pool):
+        self.registry = Projects(directory)
+        self.results = Handoffs(Path(directory) / "checks", pool, namespace="project")
+        self.codex = codex
+        self.stop = threading.Event()
+        self.lock = threading.Lock()
+        self.jobs = {}
+        self.errors = set()
+        self.monitor = None
+
+    def _live(self, project):
+        return self.registry.match(project["root"]) == project
+
+    def check(self, project, owner=None, turn=None, completed=None):
+        if not self._live(project):
+            raise ValueError("This checkout changed. Reconnect it explicitly.")
+        key = project["id"]
+        attribution = dict(owner=owner, turn=turn, completed=completed, automatic=bool(turn),
+                           connected=project["connected"])
+        label = _summary(project)
+
+        def run(argv, root, env):
+            if self.stop.is_set() or not self._live(project):
+                return 1
+            return run_check(argv, root, env, self.stop)
+        return self.results.publish(
+            key, Path(project["root"]), project["commands"],
+            "Checked after Codex completed a turn." if turn else "Checked from the connected checkout.",
+            attribution=attribution, identity=project["identity"], runner=run,
+            steps=[(label, project["commands"]["check"])],
+        )
+
+    def _queue(self, project, owner=None, turn=None, completed=None):
+        key = project["id"]
+
+        def work():
+            try:
+                self.check(project, owner, turn, completed)
+            except (ValueError, OSError):
+                with self.lock:
+                    self.errors.add(key)
+            finally:
+                with self.lock:
+                    self.jobs.pop(key, None)
+
+        with self.lock:
+            if key in self.jobs or self.stop.is_set():
+                return
+            self.errors.discard(key)
+            self.jobs[key] = threading.Thread(target=work, daemon=True)
+            self.jobs[key].start()
+
+    def scan(self):
+        projects = self.registry.list()
+        live = self.registry.matches({p["id"]: p["root"] for p in projects})
+        self.results.pool.prune_sessions(set(live), prefix="project:")
+        if not any(p["auto"] for p in projects):
+            return
+        locations = {}
+        view = self.codex.view(locations=locations)
+        if view["state"] != "connected":
+            return
+        matches = self.registry.matches({key: loc[0] for key, loc in locations.items()})
+        groups = defaultdict(list)
+        for row in view["sessions"]:
+            project = matches.get(row["id"])
+            if project and project["auto"]:
+                groups[project["id"]].append(row)
+        for key, rows in groups.items():
+            if any(row["status"] in ("working", "waiting") or row["helpers"] for row in rows):
+                continue
+            project = matches[rows[0]["id"]]
+            candidates = []
+            for row in rows:
+                if row["status"] != "done" or row["updated"] < int(project["connected"]):
+                    continue
+                event = _completion(self.codex.home / "sessions", locations[row["id"]][1])
+                if event and project["connected"] < event[0] <= time.time() + 5:
+                    candidates.append((*event, row["id"]))
+            if not candidates:
+                continue
+            candidates.sort(reverse=True)
+            if len(candidates) > 1 and candidates[0][0] == candidates[1][0]:
+                continue  # Concurrent edits cannot be attributed by a timestamp tie.
+            at, turn, owner = candidates[0]
+            if any(row["id"] != owner and row["updated"] >= int(at) for row in rows):
+                continue
+            try:
+                prior = self.results.metadata(key)
+            except (ValueError, OSError):
+                with self.lock:
+                    self.errors.add(key)
+                continue
+            if (prior.get("connected") == project["connected"]
+                    and (prior.get("turn") == turn or at <= (prior.get("completed") or 0))):
+                continue
+            self._queue(project, owner, turn, at)
+
+    def start(self):
+        def loop():
+            while not self.stop.is_set():
+                try:
+                    self.scan()
+                except (ValueError, OSError):
+                    pass  # The foreground view will show invalid storage. Retry when repaired.
+                self.stop.wait(2)
+        self.monitor = threading.Thread(target=loop, name="dispatch-checkouts", daemon=True)
+        self.monitor.start()
+
+    def close(self):
+        self.stop.set()
+        if self.monitor:
+            self.monitor.join(timeout=3)
+        with self.lock:
+            jobs = list(self.jobs.values())
+        for job in jobs:
+            job.join(timeout=3)
+
+    def owners(self, locations):
+        matches = self.registry.matches({key: loc[0] for key, loc in locations.items()})
+        owners = {}
+        for project in self.registry.list():
+            try:
+                meta = self.results.metadata(project["id"])
+            except (ValueError, OSError):
+                continue
+            owner = meta.get("owner")
+            if matches.get(owner) == project and meta.get("connected") == project["connected"]:
+                owners[owner] = project
+        return owners
+
+    def list(self):
+        entries = []
+        projects = self.registry.list()
+        live = self.registry.matches({p["id"]: p["root"] for p in projects})
+        for project in projects:
+            key = project["id"]
+            valid = live.get(key) == project
+            with self.lock:
+                issue = key in self.errors
+            entries.append(dict(id=key, name=_text(Path(project["root"]).name) or "Local checkout",
+                                stack=project["stack"], auto=project["auto"], smoke=project["smoke"],
+                                available=valid, issue=issue))
+        return entries
+
+    def result(self, project, action=None, expected=None, *, owner=None):
+        key = project["id"]
+        meta = self.results.metadata(key)
+        if action == "stop":
+            self.results.pool.stop("project:" + key)
+        if not self._live(project):
+            raise ValueError("Checkout unavailable.")
+        if meta.get("connected") != project["connected"] or (owner and meta.get("owner") != owner):
+            raise ValueError("Registration changed.")
+        if action == "check":
+            self._queue(project, meta.get("owner"))
+        if action in ("start", "open"):
+            result = self.results.action(key, action, expected)
+        else:
+            result = self.results.detail(key)
+        if not result or (owner and self.results.metadata(key).get("owner") != owner):
+            raise ValueError("Result changed.")
+        result.update(kind="connected", projectId=key, smoke=project["smoke"], auto=project["auto"])
+        with self.lock:
+            result["queued"] = key in self.jobs
+            result["issue"] = key in self.errors
+        return result
+
+    def detail(self, key, action=None, expected=None):
+        project = next((p for p in self.registry.list() if p["id"] == key), None)
+        if not project:
+            raise LookupError("Unknown project")
+        return self.result(project, action, expected)

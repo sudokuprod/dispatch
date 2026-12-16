@@ -55,11 +55,13 @@ components:
 
 **16 December 2026** · [Style tokens](../web/style.css) · [Session list](../web/sessions.js) · [Board behavior](../web/app.js)
 
-**Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. Search and keyboard focus survive polling. Leave the isolated demo behind an explicit command.
+**Launch decision, 16 December 2026.** The owner wants to see real agents automatically when opening Dispatch. Start a local Codex view. A single ordered list puts waiting chats and working agents above history. Keep project, branch, activity, active helper count and freshness in the row. Search and keyboard focus survive polling. Keep synthetic data behind an explicit demo action.
 
 **Session review decision, 16 December 2026.** The owner wants to open previews and see stages and checks directly from the session. Selecting a row now opens [the session review](../web/review.js). Keep the direct link to Codex in the header. Give **Open preview** the blue primary action, keep its version and independent check nearby, and place the work timeline beside it. At narrow widths, stack result, checks and stages in that order. Show **Details** for sessions without a registered result and **View result** for registrations. Connection loss hides stale controls.
 
 An engineer reviewing two changes needs to spot the open question, identify the exact checkout that passed and open either version. Keep each task’s branch, check and preview controls together. The masthead identifies synthetic demo tasks or local CLI reports.
+
+**Independent launch, 16 December 2026.** An engineer with a clean home directory needs a working first screen without another dashboard. Offer **Try demo** and a Git checkout command with a local-only path field. The terminal owns approval. Once connected, place each project's branch, port, check type and preview controls together above the Codex list. Keep the two projects side by side at desktop width and stack them on a phone. Keep a smoke check visibly distinct from a project check.
 
 ## Colors
 
@@ -90,6 +92,8 @@ At 53rem and below, stack tasks with questions first. Review puts its queue abov
 **Rejected for this board.** A combined activity and diagnostics feed buries the question. Keep paths and timestamps in the check details. Use the running previews for comparison. Leave screenshot galleries and pixel baselines out of the review workflow.
 
 ### Acceptance
+
+- Begin with no session index. Open and end the disposable demo. Connect two synthetic checkouts and inspect their cards. Start both previews, open one from the associated session, edit its source, recheck, restart and stop it. Confirm the other still responds.
 
 - Open the session list with a changing synthetic index. Check sorting, search, missing logs, empty and disconnected states, automatic recovery and keyboard focus when a row moves. Keep real conversations out of captures.
 - Compare both layouts in both themes at 1600, 1000 and 390px. Try long names, enlarged text and keyboard navigation. Keep focus visible across updates.

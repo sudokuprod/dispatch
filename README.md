@@ -2,17 +2,72 @@
 
 See your local Codex sessions as they work. Open a chat that needs an answer or review two agents’ changes to the same app. Each managed worktree gets its own port and a check for the files you’re looking at.
 
-**0.1.0-rc.3** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
+**0.1.0-rc.4** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
 
-## Open your Codex sessions
+## Start locally
 
-Use a trusted copy on macOS or Linux, Python 3.9+ with its standard library (including SQLite) and a modern browser. On macOS, double-click **Dispatch.command**. From a terminal, run one command in the unpacked folder.
+Use Python 3.9+ with SQLite, Git 2.28+ and a modern browser. Tested locally on macOS. Independent Linux x86_64 verification is pending. [Verify the archive](#run-from-the-release-archive) before unpacking. On macOS, double-click **Dispatch.command**. From a terminal, run one command in the unpacked folder.
 
 ```sh
 python3 dispatch.py
 ```
 
-Dispatch starts a loopback server and opens the browser. Use `python3 dispatch.py --no-open` to print the URL only. Press Ctrl+C in the terminal to stop it. Listing sessions needs no Git, hooks, keys, packages or service installation. Checking and previewing results requires Git 2.28+.
+Dispatch starts on 127.0.0.1 and opens your browser. Use `--no-open` to print the URL only. Stop with Ctrl+C. There is no package installation, account, API key, hook or other dashboard to set up.
+
+- **Try demo** opens two running versions of the sample app in a temporary workspace. Choose **End demo** in the original tab to stop both and discard the sample. [Watch the 34-second walkthrough](docs/demo.mp4) or [follow the terminal demo](#try-two-worktrees-in-one-command).
+- **Connect project** prepares a terminal command for your checkout. The path stays in the browser until you run the command yourself. You can open, check and stop previews without Codex.
+- **Codex sessions** appears automatically when a compatible local index exists. [Jump to session review](#review-codex-sessions).
+
+## Connect a project
+
+In a second terminal in the Dispatch folder, point to a trusted Git checkout with a commit. Replace the example path. Review the proposed commands before confirming. The first check runs immediately.
+
+```sh
+python3 dispatch.py connect /path/to/app
+```
+
+Choose **Open preview** on the project. Start a Codex session in that checkout. When the turn completes, Dispatch runs the approved check, links it to the session and shows **View result**. Open it for stages, timings and a version-checked preview. Use **Run check** after further edits. A failed check stays visible so you can debug that version.
+
+![Two connected checkouts of a static site, one running preview, and a synthetic Codex session linked to the second branch.](docs/projects.png)
+
+**Two agents, two versions.** From the same terminal, create separate worktrees from HEAD. Open each agent in its printed directory. Each inherits the approved commands. Dependencies and uncommitted changes are not copied.
+
+```sh
+python3 dispatch.py fork /path/to/app search
+python3 dispatch.py fork /path/to/app units
+```
+
+Open both previews, compare branches and stop one. The other should still respond. Connect more repositories with the same `connect` command. [Agent instructions and manual handoff](docs/AGENT.md).
+
+### What runs
+
+| Project | Preview | Check suggestion |
+| --- | --- | --- |
+| Static HTML without package.json | Restricted local server for public/index.html or index.html | check.py if present, otherwise a non-empty HTML smoke check |
+| Vite, Next.js or Astro with a recognized dev script | Existing package manager and dev script with loopback host and assigned port | check, test or build in that order. Build alone is a smoke check. |
+| Other stacks and monorepos | Supply your own foreground command | Supply a check that exits |
+
+Use `python3 dispatch.py inspect /path/to/app` for suggestions without execution. For custom commands, adapt this example for a trusted app with a Python server script. Use single quotes around the commands. A shell pipeline belongs in a project script.
+
+```sh
+python3 dispatch.py connect /path/to/app --no-auto \
+  --preview 'python3 serve.py --host 127.0.0.1 --port {port}' \
+  --check 'python3 -m unittest discover' --route /
+```
+
+A **project check** means the approved command exited successfully. Review its coverage. A **smoke check** is only a basic check. Dependencies must already be available in each checkout. If the first check fails, run the printed command in the project for diagnostics, then use **Run check**.
+
+**Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Use `--no-auto` to disable completion-triggered checks. While the dashboard runs, it looks for a recent, timestamped Codex completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](SECURITY.md).
+
+```sh
+python3 dispatch.py projects
+python3 dispatch.py recheck /path/to/app
+python3 dispatch.py disconnect /path/to/app
+```
+
+Reconnect to change approved commands. Keep the unpacked Dispatch directory in place for the HTML helper. Disconnect each checkout separately. Git worktrees and branches remain yours.
+
+## Review Codex sessions
 
 ![Dispatch running against a synthetic Codex index. A chat needs input, two are working and one has two active agents.](docs/sessions.png)
 
@@ -44,9 +99,9 @@ python3 "$CLI" result \
 
 The CLI uses `CODEX_THREAD_ID` or an explicit `--session UUID`. Run `stage` as work progresses. Each `result` runs the full check and replaces the previous handoff for that thread. For a single check use `--check 'python3 check.py'` instead of the named steps. Up to 12 steps run in order, stopping at the first failure or file change. The dashboard updates automatically. A failed check stays visible when opening that exact version for debugging.
 
-The first write creates a private directory at `$XDG_STATE_HOME/dispatch-oss` (default `~/.local/state/dispatch-oss`). To keep data elsewhere, set `DISPATCH_RESULTS_DIR` to the same absolute directory for both CLI and dashboard. Choose a directory outside the reviewed repository, with mode 0700 and no symbolic links. It stores preview arguments, file fingerprints, review text and timings. Keep credentials out of commands. After shutting down the dashboard, you can move this dedicated directory to the Trash to forget the handoffs.
+The first write creates a private directory at `$XDG_STATE_HOME/dispatch-oss` (default `~/.local/state/dispatch-oss`). To keep data elsewhere, set `DISPATCH_RESULTS_DIR` to the same absolute directory for both CLI and dashboard. Choose a directory outside the reviewed repository, with mode 0700 and no symbolic links. It stores preview arguments, file fingerprints, review text and timings. Connected projects also store the check command and checkout identity. Keep credentials out of commands. After shutting down the dashboard, you can move this dedicated directory to the Trash to forget the handoffs.
 
-**Existing local Dispatch installations.** When present, compatible registrations, stages and checks in `~/.local/state/dispatch` are read separately. A verified running preview opens directly. For a stopped result, **Open in local Dispatch** uses the original dashboard on port 4848 and its existing sign-in. No companion command is imported or run. Set `DISPATCH_COMPANION_DIR` to a different absolute directory or an empty string to disable this reader. See [matching rules](docs/ARCHITECTURE.md#session-review).
+**Optional compatibility.** The default launch uses Dispatch's own state. For a compatible external dashboard, explicitly set `DISPATCH_COMPANION_DIR` to its absolute state directory. No companion command is imported or run. [Matching rules](docs/ARCHITECTURE.md#session-review).
 
 ## Try two worktrees in one command
 
@@ -83,17 +138,17 @@ Pause between the two commands to see **Check outdated**. After a successful che
 
 ## Run from the release archive
 
-Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.3.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.3.tar.gz.sha256`.
+Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.4.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.4.tar.gz.sha256`.
 
 ```sh
-tar -xzf dispatch-0.1.0-rc.3.tar.gz
-cd dispatch-0.1.0-rc.3
+tar -xzf dispatch-0.1.0-rc.4.tar.gz
+cd dispatch-0.1.0-rc.4
 python3 dispatch.py
 ```
 
 You can run from the unpacked folder directly. Keep it in place while using the demo. Use `python3 dispatch.py --state /absolute/path/to/new-folder demo` to put all demo state elsewhere. Always put `--state` before the subcommand.
 
-## Connect your own app
+## Advanced workflow for an explicit task board
 
 Start from the Dispatch directory. Point `init` at a **trusted local repository with a commit**, outside Dispatch. This example assumes a static site in `public/` with a project check in `check.py`. Substitute your own two commands. Each runs in a task's checkout. Install any project dependencies yourself in each checkout.
 
@@ -111,7 +166,7 @@ Each `task` prints a checkout path. Give one path to each agent. The branches `d
 
 **Choose startup commands deliberately.** Supply a foreground HTTP server that honors `127.0.0.1` and `{port}`. For an existing Vite setup, for example, use `--preview 'npm run dev -- --host 127.0.0.1 --port {port} --strictPort' --check 'npm run check'`. Commands are split into arguments without shell expansion. Put pipelines or setup in a trusted project script. The route must respond directly with HTTP 2xx. Serve only an intended public directory.
 
-With a configured workspace, `serve` opens the worktree board at the printed URL. Use **Codex sessions** to switch views. Run `python3 dispatch.py serve --no-codex` for the worktree board alone. A plain `python3 dispatch.py` opens only Codex and ignores any workspace in the current directory.
+With a configured workspace, `serve` opens the worktree board at the printed URL. Use **Codex sessions** to switch views. Run `python3 dispatch.py serve --no-codex` for the worktree board alone. A plain `python3 dispatch.py` opens Projects and Codex sessions and ignores any task workspace in the current directory.
 
 ## Ask an agent for an explicit handoff
 
@@ -139,7 +194,7 @@ Use **Start preview** on either task. Real apps open in their own tabs. Only the
 
 | What you see | What to do |
 | --- | --- |
-| Check outdated | The version changed. Run `check ID` against the intended checkout. A later failing check supersedes an earlier pass. |
+| Check outdated | The version changed. Choose **Run check** for a connected checkout or run `check ID` on a task board. A later failing check supersedes an earlier pass. |
 | Worktree unavailable | Restore the original checkout or create a fresh task. A replacement at the same path cannot inherit its check. |
 | Preview failed or timed out | Confirm the command is installed, stays in the foreground and returns 2xx on the exact route within 30 seconds. Run it manually in that checkout on a free port to see its output. |
 | Port busy or workspace locked | Stop your own prior instance or select another workspace or free port. Dispatch never stops an unrelated listener. |
@@ -165,4 +220,4 @@ An architecture check alone cannot establish runner independence. Independent Li
 
 To produce a source archive from a clean Git checkout, use `python3 -I -S tools/release.py ../release-output`. The output directory must be outside the checkout. The builder checks an explicit file manifest, includes the source commit in `REVISION` and writes a SHA-256 sidecar. See [source and distribution review](docs/PROVENANCE.md).
 
-For changes, keep the CLI and demo offline, cover new behavior with real disposable repositories, run the verification script and review the release manifest. No screenshot baselines are required.
+See [Contributing](CONTRIBUTING.md) for the offline test loop and [Security](SECURITY.md) for private reporting.

@@ -13,14 +13,17 @@ from urllib.parse import urlsplit
 
 from .board import Board
 from .previews import Previews
+from .sample import Sample
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 ASSETS = {"/style.css": ("style.css", "text/css"), "/base.js": ("base.js", "text/javascript"),
           "/review.js": ("review.js", "text/javascript"), "/review.css": ("review.css", "text/css"),
           "/app.js": ("app.js", "text/javascript"), "/sessions.css": ("sessions.css", "text/css"),
-          "/sessions.js": ("sessions.js", "text/javascript")}
+          "/sessions.js": ("sessions.js", "text/javascript"),
+          "/setup.css": ("setup.css", "text/css"), "/setup.js": ("setup.js", "text/javascript")}
 ACTIONS = {"/api/start": "start", "/api/stop": "stop", "/api/open": "open"}
 SESSION = r"/api/sessions/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"
+PROJECT = SESSION.replace("/sessions/", "/projects/")
 
 
 def unique_keys(pairs):
@@ -61,14 +64,22 @@ class Handler(BaseHTTPRequestHandler):
             return origin == ["http://" + self.server.address]
         return True
 
-    def session_request(self, key=None, action=None):
+    def session_request(self, key=None, action=None, group="sessions"):
         if (self.headers.get_all("X-Dispatch") != ["1"]
                 or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"])):
             return self.send(403, {"error": "Use the local dashboard."})
         try:
             sessions = self.server.sessions
             expected = self.headers.get("X-Dispatch-Version") if action in ("start", "open") else None
-            data = sessions.detail(key, action, expected) if key else sessions.view()
+            if group == "projects":
+                data = {"id": key, "result": sessions.connections.detail(key, action, expected)}
+            elif group == "demo":
+                sample = self.server.sample
+                data = {"url": sample.start() if action == "start" else sample.close()}
+            elif key:
+                data = sessions.detail(key, action, expected)
+            else:
+                data = dict(sessions.view(), demoUrl=self.server.sample.url)
         except LookupError:
             return self.send(404, {"error": "Session unavailable. It may have been archived."})
         except ValueError:
@@ -96,6 +107,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, (WEB / name).read_bytes(), mime)
         if path == "/api/sessions" and sessions:
             return self.session_request()
+        project = re.fullmatch(PROJECT, path)
+        if project and sessions:
+            return self.session_request(project[1], group="projects")
         match = re.fullmatch(SESSION, path)
         if match and sessions:
             return self.session_request(match[1])
@@ -111,7 +125,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed(True) or self.headers.get_all("X-Dispatch") != ["1"]:
             return self.send(403, {"error": "Use the local dashboard."})
         match = re.fullmatch(SESSION + "/(start|open|stop)", self.path) if self.server.sessions else None
-        if not match and (not self.server.board or self.path not in ACTIONS):
+        project = re.fullmatch(PROJECT + "/(start|open|stop|check)", self.path) if self.server.sessions else None
+        demo = re.fullmatch(r"/api/demo/(start|stop)", self.path) if self.server.sessions else None
+        if not (match or project or demo) and (not self.server.board or self.path not in ACTIONS):
             return self.send(404, {"error": "Unknown action."})
         try:
             if ("Transfer-Encoding" in self.headers or self.headers.get_content_type() != "application/json"
@@ -121,9 +137,13 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 256:
                 raise ValueError
             payload = json.loads(self.rfile.read(size), object_pairs_hook=unique_keys)
-            if match:
+            if match or project or demo:
                 if payload != {}:
                     return self.send(400, {"error": "Session actions take an empty object."})
+                if project:
+                    return self.session_request(project[1], project[2], "projects")
+                if demo:
+                    return self.session_request(action=demo[1], group="demo")
                 return self.session_request(match[1], match[2])
             if (not isinstance(payload, dict) or set(payload) != {"id"}
                     or not isinstance(payload["id"], str)):
@@ -146,6 +166,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self, board, port, sessions=None):
         self.board = board
         self.sessions = sessions
+        self.sample = Sample()
         super().__init__(("127.0.0.1", port), Handler)
         self.address = "127.0.0.1:" + str(self.server_port)
 
@@ -164,6 +185,8 @@ def serve(workspace, port, ports, demo, *, codex=False, launch=False):
         for signum in (signal.SIGTERM, signal.SIGINT):
             signal.signal(signum, lambda *_: stopping.set())
         try:
+            if sessions:
+                sessions.connections.start()
             if demo:
                 for key in workspace.read()["tasks"]:
                     try:
@@ -178,4 +201,8 @@ def serve(workspace, port, ports, demo, *, codex=False, launch=False):
             while not stopping.is_set():
                 server.handle_request()
         finally:
+            if sessions:
+                sessions.connections.close()
+            server.server_close()
+            server.sample.close()
             pool.close()

@@ -71,6 +71,26 @@ class HandoffsTest(unittest.TestCase):
     def detail(self):
         return self.reader.detail(self.session)
 
+    def test_read_retries_an_inode_retired_by_atomic_publication(self):
+        self.checkout()
+        self.publish()
+        path = self.store / (self.session + ".json")
+        replacement = self.store / "new.json"
+        data = json.loads(path.read_bytes())
+        data["summary"] = "Updated check"
+        replacement.write_text(json.dumps(data))
+        replacement.chmod(0o600)
+        inode = path.stat().st_ino
+        original = os.fstat
+
+        def swap(fd):
+            if original(fd).st_ino == inode and replacement.exists():
+                replacement.replace(path)
+            return original(fd)
+
+        with patch("os.fstat", swap):
+            self.assertEqual(self.detail()["summary"], "Updated check")
+
     def action(self, action):
         return self.reader.action(self.session, action)
 

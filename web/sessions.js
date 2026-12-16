@@ -104,17 +104,20 @@ function render() {
   if (list.contains(focused) && document.activeElement !== focused) focused.focus({preventScroll:true});
   if (focused.matches('.open') && !focused.isConnected) search.focus({preventScroll:true});
   $('#message').hidden = true;
-  if (!sessions.length) message('No sessions yet', 'Start a new chat in Codex. It will appear here automatically.');
+  if (!sessions.length) message('No sessions yet', 'Start a chat in Codex to see it here. Projects work independently.');
+  else if (!shown.length && !needle && selected === 'results') {
+    message('No session results yet', 'Connect a project and complete a Codex turn in that checkout. Its result will appear here.', true);
+  }
   else if (!shown.length) message('No matching sessions', 'Try another project, branch or activity filter.', true);
 }
 
 function unavailable(state) {
   const messages = {
-    missing:['No Codex index found', 'Start Codex on this computer or launch Dispatch with the same CODEX_HOME.'],
+    missing:['Codex is optional', 'Start a local Codex session to see it here. You can already connect projects and open previews.'],
     unavailable:['Can’t read the Codex index', 'Check the file permissions and Codex version. Dispatch will keep trying.'],
     offline:['Disconnected from Dispatch', 'Check the local server. If you restarted it, use the new URL in your terminal.'],
   };
-  $('#sync').textContent = 'Retrying…';
+  $('#sync').textContent = state === 'missing' ? 'No local index' : 'Retrying…';
   $('#sync').dataset.live = 'false';
   $('.tools').hidden = true;
   $('#about').hidden = true;
@@ -122,6 +125,10 @@ function unavailable(state) {
   rows.clear();
   list.replaceChildren();
   message(...messages[state]);
+  if (state === 'offline') {
+    $('#projects').hidden = true;
+    $('#connect-actions').hidden = true;
+  }
   if ($('#announce').textContent !== messages[state][0]) $('#announce').textContent = messages[state][0];
 }
 
@@ -137,6 +144,7 @@ async function refresh() {
     });
     if (!response.ok) throw new Error();
     const data = await response.json();
+    updateSetup(data);
     if (data.state !== 'connected') return unavailable(data.state);
     sessions = data.sessions;
     $('.tools').hidden = !sessions.length;

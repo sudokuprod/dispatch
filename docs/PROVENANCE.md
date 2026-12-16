@@ -12,6 +12,9 @@ The exact archive allowlist is [FILES in the builder](../tools/release.py). The 
 | `docs/demo.png` | Browser capture of the live synthetic board. |
 | `docs/sessions.png`, `docs/review.png` | Browser captures with an invented Codex index and scripted events. The session preview uses a real disposable Git checkout of the sample app and two local checks. |
 | `docs/walkthrough.gif` | Eight browser captures of that board and its second preview, encoded as a short GIF. Only the demo checkout was edited. |
+| `docs/projects.png` | Synthetic Codex metadata, a disposable Git repository and two real checked worktrees captured in a browser. |
+| `docs/demo.mp4` | Original screen recording of the synthetic demo with captions. An offline script edits one worktree and reruns the check off screen. No third-party footage, music or voices. |
+| `.github/workflows/` | Verification workflow for the public repository. Uses Git and runner-provided system tools. |
 | `tests/`, `tools/` | New local tests, offline runner and source builder. |
 | Markdown and ignore rules | New project documentation and repository hygiene. |
 

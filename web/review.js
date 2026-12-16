@@ -10,7 +10,7 @@ const checkText = {pass:'Full check passed', fail:'Full check failed', stale:'Ch
   running:'Full check running', interrupted:'Check interrupted', missing:'No full check recorded'};
 const phase = {pending:'Pending', completed:'Completed', in_progress:'In progress'};
 const stageCopy = {plan:'Codex plan', reported:'Agent updates', events:'Recent activity from Codex'};
-const providers = {workspace:'Worktree', result:'Agent result', companion:'Local Dispatch', checks:'Worktree'};
+const providers = {connected:'Connected project', workspace:'Worktree', result:'Agent result', companion:'Local Dispatch', checks:'Worktree'};
 let active, lastRow, savedScroll = 0, version = 0, reviewTimer, busy = false, details;
 $('#back').insertAdjacentHTML('afterbegin', icon('back'));
 $('#chat').insertAdjacentHTML('beforeend', icon('arrow'));
@@ -73,7 +73,7 @@ function showCheck(result) {
   verdict.dataset.state = state;
   verdict.innerHTML = icon(state === 'pass' ? 'pass' :
     ['fail', 'stale', 'interrupted'].includes(state) ? 'warning' : 'working');
-  verdict.append(checkText[state] || checkText.missing);
+  verdict.append(verdictText(result, state));
   const facts = [check.rev?.slice(0,8), clock(check.at, true), duration(check.ms)].filter(Boolean);
   setText('#checked', facts.join(' · ') || 'A finished turn alone does not verify the code.');
   renderSteps('#steps', (check.steps || []).map(s => ({
@@ -85,7 +85,9 @@ function showCheck(result) {
 function showPreview(data) {
   const r = data.result;
   const p = r?.preview || {};
-  const managed = ['result','workspace'].includes(r?.kind);
+  const managed = ['result','workspace','connected'].includes(r?.kind);
+  $('#recheck').hidden = r?.kind !== 'connected';
+  $('#recheck').disabled = Boolean(busy || r?.queued || r?.gone || r?.check?.state === 'running');
   const stale = r?.stale || r?.gone;
   const blocked = ['running','interrupted'].includes(r?.check.state);
   const ready = p.state === 'ready';
@@ -118,6 +120,8 @@ function showPreview(data) {
   setText('#port', p.port ? '127.0.0.1:' + p.port : '');
   let hint = '';
   if (r?.gone) hint = 'This checkout is missing or unreadable.';
+  else if (r?.issue) hint = 'Check failed to start. Confirm the checkout or reconnect it.';
+  else if (stale && r.kind === 'connected') hint = 'The files changed. Run the check again to review this version.';
   else if (stale) hint = 'The files changed. Ask the agent to recheck this version and register it again.';
   else if (blocked) hint = 'Wait for a complete check before opening this result.';
   else if (p.state === 'error') hint = p.message || 'The preview could not start.';
@@ -156,7 +160,7 @@ function failReview(message) {
   details = null;
 }
 
-async function callReview(id, action, token) {
+async function callReview(id, action, token, resource = 'sessions') {
   const headers = {'X-Dispatch':'1'};
   const options = {headers, cache:'no-store', signal:AbortSignal.timeout(12000)};
   if (action) {
@@ -164,8 +168,8 @@ async function callReview(id, action, token) {
     if (token) headers['X-Dispatch-Version'] = token;
     Object.assign(options, {method:'POST', body:'{}'});
   }
-  const route = id ? '/' + id + (action ? '/' + action : '') : '';
-  const response = await fetch('/api/sessions' + route, options);
+  const route = (id ? '/' + id : '') + (action ? '/' + action : '');
+  const response = await fetch('/api/' + resource + route, options);
   const data = await response.json();
   if (!response.ok) throw new Error(data.error);
   return data;
@@ -203,41 +207,17 @@ async function previewAction(stop) {
   const n = ++version;
   const id = details.id;
   const token = details.result.token;
-  const tab = stop ? null : window.open('about:blank', '_blank');
-  if (tab) {
-    tab.opener = null;
-    tab.document.title = 'Opening preview · Dispatch';
-    tab.document.body.textContent = 'Checking the local preview…';
-  }
+  const tab = stop ? null : waitingTab();
   clearTimeout(reviewTimer);
   busy = true;
   $('#review-error').hidden = true;
   showPreview(details);
   try {
-    const needStart = !stop && details.result.preview.state !== 'ready';
-    let data = await callReview(id, stop ? 'stop' : needStart ? 'start' : 'open', token);
-    if (needStart) {
-      const deadline = Date.now() + 35000;
-      while (data.result?.preview.state === 'starting' && Date.now() < deadline && n === version) {
-        await new Promise(resolve => setTimeout(resolve, 350));
-        data = await callReview(id);
-      }
-      if (n !== version || data.result?.preview.state !== 'ready') {
-        throw new Error(data.result?.preview.message || 'Preview unavailable. Retry the launch.');
-      }
-      data = await callReview(id, 'open', token);
-    }
+    const data = stop ? await callReview(id, 'stop', token) :
+      await openChecked(id, details.result, 'sessions', () => n === version);
     if (n !== version) { tab?.close(); return; }
     display(data);
-    if (!stop) {
-      const p = data.result.preview;
-      const url = new URL(p.url);
-      if (p.state !== 'ready' || url.origin !== 'http://127.0.0.1:' + p.port || url.username || url.password) {
-        throw new Error('Invalid local preview address.');
-      }
-      if (tab) tab.location.replace(url.href);
-      else location.assign(url.href);
-    }
+    if (!stop) visitPreview(tab, data.result.preview);
   } catch (error) {
     tab?.close();
     if (n !== version) return;
@@ -287,6 +267,22 @@ function navigate() {
 list.addEventListener('click', () => { savedScroll = window.scrollY; });
 primary.onclick = () => previewAction(false);
 stopButton.onclick = () => previewAction(true);
+$('#recheck').onclick = async () => {
+  if (busy || !details?.result?.projectId) return;
+  const n = ++version;
+  busy = true;
+  showPreview(details);
+  try {
+    await callReview(details.result.projectId, 'check', null, 'projects');
+  } catch (error) {
+    if (n === version) failReview(error.message);
+  } finally {
+    if (n === version) {
+      busy = false;
+      readReview(n);
+    }
+  }
+};
 window.addEventListener('hashchange', navigate);
 document.addEventListener('visibilitychange', () => {
   if (active && !document.hidden && !busy) readReview(++version);

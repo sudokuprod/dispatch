@@ -27,8 +27,9 @@ class SessionReviews:
         self.codex = CodexSessions()
         self.local = local_handoffs(pool)
         self.board = board
-        home = Path(os.environ.get("DISPATCH_HOME") or Path.home())
-        directory = os.environ.get("DISPATCH_COMPANION_DIR", str(home / ".local/state/dispatch"))
+        from .connections import Connections
+        self.connections = Connections(self.local.directory, self.codex, pool)
+        directory = os.environ.get("DISPATCH_COMPANION_DIR")
         self.companion = Companion(Path(directory)) if directory and Path(directory).is_absolute() else None
         self.current = os.environ.get("CODEX_THREAD_ID", "")
 
@@ -48,9 +49,11 @@ class SessionReviews:
                     tasks.setdefault(owner, []).append(key)
         return {owner: keys[0] for owner, keys in tasks.items() if len(keys) == 1}
 
-    def _source(self, key, tasks):
+    def _source(self, key, tasks, connected):
         if self.local.registered(key):
             return "result"
+        if key in connected:
+            return "connected"
         if key in tasks:
             return "workspace"
         if self.companion and self.companion.registered(key):
@@ -67,13 +70,15 @@ class SessionReviews:
     def view(self):
         view, locations = self._index()
         tasks = self._tasks(locations)
+        connected = self.connections.owners(locations)
         for row in view["sessions"]:
             key = row["id"]
             row["current"] = key == self.current
             try:
-                row["hasResult"] = self._source(key, tasks) is not None
+                row["hasResult"] = self._source(key, tasks, connected) is not None
             except (OSError, ValueError):
                 row["hasResult"] = False
+        view["projects"] = self.connections.list()
         return view
 
     def _workspace_result(self, task, action, expected):
@@ -86,8 +91,10 @@ class SessionReviews:
                 "check": dict(row["check"], steps=[]), **{k: row[k] for k in
                 ("rev", "branch", "preview", "gone", "stale")}}
 
-    def _result(self, key, cwd, tasks, action, expected):
-        source = self._source(key, tasks)
+    def _result(self, key, cwd, tasks, action, expected, connected):
+        source = self._source(key, tasks, connected)
+        if source == "connected":
+            return self.connections.result(connected[key], action, expected, owner=key)
         if source == "result":
             return self.local.action(key, action, expected=expected) if action else self.local.detail(key)
         if source == "workspace":
@@ -114,7 +121,7 @@ class SessionReviews:
         if sum(path == cwd for path, _ in locations.values()) > 1:
             cwd = ""  # A shared folder alone cannot identify a session's check.
         tasks = self._tasks(locations)
-        result = self._result(key, cwd, tasks, action, expected)
+        result = self._result(key, cwd, tasks, action, expected, self.connections.owners(locations))
         stages = self.local.stages(key)
         if self.companion:
             stages = self.companion.stages(key) + stages

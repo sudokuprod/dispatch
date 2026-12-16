@@ -1,0 +1,66 @@
+name: Verify release archive
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch the public event commit
+        run: |
+          set -eu
+          export HOME="$RUNNER_TEMP/git-home" GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
+          mkdir "$HOME"
+          git init -q
+          git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Rebuild twice and compare verified SHA-256 digests
+        run: |
+          set -eu
+          for build in first second; do
+            home="$RUNNER_TEMP/$build-home"
+            out="$RUNNER_TEMP/$build"
+            mkdir "$home" "$out"
+            env -i HOME="$home" PATH=/usr/bin:/bin python3 -IBS tools/release.py "$out"
+            (
+              cd "$out"
+              if [ "$RUNNER_OS" = Linux ]; then
+                sha256sum -c dispatch-*.tar.gz.sha256
+              else
+                shasum -a 256 -c dispatch-*.tar.gz.sha256
+              fi
+            )
+          done
+          cd "$RUNNER_TEMP"
+          cmp first/dispatch-*.tar.gz.sha256 second/dispatch-*.tar.gz.sha256
+          cmp first/dispatch-*.tar.gz second/dispatch-*.tar.gz
+
+      - name: Run offline acceptance and tests from the unpacked archive
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          mkdir unpacked verify-home
+          tar -xzf first/dispatch-*.tar.gz -C unpacked
+          cd unpacked/dispatch-*
+          test "$(cat REVISION)" = "$GITHUB_SHA"
+          if [ "$RUNNER_OS" = Linux ]; then
+            set -- --require-linux
+          else
+            set --
+          fi
+          env -i HOME="$RUNNER_TEMP/verify-home" PATH=/usr/bin:/bin sh tools/verify.sh "$@"

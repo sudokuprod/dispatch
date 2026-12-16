@@ -1,0 +1,131 @@
+"""Explicit trust boundary for automatically checked local Git checkouts."""
+
+import os
+import re
+import shlex
+import sys
+import uuid
+from pathlib import Path
+
+from .connections import Connections
+from .detect import detect
+from .projects import check_arguments
+from .reviews import local_handoffs
+from .source import add_worktree
+from .workspace import recipe
+
+ACTIONS = ("inspect", "connect", "fork", "projects", "disconnect", "recheck")
+
+
+def register(commands):
+    for name, description in (
+        ("inspect", "Suggest commands without running them"),
+        ("connect", "Trust one Git checkout and run its first check"),
+    ):
+        cmd = commands.add_parser(name, help=description)
+        cmd.add_argument("repo", type=Path)
+        cmd.add_argument("--preview", help="Foreground loopback command containing {port}")
+        cmd.add_argument("--check", help="Project check command (must exit)")
+        cmd.add_argument("--route", default="/", help="Local path to probe and open")
+        if name == "connect":
+            cmd.add_argument("--yes", action="store_true", help="Trust this checkout without a prompt")
+            cmd.add_argument("--no-auto", action="store_true", help="Only check on explicit request")
+    fork = commands.add_parser("fork", help="Create and check a worktree using a connected project's commands")
+    fork.add_argument("repo", type=Path)
+    fork.add_argument("name")
+    fork.add_argument("--path", type=Path, help="New directory (default: sibling of the repository)")
+    fork.add_argument("--no-auto", action="store_true", help="Disable automatic checks in the new worktree")
+    commands.add_parser("projects", help="List connected checkouts")
+    disconnect = commands.add_parser("disconnect", help="Forget a checkout, keeping its files and branch")
+    disconnect.add_argument("repo", help="Checkout root or project ID")
+    check = commands.add_parser("recheck", help="Check a connected checkout, optionally linking a Codex session")
+    check.add_argument("repo", nargs="?", type=Path, default=Path("."))
+    check.add_argument("--session", help="Codex thread UUID (default: CODEX_THREAD_ID)")
+
+
+def _suggest(args):
+    root = args.repo.expanduser().resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("Choose a project directory.")
+    proposal = detect(root)
+    preview, check = args.preview or proposal["preview"], args.check or proposal["check"]
+    check_arguments([str(root), preview, check, args.route] + shlex.split(preview) + shlex.split(check))
+    print(f"Checkout   {root}\nStack      {proposal['stack']}")
+    print(f"Preview    {preview or 'Supply --preview'}\nRoute      {args.route}\nCheck      {check or 'Supply --check'}")
+    for note in proposal["notes"]:
+        if ((args.check and ("--check" in note or "Smoke check" in note))
+                or (args.preview and "--preview" in note)):
+            continue
+        print(note)
+    if args.action == "inspect":
+        return None
+    if not preview or not check:
+        raise ValueError("Supply the missing command(s). Use inspect to review suggestions.")
+    commands = recipe(preview, check, args.route)
+    auto = not args.no_auto
+    print("Allow this checkout to run local code with your account, including future edits.")
+    print("Checks run now and after Codex finishes a turn." if auto else "Checks run on request only.")
+    if not args.yes:
+        if not sys.stdin.isatty():
+            raise ValueError("Review the commands first, then use --yes for non-interactive setup.")
+        try:
+            if input("Trust this project? [y/N] ").strip().lower() not in ("y", "yes"):
+                raise ValueError("Cancelled. Nothing was connected.")
+        except EOFError:
+            raise ValueError("No confirmation. Nothing was connected.") from None
+    return root, commands, proposal["stack"], proposal["smoke"] and not args.check, auto
+
+
+def run(args):
+    if args.state:
+        raise ValueError("Connected projects use DISPATCH_RESULTS_DIR. Omit --state.")
+    if args.action == "inspect":
+        _suggest(args)
+        return 0
+    service = Connections(local_handoffs(None).directory, None, None)
+    projects = service.registry
+    owner = None
+    if args.action == "projects":
+        for row in projects.list():
+            mode = "auto" if row["auto"] else "manual"
+            print(f"{row['id']}  {mode}  {row['stack']}  {row['root']}")
+        return 0
+    if args.action == "disconnect":
+        path = str(Path(args.repo).expanduser().resolve())
+        target = next((p for p in projects.list() if p["id"] == args.repo or p["root"] == path), None)
+        if not target:
+            raise ValueError("Unknown project. Run projects to see connected checkouts.")
+        projects.remove(target["id"])
+        print("Disconnected. Git files and branches are unchanged.")
+        return 0
+    if args.action == "connect":
+        project = projects.connect(*_suggest(args))
+    else:
+        root = args.repo.expanduser().resolve(strict=True)
+        project = projects.match(str(root))
+        if not project or project["root"] != str(root):
+            raise ValueError("Connect this exact checkout first.")
+        if args.action == "fork":
+            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}", args.name):
+                raise ValueError("Use a short worktree name with letters, digits, hyphens or underscores.")
+            path = args.path or root.with_name(root.name + "-" + args.name)
+            path = path.expanduser().absolute()
+            if path.is_symlink() or root in path.resolve().parents:
+                raise ValueError("Choose a new directory outside the original checkout.")
+            add_worktree(root, path, "dispatch/" + args.name)
+            print(f"Created {path} from HEAD. Open the new agent in this directory.")
+            project = projects.connect(path, project["commands"], project["stack"],
+                                       project["smoke"], project["auto"] and not args.no_auto)
+        else:
+            owner = args.session or os.environ.get("CODEX_THREAD_ID") or None
+            if owner:
+                try:
+                    owner = str(uuid.UUID(owner))
+                except ValueError:
+                    raise ValueError("Supply a valid Codex session UUID.") from None
+    verdict = service.check(project, owner)
+    label = "Smoke check" if project["smoke"] else "Project check"
+    print(f"{label}: {verdict}. Open Projects in Dispatch or run python3 dispatch.py.")
+    if verdict != "pass":
+        print("Run the check in this checkout to see output. Verify dependencies, then run recheck.")
+    return int(verdict != "pass")

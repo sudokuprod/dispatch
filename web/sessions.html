@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/sessions.css">
   <link rel="stylesheet" href="/review.css">
+  <link rel="stylesheet" href="/setup.css">
   <script src="/base.js" defer></script>
+  <script src="/setup.js" defer></script>
   <script src="/sessions.js" defer></script>
   <script src="/review.js" defer></script>
 </head>
@@ -30,7 +32,33 @@
   <main class="wrap">
     <div id="overview">
     <div class="intro">
-      <h1>Codex sessions</h1>
+      <h1 id="dashboard-title">Projects</h1>
+      <div id="connect-actions" hidden>
+        <button id="sample">Try demo</button>
+        <button id="end-demo" hidden>End demo</button>
+        <button id="connect" aria-expanded="false" aria-controls="setup">Connect project</button>
+      </div>
+    </div>
+    <p id="sample-error" hidden role="alert"></p>
+    <section id="setup" aria-labelledby="setup-title" hidden>
+      <div>
+        <h2 id="setup-title">Connect a Git checkout</h2>
+        <p>Run this from the Dispatch folder in a second terminal. Review the suggested commands before you approve them.</p>
+        <label for="checkout">Project folder</label>
+        <input id="checkout" placeholder="/path/to/project" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
+        <p id="copy-status" role="status">Use the root of a trusted Git repository with at least one commit.</p>
+      </div>
+      <div class="guide">
+        <h3>What happens next</h3>
+        <p>Dispatch runs the first check and adds your checkout here. Open its preview when the check finishes.</p>
+        <p>Work in that folder with Codex. After each completed turn, Dispatch checks the files and links the result to the session.</p>
+        <p>Prefer manual checks? Add <code>--no-auto</code>.</p>
+      </div>
+    </section>
+    <section id="projects" aria-label="Connected projects" hidden></section>
+    <div class="session-head">
+      <h2 id="codex-title">Codex sessions</h2>
       <span id="sync">Checking local index…</span>
     </div>
     <div class="tools" hidden>
@@ -73,14 +101,17 @@
                 <button id="launch" class="primary">Open preview</button>
                 <a id="external" class="primary" target="_blank" rel="noopener noreferrer" hidden>Open in local Dispatch</a>
                 <button id="end">Stop</button>
+                <button id="recheck" hidden>Run check</button>
                 <span id="port" class="address"></span>
               </div>
               <p id="hint" role="status"></p>
               <div id="manual"><h3>What to try</h3><p></p></div>
               <details id="how">
                 <summary>How to attach a result</summary>
-                <p>Ask the agent to register its preview and full check in this session. Dispatch uses the current thread ID.</p>
-                <code>python3 /path/to/dispatch.py result --help</code>
+                <p>Connect this checkout from the Dispatch folder. Future completed turns will trigger a check.</p>
+                <code>python3 dispatch.py connect /path/to/project</code>
+                <p>To link the current version now, run this inside the agent session from the connected checkout.</p>
+                <code>python3 /path/to/dispatch.py recheck</code>
               </details>
             </section>
             <section id="evidence" aria-labelledby="check-title">
@@ -105,6 +136,19 @@
     </div>
     <noscript>Enable JavaScript to see your local sessions.</noscript>
   </main>
+  <template id="checkout-card">
+    <article>
+      <div class="project-head"><h2><bdi></bdi></h2><span></span></div>
+      <div class="project-version"><code></code><span class="address"></span></div>
+      <p class="project-verdict" role="status"></p>
+      <div class="project-actions">
+        <button class="launch primary" disabled>Open preview</button>
+        <button class="stop" hidden>Stop</button>
+        <button class="retry" disabled>Run check</button>
+      </div>
+      <p class="project-error" role="alert" hidden></p>
+    </article>
+  </template>
   <template id="session">
     <li>
       <div class="identity">

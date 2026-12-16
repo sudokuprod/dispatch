@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from dispatch_core import VERSION
+from dispatch_core import onboarding
 from dispatch_core.demo import prepare, validate
 from dispatch_core.server import serve
 from dispatch_core.workspace import Workspace, recipe
@@ -28,6 +29,7 @@ def parser():
     cli.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
     cli.add_argument("--port", type=port, default=0, help="Local Codex dashboard port")
     commands = cli.add_subparsers(dest="action")
+    onboarding.register(commands)
     stage = commands.add_parser("stage", help="Record a progress update for this Codex session")
     stage.add_argument("text", help="Short progress update, visible on the local dashboard")
     result = commands.add_parser("result", help="Check and register the current worktree for session review")
@@ -71,6 +73,8 @@ def parser():
 
 def main():
     args = parser().parse_args()
+    if args.action in onboarding.ACTIONS:
+        return onboarding.run(args)
     if args.action in ("stage", "result"):
         from dispatch_core.reviews import local_handoffs
         if args.state:

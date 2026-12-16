@@ -16,11 +16,11 @@ Engineers following local Codex sessions and reviewing changes by two agents in 
 
 ## Product Purpose
 
-Open local Codex sessions on launch. From a session, see progress, inspect the full check and open the agent’s registered preview. For managed tasks, give each task a Git worktree and an independently stoppable HTTP preview. Link the latest full check to that specific checkout and its contents.
+Connect trusted Git checkouts and review previews without a separate service. Open local Codex sessions on launch when available. From a session, see progress, inspect the full check and open the agent’s registered preview. For managed tasks, give each task a Git worktree and an independently stoppable HTTP preview. Link the latest full check to that specific checkout and its contents.
 
 ## Operating Context
 
-A developer runs the command locally on a trusted workstation. Codex activity is inferred from local events. A separate CLI report describes a handoff. Its source is self-declared. The isolated demo supplies synthetic handoffs and runs real checks and processes.
+A developer runs the command locally on a trusted workstation. Codex activity is inferred from local events. A trusted checkout can run an automatic check on a completed Codex turn. A separate CLI report describes a handoff. Its source is self-declared. The isolated demo supplies synthetic handoffs and runs real checks and processes.
 
 ## Product Principles
 

@@ -1,6 +1,6 @@
 # How Dispatch makes a review decision
 
-The foreground dashboard can observe local Codex sessions, manage a trusted workspace or do both. One workspace describes one Git repository. Explicit session registrations can point to separate existing Git worktrees. Both share the server’s preview pool. The default launcher ignores workspace files.
+The foreground dashboard can manage multiple connected Git checkouts with or without Codex. The optional task board uses a separate workspace. One workspace describes one Git repository. Explicit session registrations can point to separate existing Git worktrees. Both share the server’s preview pool. The default launcher ignores workspace files.
 
 ```text
 developer / agent ── CLI ── Workspace ── source.snapshot ── Git + files
@@ -12,7 +12,8 @@ browser ── loopback HTTP ── Board ── Previews ── supervisor ─�
                     └── SessionReviews ── CodexSessions + Timeline
                               │
                               ├── Handoffs ── source.snapshot + Previews
-                              └── Companion (read only)
+                              ├── Connections ── Projects + Handoffs + Previews
+                              └── Companion (opt-in, read only)
 ```
 
 ## Interfaces
@@ -30,10 +31,24 @@ browser ── loopback HTTP ── Board ── Previews ── supervisor ─�
 | [SessionReviews](../dispatch_core/reviews.py) | Resolve one visible thread to its result and stages | A project name or a shared folder cannot select a task. |
 | [Handoffs](../dispatch_core/handoffs.py) | Register an existing worktree and run a full check | Only CLI writers can supply a recipe. A preview stays tied to the files and recipe. |
 | [Companion](../dispatch_core/companion.py) | Read compatible local handoffs and check records | Never execute imported commands or manage another process. |
+| [Detector](../dispatch_core/detect.py) | Suggest static and Node commands from local files | No package execution during inspection. |
+| [Projects](../dispatch_core/projects.py) | Store operator-approved recipes and checkout identities | Refuse replaced folders, indirect paths and unknown worktrees. |
+| [Connections](../dispatch_core/connections.py) | Schedule trusted checks and attribute results | Deduplicate completions under the result writer lock. |
+| [Sample](../dispatch_core/sample.py) | Own one disposable board with synthetic worktrees | A separate loopback listener without a session reader or project registry. |
+
+## Connected checkouts
+
+A developer runs `inspect` or `connect` in the CLI. Suggestions are based on local metadata. Only `connect` with confirmation or `--yes` saves executable arguments and starts the initial check. `fork` creates a sibling checkout from HEAD and registers the previously approved recipe. The browser never supplies a path or a command. Private state holds one registry and a separate last result per checkout. A stable project UUID indexes the card. Git directory identity and the checkout folder identity both have to match. A path inside a symlink or an unregistered nested checkout cannot acquire its parent's approval.
+
+While the dashboard is running, the monitor scans every two seconds. It skips discovery without any automatic project. It groups visible Codex sessions by their connected checkout. Active helpers, working or waiting turns, ties and conflicting recent activity defer an automatic check. A candidate needs a timezone-aware `task_complete` in the final 1 MiB of a log after connection. An ambiguous or missing completion requires a manual check. The newest accepted completion time is retained across retries and restarts. A check observes the checkout when it runs. It cannot reconstruct files at the historical instant of a turn. Use a separate worktree for each concurrent agent.
+
+A worker runs the approved command with a 15-minute timeout. Its process group is cancelled on dashboard shutdown. File changes during a run make the evidence stale. Cards show the configured check level, time, branch, revision and preview. `GET /api/projects/{uuid}` returns the selected result. Its four POST actions, `start`, `open`, `stop` and `check`, take an empty object and use the same local request checks as sessions. The UI passes the observed version on launch and open. The project owns its preview even after the linked thread is archived. Disconnecting, losing the checkout or stopping Dispatch releases that preview. A CLI recheck can also record a thread UUID. The browser shows it on the session only if its indexed checkout matches.
+
+The two empty-object POST actions `/api/demo/start` and `/api/demo/stop` manage a temporary demo. Shutdown closes the child listener and preview pool before removing its private temporary directory. The explicit `demo` subcommand instead retains state across restarts.
 
 ## Codex discovery
 
-The default launcher starts a server and asks the OS browser to open its loopback URL. `--no-open` skips the browser request. No background scan runs when the page is closed. The visible page polls every 2.5 seconds and a hidden tab polls every 15 seconds. A configured `serve` enables both views unless given `--no-codex`. A demo workspace always disables discovery.
+The default launcher starts a server and asks the OS browser to open its loopback URL. `--no-open` skips the browser request. Automatic checks continue with the browser closed until the server exits. The visible page polls every 2.5 seconds and a hidden tab polls every 15 seconds. A configured `serve` enables both views unless given `--no-codex`. A demo workspace always disables discovery.
 
 The adapter selects the highest numbered local state database. A read-only SQLite transaction includes committed changes in the active write-ahead log. A database without a WAL is opened as immutable for that read, avoiding sidecar creation. An unavailable or incompatible index yields a retry state. This is a local storage convention that can change with Codex versions.
 
@@ -45,7 +60,7 @@ The browser sends `X-Dispatch: 1` for `GET /api/sessions`. Host, Origin when pre
 
 ## Session review
 
-The list marks registrations without inspecting every checkout. Opening a session refreshes the visible index, then reads only the selected evidence. A native registration keyed by thread UUID takes priority. Next comes a managed task linked by its explicit report, or an exact dedicated checkout with only one thread. Finally, a compatible local result can match by UUID. Without a registration, a matching check on a unique working directory can show checkout evidence alone. Multiple sessions sharing the same directory cannot inherit this fallback.
+The list marks registrations without inspecting every checkout. Opening a session refreshes the visible index, then reads only the selected evidence. A native registration keyed by thread UUID takes priority. Next comes the latest check for a connected checkout attributed to this thread, then a managed task linked by its explicit report, or an exact dedicated checkout with only one thread. Finally, a compatible local result can match by UUID. Without a registration, a matching check on a unique working directory can show checkout evidence alone. Multiple sessions sharing the same directory cannot inherit this fallback.
 
 The [timeline](../dispatch_core/timeline.py) reads up to 1 MiB from the selected log. It prefers the latest structured plan in that turn, preserves reported stages and falls back to fixed event labels. It never uses message text or tool output as progress. Sensitive-looking labels are filtered on a best-effort basis. Treat the dashboard and private state directory as confidential.
 
@@ -53,7 +68,7 @@ The CLI stores up to 12 explicit stages and one current registration per thread.
 
 The browser reads `GET /api/sessions/{uuid}` and sends `POST /api/sessions/{uuid}/{start|open|stop}` with an empty JSON object, exact Origin and `X-Dispatch: 1`. For start and open the UI also sends `X-Dispatch-Version` from the reviewed result. A changed recipe or snapshot invalidates an old selection. A confirmed open requires a direct 2xx response. Managed session previews stop on dashboard shutdown or when a successful index refresh no longer includes their thread. Worktree previews remain under their board’s ownership.
 
-The optional companion reader uses an exact registration, live process lock, matching clean Git revision and tree, matching recipe and a plain loopback route for direct opening. It reads a bounded tail of local checks and stage events. Missing evidence, unsupported filters, submodules, dirty snapshots or malformed data can prevent confirmation. This external format cannot distinguish a recreated checkout at the same path with identical Git data. The originating dashboard owns any relaunch and its sign-in. No companion authentication data is read.
+Only an explicit absolute `DISPATCH_COMPANION_DIR` enables the companion reader. It uses an exact registration, live process lock, matching clean Git revision and tree, matching recipe and a plain loopback route for direct opening. It reads a bounded tail of local checks and stage events. Missing evidence, unsupported filters, submodules, dirty snapshots or malformed data can prevent confirmation. This external format cannot distinguish a recreated checkout at the same path with identical Git data. The originating dashboard owns any relaunch and its sign-in. No companion authentication data is read.
 
 ## Three independent signals
 
@@ -111,7 +126,7 @@ Adopt one new project first. Compare read-only task projections before replacing
 ## Limits of this model
 
 - A trusted single-user workstation is the security boundary. Loopback and browser origin checks do not authenticate local programs. Commands and repository code run as the user. Protect the state directory and never forward its port or import untrusted state.
-- A preview receives PATH, HOME, locale and temporary-directory settings when present, plus HOST and PORT. Full checks inherit the caller's environment except Git overrides. Treat both as local code execution.
+- A preview receives PATH, HOME, locale and temporary-directory settings when present, plus HOST and PORT. Connected checks use a similar allowlist with PWD and CI. The npm offline and Corepack network settings are hints. Explicit task and session checks inherit the caller's environment except Git overrides. Treat both as local code execution.
 - A foreground app must honor the chosen port and bind to 127.0.0.1. Another application could acquire the port after the bind test. Generic app commands cannot inherit a pre-bound socket by contract. A detached child or a forced kill of the supervisor itself is outside cleanup guarantees.
 - Ignored files, external symlink contents, environment and dependency caches lie outside the source fingerprint. Use pinned dependencies. Submodules and visible nested repositories are unsupported. The first scan reads all included files. Later scans reuse digests by file metadata. Checks compare endpoints and cannot rule out a temporary edit reverted during execution.
 - Local filesystem locking and atomic rename are required. The dashboard polls, so displayed status can briefly lag. Already open preview tabs are outside its control. A live wrapper can outlast its HTTP service. Opening runs another probe.

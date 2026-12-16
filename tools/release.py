@@ -14,29 +14,41 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = frozenset("""
+.github/workflows/verify.yml
 .gitignore
+CONTRIBUTING.md
 Dispatch.command
 LICENSE
 PRODUCT.md
 README.md
+SECURITY.md
 dispatch.py
 dispatch_core/__init__.py
 dispatch_core/activity.py
 dispatch_core/board.py
 dispatch_core/codex.py
 dispatch_core/companion.py
+dispatch_core/connections.py
 dispatch_core/demo.py
+dispatch_core/detect.py
 dispatch_core/handoffs.py
+dispatch_core/onboarding.py
 dispatch_core/previews.py
+dispatch_core/projects.py
 dispatch_core/reviews.py
+dispatch_core/sample.py
 dispatch_core/server.py
 dispatch_core/source.py
+dispatch_core/static_site.py
 dispatch_core/timeline.py
 dispatch_core/workspace.py
+docs/AGENT.md
 docs/ARCHITECTURE.md
 docs/DESIGN.md
 docs/PROVENANCE.md
+docs/demo.mp4
 docs/demo.png
+docs/projects.png
 docs/review.png
 docs/sessions.png
 docs/walkthrough.gif
@@ -45,12 +57,15 @@ example/tide.html
 tests/__init__.py
 tests/test_activity.py
 tests/test_companion.py
+tests/test_detect.py
 tests/test_handoffs.py
 tests/test_live.py
 tests/test_previews.py
+tests/test_projects.py
 tests/test_review.py
 tests/test_server.py
 tests/test_source.py
+tests/test_standalone.py
 tests/test_timeline.py
 tests/test_workspace.py
 tools/accept.py
@@ -64,6 +79,8 @@ web/review.js
 web/sessions.css
 web/sessions.html
 web/sessions.js
+web/setup.css
+web/setup.js
 web/style.css
 """.split())
 

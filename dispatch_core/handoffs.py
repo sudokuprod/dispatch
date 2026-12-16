@@ -5,6 +5,7 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import stat
@@ -41,13 +42,17 @@ def _regular(info):
         raise ValueError(_INVALID)
 
 
-def _read(directory, name):
+def _read(directory, name, attempts=3):
     try:
         fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=directory)
     except FileNotFoundError:
         return None
     with os.fdopen(fd, "rb") as stream:
-        _regular(os.fstat(fd))
+        info = os.fstat(fd)
+        if not info.st_nlink and attempts:
+            # A concurrent atomic replacement retired this descriptor after open.
+            return _read(directory, name, attempts - 1)
+        _regular(info)
         data = stream.read(_LIMIT + 1)
     if len(data) > _LIMIT:
         raise ValueError(_INVALID)
@@ -127,6 +132,21 @@ def _step_results(record):
     return rows
 
 
+def _attribution(record):
+    data = record.get("attribution", {})
+    if not isinstance(data, dict):
+        raise ValueError(_INVALID)
+    for field in ("owner", "turn"):
+        if data.get(field) is not None and not isinstance(data[field], str):
+            raise ValueError(_INVALID)
+    for field in ("connected", "completed"):
+        value = data.get(field)
+        if value is not None and (type(value) not in (float, int) or not 0 < value < 253402300800
+                                  or not math.isfinite(value)):
+            raise ValueError(_INVALID)
+    return data
+
+
 def _stamp(record):
     # A running preview also depends on the selected command and route.
     parts = record["version"], record["preview"], record["route"]
@@ -169,9 +189,10 @@ def _open_directory(path, write):
 class Handoffs:
     """Only CLI writers create state. HTTP readers can select a session, never a command."""
 
-    def __init__(self, directory: Path, pool: Previews | None):
+    def __init__(self, directory: Path, pool: Previews | None, *, namespace="session"):
         self.directory = Path(directory).absolute()
         self.pool = pool
+        self.prefix = namespace + ":"
 
     @contextmanager
     def _directory(self, session, write=False):
@@ -219,8 +240,16 @@ class Handoffs:
                 return False
             return True
 
+    def metadata(self, session):
+        """Return private attribution, never recipe arguments or checkout paths."""
+        with self._directory(session) as directory:
+            record = _read(directory, session + ".json") if directory is not None else None
+            if not record or record["session"] != session:
+                return {}
+            return dict(_attribution(record), at=record["at"], state=record["state"])
+
     def publish(self, session: str, root: Path, commands: dict, summary: str, verify: str = "",
-                *, steps=None) -> str:
+                *, steps=None, attribution=None, identity=None, runner=None) -> str:
         root, store = Path(root).resolve(), self.directory.resolve()
         if root == store or root in store.parents or store in root.parents:
             raise ValueError("Keep session results outside the checkout.")
@@ -231,7 +260,21 @@ class Handoffs:
                   "preview": commands["preview"], "route": commands["route"], "steps": []}
         with self._directory(session, write=True) as directory:
             with _lock(directory, session, writer=True):
+                if attribution:
+                    prior = _read(directory, session + ".json")
+                    previous = _attribution(prior or {})
+                    if previous.get("connected") == attribution["connected"]:
+                        if attribution["automatic"]:
+                            if (previous.get("turn") == attribution["turn"]
+                                    or attribution["completed"] <= (previous.get("completed") or 0)):
+                                return prior["state"]
+                        else:
+                            # Preserve the latest observed completion across manual retries.
+                            attribution.update(turn=previous.get("turn"), completed=previous.get("completed"))
+                    record["attribution"] = attribution
                 record.update(version=snapshot(root), state="running", at=now(), ms=None)
+                if identity and record["version"]["identity"] != identity:
+                    raise ValueError("Checkout replaced. Reconnect it explicitly.")
                 _write(directory, session + ".json", record)
                 started = time.monotonic()
                 # Only preview arguments persist. Check output and argv stay out of the store.
@@ -241,8 +284,11 @@ class Handoffs:
                 for name, argv in checks:
                     before = time.monotonic()
                     try:
-                        code = subprocess.run(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
-                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+                        if runner:
+                            code = runner(argv, root, env)
+                        else:
+                            code = subprocess.run(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
                     except OSError:
                         code = 1
                     elapsed = round((time.monotonic() - before) * 1000)
@@ -281,7 +327,7 @@ class Handoffs:
                     state = "interrupted"  # No publisher holds the lock anymore.
             except BlockingIOError:
                 pass
-        preview = self.pool.status("session:" + session)
+        preview = self.pool.status(self.prefix + session)
         stamp = preview.pop("stamp")
         if stamp and (state not in ("pass", "fail") or stamp != _stamp(record)):
             preview.update(state="outdated", url=None, message="Restart the preview after a fresh check.")
@@ -306,7 +352,7 @@ class Handoffs:
         if action not in ("start", "open", "stop"):
             raise ValueError("Unknown preview action.")
         with self._directory(session) as directory:
-            key = "session:" + session
+            key = self.prefix + session
             if action == "stop":
                 self.pool.stop(key)
                 row = self.detail(session)

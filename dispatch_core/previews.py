@@ -159,7 +159,7 @@ class Previews:
                 return self.status(task_id)
             env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
                    if k in os.environ}
-            env.update(HOST=_HOST, PORT=str(port))
+            env.update(HOST=_HOST, PORT=str(port), npm_config_offline="true", COREPACK_ENABLE_NETWORK="0")
             command = [arg.replace("{port}", str(port)) for arg in argv]
             try:
                 process = subprocess.Popen(
@@ -227,11 +227,11 @@ class Previews:
                 run.process.wait()
             return self.status(task_id)
 
-    def prune_sessions(self, visible) -> None:
+    def prune_sessions(self, visible, prefix="session:") -> None:
         """Only release our own session processes after a successful index refresh."""
         with self._lock:
             for task_id in list(self._runs):
-                if task_id.startswith("session:") and task_id[8:] not in visible:
+                if task_id.startswith(prefix) and task_id[len(prefix):] not in visible:
                     self.stop(task_id)
 
     def close(self) -> None:
