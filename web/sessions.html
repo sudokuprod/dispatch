@@ -29,7 +29,7 @@
         <strong class="brand">
           <svg viewBox="0 0 42 32" width="42" height="32" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
             <path d="M1 16h8c11 0 10-12 21-12h11M1 16h40M9 16c11 0 10 12 21 12h11"/>
-          </svg>Dispatch
+          </svg><span>Dispatch</span>
         </strong>
         <nav id="sections" aria-label="Development center">
           <a href="#home" aria-current="page">Overview</a>
@@ -50,13 +50,13 @@
         <button id="theme" class="icon" aria-label="Switch theme"></button>
       </div>
         <section id="agents" aria-label="Agent sources" hidden>
+          <div class="sources-heading">
+            <h2 tabindex="-1">Agent sources</h2>
+            <button id="close-sources" class="icon" aria-label="Close agent sources">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+            </button>
+          </div>
           <div>
-            <div class="sources-heading">
-              <h2 tabindex="-1">Agent sources</h2>
-              <button id="close-sources" class="icon" aria-label="Close agent sources">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
-              </button>
-            </div>
             <p id="source-state" role="status">Checking sources…</p>
             <ul id="source-list"></ul>
           </div>
@@ -120,9 +120,9 @@
           <button id="to-sessions" class="jump">Sessions</button>
           <div id="connect-actions" hidden>
             <button id="add-worktree" hidden>Add worktree</button>
-            <button id="connect" class="primary" aria-expanded="false" aria-controls="setup">Connect project</button>
+            <button id="connect" class="primary" aria-expanded="false" aria-controls="setup" title="Connect project"><span>Connect project</span></button>
             <button id="more-actions" class="more icon" title="More actions" aria-label="More actions" aria-controls="dashboard-menu" aria-expanded="false"></button>
-            <div class="action-menu" id="dashboard-menu" role="group" aria-label="Demo actions" hidden>
+            <div class="action-menu" id="dashboard-menu" role="group" aria-label="More project actions" hidden>
               <button id="sample">Try demo</button>
               <button id="end-demo" hidden>End demo</button>
             </div>
@@ -207,7 +207,7 @@
           </div>
           <label class="search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
-            <input type="search" id="search" placeholder="Search sessions or projects" aria-label="Search sessions, agents or projects" autocomplete="off" spellcheck="false">
+            <input type="search" id="search" placeholder="Search" aria-label="Search sessions, agents or projects" title="Search sessions, agents, projects or branches" autocomplete="off" spellcheck="false">
           </label>
         </div>
         <p id="announce" class="sr" role="status"></p>
@@ -228,6 +228,7 @@
       <p role="status" id="loading">Reading session…</p>
       <div id="review-content" hidden>
         <h1 id="session-title" tabindex="-1"></h1>
+        <button id="title-toggle" aria-expanded="false" aria-controls="session-title where" hidden>Show full title</button>
         <div class="context"><span class="state"></span><span id="where"></span><time id="last"></time>
           <a class="row-link" id="session-project" hidden>Project details</a>
           <a class="row-link" id="session-quality" hidden>Check history</a>
@@ -264,10 +265,12 @@
                 <h2 id="check-title">Checks</h2>
                 <div id="check" class="verdict"></div>
                 <code id="check-command" hidden></code>
+                <button id="run-toggle" aria-expanded="false" aria-controls="run-data" hidden>Details</button>
               </div>
               <p id="checked"></p>
               <div id="check-problem" class="problem" role="status" hidden><strong></strong><p></p></div>
               <ul id="steps"></ul>
+              <div id="run-data" hidden></div>
             </section>
             <section id="session-files" aria-labelledby="file-heading" hidden>
               <div class="feed-head">
@@ -283,8 +286,10 @@
               <h2 id="stages-title">Work stages</h2>
               <button id="feed-toggle" aria-controls="activity-feed" aria-expanded="false" hidden>Show all</button>
             </div>
-            <p id="feed-summary" role="status"></p>
-            <button id="to-files" hidden aria-controls="session-files"></button>
+            <div class="feed-facts">
+              <p id="feed-summary" role="status"></p>
+              <button id="to-files" hidden aria-controls="session-files"></button>
+            </div>
             <div id="agent-progress" hidden>
               <details id="session-plan" hidden>
                 <summary>

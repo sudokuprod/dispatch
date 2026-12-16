@@ -14,7 +14,7 @@ function setupStatus(text = '', error = false) {
 function toggleSetup(open) {
   $('#setup').hidden = !open;
   $('#connect').setAttribute('aria-expanded', String(open));
-  $('#connect').textContent = open ? 'Close setup' : 'Connect project';
+  $('#connect span').textContent = $('#connect').title = open ? 'Close setup' : 'Connect project';
 }
 
 function selectProposal(setup) {

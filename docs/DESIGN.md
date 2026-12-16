@@ -8,6 +8,9 @@ colors:
   line: "#393939"
   ink: "#fafafa"
   muted: "#b5b5b5"
+  faint: "#a2a2a2"
+  hover: "#cfdeff"
+  focus: "#7caaff"
   action: "#a9c2ff"
   on-action: "#0d1941"
   ok: "#78e6a9"
@@ -19,12 +22,30 @@ colors:
   line-light: "#d5d5d2"
   ink-light: "#141414"
   muted-light: "#585858"
+  faint-light: "#626262"
+  hover-light: "#122688"
+  focus-light: "#193bd1"
   action-light: "#203fce"
-  on-action-light: "white"
+  on-action-light: "#ffffff"
   ok-light: "#126541"
   wait-light: "#925300"
   bad-light: "#a63734"
+  folder-orange: "#ff8051"
+  folder-pink: "#fbaed2"
+  folder-blue: "#96baff"
+  folder-lime: "#deed64"
+  folder-mint: "#95dfb6"
+  folder-violet: "#bfabff"
+  folder-ink: "#111111"
+  art-ground: "#2049fc"
+  art-ink: "#e7f27d"
+  preview-bg: "#ffffff"
+  backdrop: "rgb(0 0 0 / .65)"
 typography:
+  caption: {fontSize: ".875rem", lineHeight: 1.4}
+  ui: {fontSize: ".9375rem", lineHeight: 1.4}
+  lead: {fontSize: "1.125rem", lineHeight: 1.4}
+  section: {fontSize: "1.375rem", lineHeight: 1.2, letterSpacing: "-.025em"}
   project: {fontSize: "2.5rem", fontWeight: 400, lineHeight: 1.12, letterSpacing: "-.035em"}
   task: {fontSize: "1.625rem", fontWeight: 400, lineHeight: 1.12, letterSpacing: "-.03em"}
   body:
@@ -34,8 +55,8 @@ typography:
     lineHeight: 1.4
   reference:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-    fontSize: ".875rem"
-    lineHeight: 1.4
+    fontSize: ".9375rem"
+    lineHeight: 1.5
 rounded: {control: "999px", panel: "12px"}
 spacing: {panel: "1.25rem", columns: ".5rem", controls: ".5rem"}
 components:
@@ -87,13 +108,17 @@ An engineer reviewing two changes needs to spot the open question, identify the 
 
 ## Colors
 
-The default is near-black with charcoal panels. Light mode uses a cool neutral ground and white panels. Blue marks the main action, keyboard focus and review readiness. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words.
+The default is near-black with charcoal panels. Light mode uses a cool neutral ground and white panels. Blue marks the main action, keyboard focus and review readiness. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words. Use the theme’s muted ink for secondary data and faint ink for placeholders. The six folder colors identify projects across themes. Pair them with dark lettering. Keep the blue and lime artwork on the first-run guide.
 
 ## Typography
 
-Use the system sans serif for project and task titles. Limit the width of questions and review notes to 56ch. Use monospace for branches, commits, ports and check details. Let long names wrap.
+Use the local Helvetica Neue stack throughout the interface. At the default browser size, reserve 14px for compact captions and counters. Use 15px for controls and metadata, 16px for reading and form inputs, and 18px for prominent rows. Use the 15px system monospace stack for file paths, branches, commits, ports and commands. Keep questions and notes within 56ch. Let long names wrap.
+
+Use 22px section headings and 26px task titles. Project headings scale from 26 to 40px and page titles from 32 to 40px. Keep the scale in rem so it follows the browser’s text settings. The lettering inside folder symbols scales with the SVG.
 
 ## Layout
+
+**Narrow window review, 17 December 2026.** Lead with the selected project, its verdict and the preview action. At 390 × 844, aim to show the first event in a typical connected session. Keep the plan count visible and put revision, timing and commands under Details. Move the file tree after the feed. Keep long titles available in full on request. On Overview keep direct jumps to sessions and put Add worktree under More actions when space is limited. Route keyboard focus to the destination heading, restore the original link on return and keep the source panel close control in reach while it scrolls.
 
 **Side by side** is the default. In the [Tidepool demo](../example/tide.html), the reviewer can read the time zone question, compare the peak and range markers and open either version without changing selection. Two equal columns share the available workspace. Pin the session tools above a scrollable list at desktop widths. Keep both columns independently reachable by keyboard. Place project identity, version, verdict and controls in a single caption next to the live view.
 
@@ -115,6 +140,9 @@ Below desktop width use document scrolling, stack the project and session areas 
 **Rejected for this board.** A combined activity and diagnostics feed buries the question. Keep paths and timestamps in the check details. Use the running previews for comparison. Leave screenshot galleries and pixel baselines out of the review workflow.
 
 ### Acceptance
+
+- Keyboard-test all six sections and their disclosures. Use 320 × 568, 390 × 844, 667 × 320 and a wide desktop with normal and enlarged text up to 200%. Check that session titles and times do not collide. In a short landscape window, tab through every client summary in Agent sources and verify focus stays below its pinned heading. Return to the original action with Escape.
+- Open a connected session in Safari, switch themes, inspect its plan and check, open its preview, then follow the history link back. Check that the selected folder and the preview agree. Reopen the session with a narrow window and check Details, long titles, file links, back navigation and focus.
 
 - Connect the first project while a demo is open. Find **Open demo** and **End demo** in **More actions**. Check Escape, focus after refresh, setup for a second folder, disconnection of the last folder and a restart. Only a fresh profile should show the welcome illustration.
 - Begin with no session index. Open and end the disposable demo. Review a proposal, cancel once and then approve it. Create a second checkout via **Add worktree**. Inspect both cards and test the waiting link with the keyboard. Start both previews, open one from the associated session, edit its source, recheck, restart and stop it. Confirm the other still responds.

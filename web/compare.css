@@ -17,7 +17,7 @@
 #projects:has(article:only-child),.focused #projects { grid-template-columns:minmax(0,1fr) }
 #project-queue { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr)); gap:var(--gap) }
 #project-queue button { min-width:0; align-items:stretch; padding:.75rem 1rem; background:var(--surface) }
-#project-queue code { color:var(--muted); font-size:.82rem }
+#project-queue code { color:var(--muted); font-size:var(--text-code) }
 #project-queue button[data-state=pass] span { color:var(--ok) }
 #project-queue button[data-state=fail] span { color:var(--bad) }
 #project-queue button[data-state=setup] span,
@@ -28,9 +28,9 @@
 #projects .project-mark { width:2.25rem }
 .project-head,.project-version,.project-check { padding:0 var(--padding) }
 .project-head { position:relative; gap:.25rem .625rem; margin-block:.875rem .25rem }
-.project-head h2 { font-size:1.5rem; flex:1 1 5rem; min-width:0 }
+.project-head h2 { font-size:var(--text-title); flex:1 1 5rem; min-width:0 }
 .project-head .more { margin-right:-.7rem; min-width:44px }
-.project-stack,.project-time { color:var(--muted); font-size:.875rem }
+.project-stack,.project-time { color:var(--muted); font-size:var(--text-ui) }
 .more[aria-expanded=true] { background:var(--soft) }
 .action-menu { position:absolute; z-index:3; top:calc(100% + .25rem); right:0; display:grid;
   min-width:min(10rem, 80vw); padding:.375rem; background:var(--surface);
@@ -39,23 +39,23 @@
 .action-menu button { justify-content:flex-start; border-radius:calc(var(--radius) - .375rem); padding-inline:.75rem }
 .action-menu button:focus-visible { outline-offset:-3px }
 .related { margin:0 var(--padding) .25rem; align-self:flex-start; color:var(--action); min-height:44px;
-  max-width:calc(100% - var(--padding) * 2); padding:.3rem 0; font-size:.9rem; text-align:left }
+  max-width:calc(100% - var(--padding) * 2); padding:.3rem 0; font-size:var(--text-ui); text-align:left }
 .related:hover,#link-project:hover { text-decoration:underline; text-underline-offset:.2em }
 .related[data-state=waiting] { color:var(--wait) }
 #link-project { color:var(--action); padding-left:0 }
 .project-frame { display:grid; place-items:center; overflow:hidden; position:relative; align-self:stretch;
   aspect-ratio:1.35; max-height:clamp(14rem,100dvh - 26rem,44rem); border-radius:var(--radius); color:var(--muted); text-align:center;
   isolation:isolate; background:var(--soft); margin:0 }
-.project-frame:not([data-version]) { aspect-ratio:auto; padding:1.25rem; font-size:.95rem }
+.project-frame:not([data-version]) { aspect-ratio:auto; padding:1.25rem; font-size:var(--text-ui) }
 .project-frame iframe { display:block; position:absolute; top:0; left:0; border:0; pointer-events:none; transform-origin:0 0;
-  color-scheme:normal; background:white }
+  color-scheme:normal; background:var(--preview-bg) }
 #projects .project-frame[data-version] { border-radius:var(--radius) var(--radius) 0 0 }
 #projects article:only-child .project-frame, .focused .project-frame { aspect-ratio:2 }
 #projects article:only-child .project-frame:not([data-version]), .focused .project-frame:not([data-version]) { aspect-ratio:auto }
 .project-version { margin-top:auto; padding-top:.25rem; color:var(--muted); justify-content:space-between }
 .version-branch { flex:1; min-width:0; flex-wrap:nowrap; color:var(--ink) }
 #projects .project-check { margin:.5rem 0 1rem; justify-content:space-between }
-.project-verdict { font-weight:500; font-size:.9375rem; gap:.48rem }
+.project-verdict { font-weight:500; font-size:var(--text-ui); gap:.48rem }
 .project-verdict[data-state=pass] { color:var(--ok) }
 .project-verdict[data-state=fail] { color:var(--bad) }
 .project-verdict[data-state=setup],.project-verdict[data-state=stale],.project-verdict[data-state=interrupted] { color:var(--wait) }
@@ -64,7 +64,7 @@
 .project-actions .address { margin-right:auto }
 .project-actions button { padding-inline:.75rem }
 .project-error,.problem { margin:0 var(--padding) 1.25rem }
-.problem { padding:1rem; border-radius:var(--radius); background:color-mix(in srgb,var(--bad) 8%,var(--surface)); font-size:.9375rem }
+.problem { padding:1rem; border-radius:var(--radius); background:color-mix(in srgb,var(--bad) 8%,var(--surface)); font-size:var(--text-ui) }
 .problem strong { color:var(--bad) }
 .problem.setup-note { background:var(--soft); overflow-wrap:anywhere }
 .problem.setup-note strong { color:var(--ink) }
@@ -80,14 +80,14 @@
 }
 @container project (max-width: 28rem) {
   #projects article > :not(.project-frame) { --padding:1rem }
-  .project-actions button { padding-inline:.55rem; font-size:.875rem }
+  .project-actions button { padding-inline:.55rem; font-size:var(--text-caption) }
   .project-check,.project-version { gap:.25rem }
-  .project-actions .address { font-size:.8125rem }
+  .project-actions .address { font-size:var(--text-caption) }
 }
 @container project (max-width: 23rem) {
   .project-actions .address { width:100% }
   .project-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto }
-  .project-head h2 { grid-area:2/1/3/-1; font-size:1.35rem; text-wrap:wrap }
+  .project-head h2 { grid-area:2/1/3/-1; font-size:var(--text-section); text-wrap:wrap }
   .project-head .project-menu { grid-area:1/1/2/-1; right:0 }
   #projects article:not(:has(.project-frame[data-version])) .project-mark { width:2.5rem }
   .project-actions .launch { margin-left:auto }

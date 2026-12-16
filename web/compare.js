@@ -54,7 +54,21 @@ $('#start-all').onclick = () => {
   const pair = [...connectedCards.values()].filter(c => c.canStart());
   for (const card of pair) card.start();
 };
-$('#add-worktree').onclick = () => connectedCards.values().next().value?.fork();
+// Keep the single-checkout action available without a second mobile toolbar.
+const compactHeader = matchMedia('(max-width:38rem)');
+function arrangeWorktree() {
+  const button = $('#add-worktree');
+  const focused = document.activeElement === button;
+  closeMenus();
+  if (compactHeader.matches) $('#dashboard-menu').prepend(button);
+  else $('#connect').before(button);
+  if (focused) (compactHeader.matches ? $('#more-actions') : button).focus();
+}
+compactHeader.addEventListener('change',arrangeWorktree);
+$('#add-worktree').onclick = () => {
+  closeMenus(true);
+  connectedCards.values().next().value?.fork();
+};
 
 // One disclosure can be open at a time. Both menus use ordinary buttons
 // so Tab works with the rest of the dashboard, including after a refresh.

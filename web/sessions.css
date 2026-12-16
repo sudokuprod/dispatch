@@ -22,7 +22,7 @@
 }
 #connect[aria-expanded=true]::before { transform: rotate(45deg) }
 #connect:hover, #agents-toggle:hover, #agents-toggle[aria-expanded=true] { background: var(--soft); color: var(--ink) }
-.jump { background: var(--surface); font-size: .875rem; padding-inline: .75rem }
+.jump { background: var(--surface); font-size: var(--text-caption); padding-inline: .75rem }
 #to-sessions svg { transform: rotate(90deg) }
 #to-projects svg { transform: rotate(-90deg) }
 #sessions-title, #dashboard-title { scroll-margin-block: 1rem }
@@ -35,17 +35,17 @@
 #agents-toggle[aria-expanded=true]::after { transform:rotate(225deg); margin-block:.2rem 0 }
 #source-alert { display:flex; color:var(--wait) }
 #agents { border-radius:var(--radius) }
-#agents h2 { font-size:1.5rem; letter-spacing:-.02em; margin-bottom:.8rem }
-#agents p { color:var(--muted); font-size:.9375rem; max-width:58ch; margin-block:.5rem }
+#agents h2 { font-size:var(--text-section); letter-spacing:-.02em; margin-bottom:.8rem }
+#agents p { color:var(--muted); font-size:var(--text-ui); max-width:58ch; margin-block:.5rem }
 #source-list { list-style:none; margin:0; padding:0 }
 #source-list li { display:flex; flex-wrap:wrap; gap:.3rem 1rem; align-items:baseline; padding:.7rem 0 }
 #source-list li + li { border-top:1px solid var(--line) }
 #source-list bdi { flex:1 1 11rem; font-weight:550 }
-#source-list span { color:var(--muted); font-size:.875rem; font-weight:550 }
+#source-list span { color:var(--muted); font-size:var(--text-ui); font-weight:550 }
 #source-list [data-state=active] { color:var(--ok) }
 #source-list [data-state=issue], #agents #source-state { color:var(--wait) }
 #agents #source-list p { width:100%; margin:0 }
-#agent-target label { display:block; font-size:.9375rem; font-weight:550; margin-bottom:.45rem }
+#agent-target label { display:block; font-size:var(--text-ui); font-weight:550; margin-bottom:.45rem }
 #agent-project {
   width:100%; min-height:44px; padding:.5rem .75rem; background:var(--surface);
   color:var(--ink); font:inherit; border:1px solid var(--line); border-radius:var(--radius)
@@ -63,8 +63,8 @@
 .agent-name { color:var(--ink); font-weight:400 }
 
 .session-head { padding: .5rem .75rem; gap: var(--gap); flex-wrap: wrap; justify-content: space-between }
-#sessions-title { font-size: 1.375rem; letter-spacing: -.025em }
-#sync, .activity, .meta, time, #about { color: var(--muted); font-size: .875rem }
+#sessions-title { font-size: var(--text-section); letter-spacing: -.025em }
+#sync, .activity, .meta, time, #about { color: var(--muted); font-size: var(--text-ui) }
 #sync, time, #filters span { font-variant-numeric: tabular-nums }
 #sync, .state { gap: .4rem }
 #sync::before, .state::before {
@@ -75,14 +75,14 @@
 #sync[data-live=optional]::before { display: none }
 .tools { flex-direction: column; align-items: stretch; gap: var(--gap); margin: var(--gap) 0 }
 #filters { gap: .125rem; flex-wrap: wrap; justify-content: space-between }
-#filters button { flex: 1; white-space: nowrap; gap: .35rem; padding-inline: .5rem; font-size: .875rem }
+#filters button { flex: 1; white-space: nowrap; gap: .35rem; padding-inline: .5rem; font-size: var(--text-caption) }
 #filters button[aria-pressed=false] { color: var(--muted) }
 #filters button[aria-pressed=false]:hover { color: var(--ink) }
-#filters span { font-size: .8125rem }
+#filters span { font-size: var(--text-caption) }
 .search { position: relative; width: 100% }
 .search svg { position: absolute; left: 1rem; color: var(--muted); pointer-events: none }
 .search input {
-  font: inherit; font-size: 1rem; border: 0; border-radius: var(--pill);
+  font: inherit; font-size: var(--text-body); border: 0; border-radius: var(--pill);
   background: var(--surface); width: 100%; min-width: 0; color: var(--ink); min-height: 44px;
   padding: .5rem 1rem .5rem 2.75rem; caret-color: var(--action)
 }
@@ -94,21 +94,21 @@
   grid-template-columns: 3rem minmax(0,1fr) auto; align-items: start;
   border-radius: var(--radius); background: var(--surface)
 }
-.project-mark,.project-head { --paper:#ff8051; --folder-ink:#111 }
-[data-mark="1"] { --paper:#fbaed2 }
-[data-mark="2"] { --paper:#96baff }
-[data-mark="3"] { --paper:#deed64 }
-[data-mark="4"] { --paper:#95dfb6 }
-[data-mark="5"] { --paper:#bfabff }
+.project-mark,.project-head { --paper:var(--folder-orange) }
+[data-mark="1"] { --paper:var(--folder-pink) }
+[data-mark="2"] { --paper:var(--folder-blue) }
+[data-mark="3"] { --paper:var(--folder-lime) }
+[data-mark="4"] { --paper:var(--folder-mint) }
+[data-mark="5"] { --paper:var(--folder-violet) }
 .project-mark {
   display:block; aspect-ratio:1; width:3rem; flex:none; color:var(--paper)
 }
 .project-mark svg { display:block; width:100%; height:auto; fill:currentColor; stroke:none }
-.project-mark text { fill:var(--folder-ink); font-size:18px; font-weight:600; letter-spacing:-.035em }
+.project-mark text { fill:var(--folder-ink); font-size:var(--folder-label); font-weight:600; letter-spacing:-.035em }
 .identity { display:grid; grid-column: 2 / -1; grid-template-columns: minmax(0,1fr) auto; column-gap:.5rem }
 .identity .meta { grid-column:1 / -1 }
 .open {
-  display: block; min-height: 0; font-size: 1.0625rem; padding: 0; font-weight: 400;
+  display: block; min-height: 0; font-size: var(--text-lead); padding: 0; font-weight: 400;
   line-height: 1.26; letter-spacing: -.015em; border-radius: 0
 }
 .open::after { position: absolute; content: ""; inset: 0; z-index: 1; border-radius: var(--radius) }
@@ -116,22 +116,22 @@
 .open:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px }
 .meta { flex-wrap: wrap; gap: .15rem .65rem; margin-top: .25rem }
 .meta .branch { flex: 0 1 auto; color: var(--muted) }
-.meta code { font-size: .8125rem }
+.meta code { font-size: var(--text-code) }
 .branch, .go { gap: .3rem; min-width: 0 }
 .branch svg, .search svg, .go svg {
   flex: none; width: 1.075rem; height: 1.075rem; fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round
 }
 .branch svg { width: .9rem }
-.state { font-weight: 500; font-size: .875rem; color: var(--muted) }
+.state { font-weight: 500; font-size: var(--text-ui); color: var(--muted) }
 .state::before { background: none; border: 1.5px solid currentColor; box-sizing: border-box }
 [data-state=working] .state { color: var(--action) }
 [data-state=waiting] .state { color: var(--wait) }
 [data-state=waiting] .state::before, [data-state=working] .state::before { background: currentColor }
 .progress { grid-column: 1 / 3; display: flex; gap: .15rem .65rem; flex-wrap: wrap }
 .activity:empty { display: none }
-#sessions time { grid-column: 2; grid-row: 1; text-align:right; font-size: .8125rem; padding-top:.125rem }
-.go { grid-column: 3; grid-row: 2; font-size: .875rem; justify-self: end; color: var(--muted) }
+#sessions time { grid-column: 2; grid-row: 1; text-align:right; font-size: var(--text-caption); padding-top:.125rem }
+.go { grid-column: 3; grid-row: 2; font-size: var(--text-ui); justify-self: end; color: var(--muted) }
 [data-result=true] .go { color: var(--action) }
 #sessions li:focus-within { background: var(--soft) }
 #about { margin: 1rem .75rem; max-width: 56ch }
@@ -158,7 +158,7 @@
   .library { grid-area: 2/1; display: flex; flex-direction: column }
   .library > * { flex: none }
   #sessions { flex: 1 1 auto; overflow: auto; align-content: start; scrollbar-width: thin; min-height: 10rem }
-  #about { margin-block: .75rem .25rem; font-size:.8125rem }
+  #about { margin-block: .75rem .25rem; font-size:var(--text-caption) }
 }
 @media (max-width: 62.999rem) {
   .workspace { margin-bottom: 1.25rem }
@@ -170,8 +170,8 @@
 }
 @media (max-width: 34rem) {
   .desk .bar { gap: .375rem }
-  .desk .brand { font-size: 1.0625rem }
-  #agents-toggle { padding-inline: .75rem; font-size: .875rem }
+  .desk .brand { font-size: var(--text-lead) }
+  #agents-toggle { padding-inline: .75rem; font-size: var(--text-caption) }
   .workspace .intro { padding-inline: .5rem; gap: .5rem }
   #connect-actions:has(#connect:not([hidden])) { width: 100%; justify-content: flex-end }
   #connect { margin-left: auto }
@@ -182,15 +182,31 @@
 }
 @media (max-width: 17rem) {
   .desk .bar { gap:.25rem }
-  .desk .brand { font-size:.9rem; gap:.3rem }
-  #agents-toggle { padding-inline:.5rem; gap:.5rem; font-size:.8rem }
+  .desk .brand { font-size:var(--text-body); gap:.3rem }
+  #agents-toggle { padding-inline:.5rem; gap:.5rem; font-size:var(--text-caption) }
   .workspace .intro { padding-inline:0 }
-  .workspace h1 { font-size:1.65rem }
-  #to-sessions { padding-inline:.5rem; gap:.25rem; font-size:.8125rem }
+  .workspace h1 { font-size:var(--text-title) }
+  #to-sessions { padding-inline:.5rem; gap:.25rem; font-size:var(--text-caption) }
 }
 @media (max-width: 23rem) {
   #filters { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0,1fr)) }
   #filters button { justify-content: space-between; padding-inline: .875rem }
   .agent-prefix { display: none }
   #agents-toggle { text-transform: capitalize }
+}
+
+/* Use the space available to each row, including when text is enlarged. */
+#sessions { container:session-list / inline-size }
+@container session-list (max-width:19rem) {
+  #sessions li { grid-template-columns:minmax(0,1fr) auto; gap:.5rem; padding:.75rem }
+  #sessions .identity { grid-column:1/-1; grid-row:1; grid-template-columns:minmax(0,1fr) }
+  #sessions .project-mark { display:none }
+  #sessions time { grid-column:1; grid-row:auto; text-align:left; color:var(--muted) }
+  #sessions .progress { grid-column:1 }
+  #sessions .go { grid-column:2; max-width:100% }
+  #sessions .meta > * { min-width:0 }
+}
+@container session-list (max-width:14rem) {
+  #sessions li { grid-template-columns:minmax(0,1fr); padding:.625rem }
+  #sessions .go { grid-column:1; grid-row:auto; justify-self:start }
 }

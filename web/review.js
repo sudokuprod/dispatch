@@ -390,6 +390,9 @@ function showFeed(data, reset) {
   $('#feed-limit').hidden = !data.feed?.truncated;
 }
 
+let planChosen = false;
+$('#session-plan summary').addEventListener('click', () => { planChosen = true; });
+
 function showStages(data, reset) {
   const {stageSource} = data;
   const generic = ['Turn started','Turn completed','Turn interrupted','No recent details','Used a tool'];
@@ -397,9 +400,11 @@ function showStages(data, reset) {
     stageCopy[stageSource] ? data.stages || [] : [];
   const plan = $('#session-plan');
   const isPlan = stageSource === 'plan';
-  if (reset || plan.dataset.source !== stageSource) {
-    plan.open = stages.length <= 4 && (stageSource !== 'events' || !data.feed?.entries?.some(e => e.kind === 'files'));
+  if (reset || plan.dataset.source !== stageSource) planChosen = false;
+  if (!planChosen && (reset || plan.dataset.source !== stageSource || plan.dataset.narrow !== String(narrowReview.matches))) {
+    plan.open = !narrowReview.matches && stages.length <= 4 && (stageSource !== 'events' || !data.feed?.entries?.some(e => e.kind === 'files'));
   }
+  plan.dataset.narrow = String(narrowReview.matches);
   plan.dataset.source = stageSource;
   plan.hidden = !stages.length;
   const complete = stages.filter(s => s.status === 'completed').length;
@@ -416,7 +421,6 @@ function showStages(data, reset) {
     text:s.text, detail:clock(s.at), title:clock(s.at, true),
   })));
   setText('#stage-source', isPlan ? agentName(data) + ' plan' : stageCopy[stageSource] || 'Latest turn activity');
-  $('#agent-progress').hidden = plan.hidden && history.hidden && $('#updates').hidden;
   renderSteps('#timeline', stages.map((s, i) => ({
     text:s.text, detail:phase[s.status] || clock(s.at), title:clock(s.at, true),
     status:s.status || (i === stages.length-1 ? 'latest' : ''),
@@ -530,9 +534,61 @@ function showPreview(data) {
   $('.review-actions').hidden = attach;
 }
 
+const narrowReview = matchMedia('(max-width: 53rem)');
+const runToggle = $('#run-toggle');
+const titleToggle = $('#title-toggle');
+const runData = $('#run-data');
+
+// Keep one copy of each live control and its disclosure state at any width.
+function movable(selector) {
+  const node = $(selector);
+  const marker = document.createComment(selector);
+  node.before(marker);
+  return destination => {
+    const parent = destination || marker.parentElement;
+    if (node.parentElement === parent) return;
+    const focus = node.contains(document.activeElement) ? document.activeElement : null;
+    parent.insertBefore(node, destination ? null : marker.nextSibling);
+    focus?.focus({preventScroll:true});
+  };
+}
+const moveFiles = movable('#session-files');
+const moveHistory = movable('#update-history');
+const moveUpdates = movable('#updates');
+const moveFacts = ['#version','#summary','#port','#check-command','#checked','#steps'].map(movable);
+
+function showRunDetails(open) {
+  runToggle.setAttribute('aria-expanded', String(open));
+  runData.hidden = !open || runToggle.hidden;
+}
+runToggle.onclick = () => showRunDetails(runData.hidden);
+
+function measureTitle() {
+  const open = titleToggle.getAttribute('aria-expanded') === 'true';
+  titleToggle.hidden = !narrowReview.matches || (!open && ![$('#session-title'), $('#where')]
+    .some(el => el.scrollHeight > el.clientHeight + 1));
+}
+titleToggle.onclick = () => {
+  const open = titleToggle.getAttribute('aria-expanded') !== 'true';
+  titleToggle.setAttribute('aria-expanded', String(open));
+  titleToggle.textContent = open ? 'Show less' : 'Show full title';
+};
+const titleSize = new ResizeObserver(measureTitle);
+titleSize.observe($('#session-title'));
+titleSize.observe($('#where'));
+
 // A separate-tab preview leaves room for the plan alongside the event log.
 function placeProgress() {
+  const small = narrowReview.matches;
+  const facts = small && $('#result').classList.contains('connected');
+  for (const move of moveFacts) move(facts ? runData : null);
+  runToggle.hidden = !facts;
+  showRunDetails(runToggle.getAttribute('aria-expanded') === 'true');
+  moveFiles(small ? $('.review-grid') : null);
+  moveUpdates(small ? $('.stages') : null);
+  moveHistory(small ? $('.stages') : null);
   const progress = $('#agent-progress');
+  progress.hidden = $('#session-plan').hidden && (small || ($('#update-history').hidden && $('#updates').hidden));
   const compact = $('#session-frame').hidden && $('#session-files').hidden;
   const target = compact ? $('.outcome') : $('.stages');
   if (target === progress.parentElement) return;
@@ -540,6 +596,14 @@ function placeProgress() {
   target.insertBefore(progress, compact ? null : $('#feed-filters'));
   focus?.focus({preventScroll:true});
 }
+
+narrowReview.addEventListener('change', () => {
+  if (active && details) {
+    showStages(details, false);
+    placeProgress();
+  }
+  measureTitle();
+});
 
 // A failed refresh clears actionable data, not the reader's disclosures.
 let displayedSession;
@@ -566,13 +630,24 @@ function display(data) {
   $('#chat').hidden = $('#codex-recheck').hidden = !isCodex(data);
   if (isCodex(data)) $('#chat').href = 'codex://threads/' + data.id;
   else $('#chat').removeAttribute('href');
-  if (first) $('#update-history').open = false;
+  if (first) {
+    $('#update-history').open = false;
+    showRunDetails(false);
+    titleToggle.setAttribute('aria-expanded', 'false');
+    titleToggle.textContent = 'Show full title';
+  }
   showFeed(data, first);
   showStages(data, first);
   showPreview(data);
   showCheck(data.result);
   placeProgress();
-  if (first) $('#session-title').focus({preventScroll:true});
+  if (first) {
+    measureTitle();
+    const title = $('#session-title');
+    title.focus({preventScroll:true});
+    const box = title.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > window.innerHeight) title.scrollIntoView({block:'start'});
+  }
 }
 
 function failReview(message) {

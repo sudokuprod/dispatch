@@ -57,7 +57,9 @@ for (const part of sourcesPanel.querySelectorAll('details')) {
       if (other !== part) other.open = false;
     }
     const box = part.getBoundingClientRect(), panel = sourcesPanel.getBoundingClientRect();
-    if (box.top < panel.top || box.bottom > panel.bottom) sourcesPanel.scrollTop += box.top - panel.top - 8;
+    const heading = sourcesPanel.querySelector('.sources-heading').getBoundingClientRect();
+    const top = Math.max(panel.top,heading.bottom) + 8;
+    if (box.top < top || box.bottom > panel.bottom) sourcesPanel.scrollTop += box.top - top;
   });
 }
 

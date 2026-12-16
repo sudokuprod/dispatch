@@ -4,6 +4,7 @@ let wasEmpty, firstRun = true;
 let demoBusy = false;
 const demoError = $('#sample-error');
 bindActions($('#more-actions'), $('#dashboard-menu'));
+arrangeWorktree();
 
 function verdictText(result, state) {
   if (result?.queued) return 'Checking…';

@@ -6,13 +6,13 @@
 .review-nav a:hover { text-decoration: underline; text-underline-offset: .2em }
 #review svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor;
   stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; flex: none }
-#session-title { max-width: 44ch; outline: none; font-size: clamp(2rem, 3.2vw, 3rem) }
+#session-title { max-width: 44ch; outline: none; font-size: var(--text-page) }
 .context { margin: .45rem 0 .85rem; gap: .15rem 1.15rem; color: var(--muted) }
 #review-content .context a.row-link { min-height:44px }
 .review-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(21rem, 1fr);
   gap: var(--gutter); align-items: start; margin-bottom: 4rem }
-#review h2 { font-size: 1.5rem; letter-spacing: -.025em }
-#review h3 { margin: 0 0 .4rem; font-size: 1rem; font-weight: 580 }
+#review h2 { font-size: var(--text-section); letter-spacing: -.025em }
+#review h3 { margin: 0 0 .4rem; font-size: var(--text-body); font-weight: 580 }
 #review { margin-inline: auto; max-width: 100rem }
 .desk:has(#overview[hidden]) { max-width: calc(100rem + 2 * var(--gutter)) }
 #session-title,.context { padding-inline: .75rem }
@@ -23,13 +23,13 @@
 #session-frame[data-version] { width: 100%; aspect-ratio: 1.95; max-height: clamp(14rem, 100vh - 23rem, 40rem) }
 #result { display: flex; flex-direction: column }
 #result .review-actions { order: -1; margin: 0 0 1rem }
-#result h2 { font-size: 1.25rem }
-#summary { font-size: 1rem; margin-top: .5rem; max-width: 56ch }
-#version { font: 400 .875rem/1.5 var(--mono);
+#result h2 { font-size: var(--text-section) }
+#summary { font-size: var(--text-body); margin-top: .5rem; max-width: 56ch }
+#version { font: 400 var(--text-code)/1.5 var(--mono);
   color: var(--muted); margin-top: .65rem }
 .review-actions { margin-top: 1.25rem; gap: .5rem }
 #port { margin-left: .4rem }
-#hint, #manual, #checked, #how p, #stage-source { color: var(--muted); font-size: .9375rem }
+#hint, #manual, #checked, #how p, #stage-source { color: var(--muted); font-size: var(--text-ui) }
 #hint { color: var(--wait); margin-top: 1rem }
 #manual { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1.25rem }
 #manual h3 { color: var(--ink) }
@@ -39,16 +39,16 @@
 #evidence { margin: 0 }
 #result.connected { border-bottom-left-radius:0; border-bottom-right-radius:0; padding-bottom:.9rem }
 #result.connected .review-actions { margin-bottom:.65rem }
-#result.connected #summary { order:1; font-size:.9375rem; color:var(--muted); margin-top:.3rem }
+#result.connected #summary { order:1; font-size:var(--text-ui); color:var(--muted); margin-top:.3rem }
 #result.connected #version { margin-top:0; color:var(--ink) }
 #result.connected + #evidence {
   margin-top:calc(-1 * var(--gutter)); padding-top:0;
   border-top-left-radius:0; border-top-right-radius:0
 }
 #result.connected + #evidence .feed-head { margin:0; border-top:1px solid var(--line); padding-top:1rem }
-#check { font-size: 1rem; gap: .55rem }
+#check { font-size: var(--text-body); gap: .55rem }
 #checked { margin-top: .5rem; font-variant-numeric: tabular-nums }
-#update-history { border-top: 1px solid var(--line); margin-top: .75rem }
+#update-history { border-top: 1px solid var(--line); margin-top: .75rem; padding-top:.5rem }
 #update-history summary { color: var(--action) }
 #updates ol, #update-history ol { list-style: none; padding: 0 }
 #updates li, #update-history li { display: flex; flex-wrap: wrap; padding: .5rem 0;
@@ -59,7 +59,7 @@
 #steps li, #timeline li { align-items: baseline; justify-content: space-between; gap: .2rem .7rem }
 #steps bdi, #timeline bdi { flex: 1 1 11rem; min-width: 0 }
 #steps li { padding-block: .6rem; border-top: 1px solid var(--line) }
-#steps span, #timeline span { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums }
+#steps span, #timeline span { font-size: var(--text-ui); color: var(--muted); font-variant-numeric: tabular-nums }
 #steps [data-phase=completed] span, #timeline [data-phase=completed] span { color: var(--ok) }
 #steps [data-phase=failed] span { color: var(--bad) }
 #timeline li { position: relative; padding: 0 0 1rem 1.55rem }
@@ -82,13 +82,13 @@
 #review-error:not([hidden]) { position: sticky; bottom: .75rem; background: var(--surface);
   border-radius: var(--radius); padding: 1rem; border: 1px solid var(--line) }
 @media (max-width: 53rem) {
-  #session-title { font-size: 1.75rem }
+  #session-title { font-size: var(--text-title) }
   .review-grid { grid-template-columns: minmax(0,1fr) }
   .review-nav { margin: .65rem 0 1rem }
   .context { margin: .45rem 0 .65rem; gap: .15rem .85rem }
   #evidence { margin-inline: 0 }
   #port { margin-left: 0 }
-  #summary { font-size: 1rem }
+  #summary { font-size: var(--text-body) }
 }
 
 .feed-head, #activity-feed > li > div, #activity-feed ul li {
@@ -97,7 +97,7 @@
 .feed-head { align-items: center }
 #feed-toggle { color: var(--action); padding-inline: .5rem; margin-block: -.3rem }
 #feed-summary, #feed-limit, .event-detail, .event-problem {
-  color: var(--muted); font-size: .9375rem; font-variant-numeric: tabular-nums
+  color: var(--muted); font-size: var(--text-ui); font-variant-numeric: tabular-nums
 }
 #feed-summary { margin-top: .5rem }
 #activity-feed, #activity-feed ul { margin: 0; padding: 0; list-style: none }
@@ -118,18 +118,18 @@
 #activity-feed > li:not([data-kind=turn])::before { background: var(--marker) }
 #activity-feed strong { font-weight: 500; flex: 1 1 7rem }
 #activity-feed [data-kind=turn] strong { color: var(--muted); font-weight: 480 }
-.event-source { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.event-source { font-size: var(--text-ui); color: var(--muted); font-variant-numeric: tabular-nums }
 .event-state { font-weight: 500; color: var(--marker) }
 .event-problem { color: var(--ink) }
 .event-fact { display: inline-block; max-width: 100% }
-#activity-feed ul li { padding-top: .3rem; font-size: .875rem }
+#activity-feed ul li { padding-top: .3rem; font-size: var(--text-ui) }
 #activity-feed code { flex: 1 1 12rem; min-width: 0; unicode-bidi: isolate }
 #activity-feed ul li > span { display: flex; gap: .55rem; flex-wrap: wrap; color: var(--muted) }
 #activity-feed .file-action { text-transform: capitalize }
 #activity-feed .added, #activity-feed .removed { font-family: var(--mono) }
 #activity-feed .added { color: var(--ok) }
 #activity-feed .removed { color: var(--bad) }
-#activity-feed summary { color: var(--action); font-size: .9375rem }
+#activity-feed summary { color: var(--action); font-size: var(--text-ui) }
 #feed-limit { margin-bottom: 1rem }
 #activity-feed > li:not(:has(~ li:not([hidden]))) { padding-bottom:0 }
 #review .feed-head { margin: -.25rem 0 .25rem }
@@ -140,10 +140,10 @@
 #review .review-actions button:not(.primary) { padding-inline: .75rem }
 @media (max-width: 53rem) {
   #session-frame[data-version] { aspect-ratio: 1.6 }
-  .review-nav a { font-size:.875rem; padding-inline:.75rem }
+  .review-nav a { font-size:var(--text-ui); padding-inline:.75rem }
 }
 
-:is(#check-command, #stage-progress, #file-scope) { color: var(--muted); font-size:.875rem }
+:is(#check-command, #stage-progress, #file-scope) { color: var(--muted); font-size:var(--text-ui) }
 #check-command { overflow-wrap:anywhere; max-width:100% }
 @media (min-width:53.01rem) {
   .review-grid:has(.outcome > #agent-progress) { grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr) }
@@ -160,7 +160,7 @@
 #stage-progress { margin-left:auto; font-variant-numeric:tabular-nums; min-width:min(5rem,32%); text-align:right }
 #stage-current { display:none }
 #session-plan:not([open]) #stage-current:not(:empty) {
-  display:block; font-size:.875rem; color:var(--muted); margin:.15rem 0 .5rem; overflow-wrap:anywhere
+  display:block; font-size:var(--text-caption); color:var(--muted); margin:.15rem 0 .5rem; overflow-wrap:anywhere
 }
 #session-plan:not([open]) summary:has(#stage-current:not(:empty)) { padding-top:.5rem }
 #session-plan summary::after { flex:none }
@@ -169,12 +169,12 @@
 #checked, #feed-summary { text-wrap:balance }
 #review .stages { container:stages / inline-size }
 #feed-filters { display:flex; flex-wrap:wrap; gap:.125rem; margin:.75rem 0 .25rem }
-#feed-filters button { flex:1 0 auto; padding-inline:.625rem; gap:.35rem; font-size:.875rem; color:var(--muted) }
+#feed-filters button { flex:1 0 auto; padding-inline:.625rem; gap:.35rem; font-size:var(--text-caption); color:var(--muted) }
 @container stages (max-width:20.5rem) {
   #feed-filters:not(:has([hidden])) button { flex-basis:40% }
 }
 #feed-filters button[aria-pressed=false]:hover { color:var(--ink) }
-#feed-filters span { font-size:.8125rem; font-variant-numeric:tabular-nums }
+#feed-filters span { font-size:var(--text-caption); font-variant-numeric:tabular-nums }
 #feed-filters [aria-pressed=true] { color:var(--bg); background:var(--ink) }
 #activity-feed > li[data-state=interrupted] { --marker:var(--wait) }
 #activity-feed code:focus { background:var(--action); color:var(--on-action); outline-offset:2px }
@@ -184,7 +184,7 @@
 #to-files { padding-inline:0; color:var(--action); gap:.45rem; line-height:1.25 }
 #to-files:hover { background:transparent; color:var(--hover) }
 #to-files:hover > span:first-child { text-decoration:underline; text-underline-offset:.2em }
-:is(#session-files,#to-files) :is(.added,.removed) { font-family:var(--mono); font-size:.875rem }
+:is(#session-files,#to-files) :is(.added,.removed) { font-family:var(--mono); font-size:var(--text-code) }
 :is(#session-files,#to-files) .added { color:var(--ok) }
 :is(#session-files,#to-files) .removed { color:var(--bad) }
 #file-scope { margin:.5rem 0 .85rem; max-width:65ch }
@@ -194,12 +194,12 @@
 #file-tree ul ul ul ul { margin-left:0; padding-left:0; border:0 }
 #file-tree :focus-visible { outline-offset:-3px }
 #file-tree details { margin:0 }
-#file-tree summary { font:400 .875rem/1.35 var(--mono); color:var(--muted); gap:.65rem; justify-content:flex-start }
+#file-tree summary { font:400 var(--text-code)/1.4 var(--mono); color:var(--muted); gap:.65rem; justify-content:flex-start }
 #file-tree summary::after { order:-1; transform:rotate(-45deg); margin:0; flex:none }
 #file-tree details[open] > summary::after { transform:rotate(45deg) }
 #file-tree summary:hover { color:var(--ink) }
 #file-tree button { gap:.3rem .6rem; padding:.45rem .5rem; flex-wrap:wrap; width:100%; justify-content:flex-end;
-  border-radius:calc(var(--radius) / 2); color:var(--muted); font-size:.875rem }
+  border-radius:calc(var(--radius) / 2); color:var(--muted); font-size:var(--text-caption) }
 #file-tree code { color:var(--ink); min-width:0; text-align:left; flex:1 1 7rem; unicode-bidi:isolate }
 #file-tree button > span { display:flex; flex-wrap:wrap; gap:.3rem .6rem; align-items:center }
 #file-tree button svg { width:1rem; height:1rem; color:var(--action) }
@@ -207,4 +207,43 @@
 @media (max-width: 34rem) {
   #review-content .stages { padding-inline:1rem }
   #feed-filters button { padding-inline:.5rem }
+}
+
+/* Keep the verdict and the first action together on narrow screens. */
+@media (max-width: 53rem) {
+  #review .review-nav { margin:.25rem 0 .45rem }
+  #review .context { margin:.3rem 0 .45rem; row-gap:0 }
+  #review-content:has(#title-toggle[aria-expanded=false]) :is(#session-title,#where) {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden
+  }
+  #where { min-width:0; max-width:100% }
+  #title-toggle, #run-toggle { padding-inline:.75rem; min-height:44px }
+  #review #session-frame[data-version] { aspect-ratio:2.4; max-height:clamp(7.5rem,16dvh,12rem) }
+  #review #result.connected { padding-block:.625rem }
+  #review #result.connected .review-actions { margin:0 }
+  #review .review-actions button { padding-inline:.65rem }
+  #review .review-actions button:not(.primary) { padding-inline:.45rem }
+  #result.connected + #evidence { padding-bottom:.4rem }
+  #result.connected + #evidence .feed-head { padding-top:.35rem; gap:.3rem }
+  #run-toggle { background:var(--soft) }
+  #run-toggle::after {
+    content:""; width:.42rem; height:.42rem; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+    transform:rotate(45deg); margin:-.15rem .1rem 0 .15rem
+  }
+  #run-toggle[aria-expanded=true]::after { transform:rotate(225deg); margin-top:.15rem }
+  #run-data { margin-bottom:.75rem }
+  #run-data #port { margin:.5rem 0 0 }
+  #run-data #check-command { display:block; margin-top:.75rem }
+  #review .stages { padding-block:.7rem }
+  .feed-facts { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 .5rem }
+  .feed-facts #feed-summary { margin:0 }
+  .feed-facts #to-files :is(.added,.removed) { display:none }
+  .stages #session-plan { margin-block:.15rem }
+  #session-title { scroll-margin-block:.5rem }
+  #review :is(button,a,summary) { min-width:0; max-width:100%; overflow-wrap:anywhere }
+  #review .outcome > #agent-progress { padding-block:0 }
+  #session-plan:not([open]) #stage-current:not(:empty) { display:none }
+  #session-plan:not([open]) summary:has(#stage-current:not(:empty)) { padding-top:0 }
+  #review #feed-filters { margin:.2rem 0 }
+  #activity-feed { margin-top:.45rem }
 }

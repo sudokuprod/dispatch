@@ -1,6 +1,6 @@
 /* One navigation bar across the index, checkout reports and session review. */
 .desk .bar { min-height:3.75rem; padding:0 0 var(--gutter); gap:.5rem }
-.desk .brand { margin-inline:.75rem auto; font-size:1.55rem }
+.desk .brand { margin-inline:.75rem auto; font-size:var(--text-title) }
 #sections { background:transparent; color:var(--muted); justify-content:center; gap:0 }
 #sections a { padding-inline:clamp(.65rem,1.1vw,1.25rem); letter-spacing:-.01em }
 #sections a:not([aria-current]):hover { background:var(--surface) }
@@ -23,19 +23,24 @@
 .sources-heading { display:flex; align-items:center; justify-content:space-between }
 #close-sources { background:var(--soft) }
 #agents .sources-heading h2 { margin:0 }
-#agents h3 { margin:.75rem 0; font-size:1.125rem; font-weight:500; letter-spacing:-.02em }
-#agents summary { gap:1rem }
-#agents details + details { border-top:1px solid var(--line) }
+#agents h3 { margin:.75rem 0; font-size:var(--text-lead); font-weight:500; letter-spacing:-.02em }
+#agents summary { gap:.625rem; padding-inline:.5rem }
+#agents details + details { border-top:1px solid var(--line); padding-top:.5rem }
+#agents details { padding-bottom:.5rem }
+#agents details[open] summary { margin-bottom:.5rem }
+#agents .sources-heading { position:sticky; top:-1rem; padding-block:.5rem; margin-top:-.5rem; gap:.625rem;
+  background:var(--surface); z-index:1 }
+#agents { scroll-padding-block:4.5rem 1rem }
 #agents .snippet { flex-wrap:wrap }
 #agents .snippet code { flex:1 1 16rem }
 #agents #agent-project { background:var(--soft); border:0 }
-#agents #agent-guide { font-size:.875rem; margin:.65rem 0 }
+#agents #agent-guide { font-size:var(--text-ui); margin:.65rem 0 }
 #agents #source-list li { padding-block:.5rem }
 #agent-scope { display:flex; flex-wrap:wrap; align-items:center; gap:.625rem; padding:0 .75rem; margin-bottom:.5rem }
-#agent-scope label { font-size:.9375rem; color:var(--muted) }
+#agent-scope label { font-size:var(--text-ui); color:var(--muted) }
 #agent-scope a { color:var(--action); padding-inline:0 }
 #agent-filter, .report-search, .report-select {
-  min-height:44px; font:inherit; font-size:.9375rem; color:var(--ink); background:var(--soft);
+  min-height:44px; font:inherit; font-size:var(--text-body); color:var(--ink); background:var(--soft);
   border:0; border-radius:var(--pill); padding:.5rem 1rem; max-width:100%; min-width:0
 }
 #agent-filter { background:var(--surface); width:min(21rem,100%) }
@@ -47,7 +52,7 @@
 [data-page="home"] .search input:focus-visible { outline-offset:-3px }
 #sessions .unmatched .project-mark { color:var(--muted); --folder-ink:var(--muted) }
 #sessions .unmatched .project-mark path { fill:none; stroke:currentColor; stroke-width:1.75 }
-#sessions .unlinked { font-size:.8125rem; color:var(--muted) }
+#sessions .unlinked { font-size:var(--text-caption); color:var(--muted) }
 .desk .session-head { min-height:3.75rem; margin:0 0 var(--gutter); padding:.25rem .75rem }
 .desk .tools { margin:0 0 var(--gutter); gap:var(--gutter) }
 .desk .library .tools { margin-top:0 }
@@ -80,19 +85,19 @@
 #project-tools:has([role=group][hidden]):has(#attention[hidden]) { display:none }
 .quick-report, .report-links { display:flex; flex-wrap:wrap; column-gap:1.25rem; align-items:center }
 .quick-report { margin:0 var(--padding) .625rem; border-top:1px solid var(--line); padding-top:.35rem }
-.row-link, .fact-line, .run-log a { padding:0; border-radius:0; font-size:.9375rem; color:var(--action); text-align:left }
+.row-link, .fact-line, .run-log a { padding:0; border-radius:0; font-size:var(--text-ui); color:var(--action); text-align:left }
 .run-log a svg, .row-link svg, .index-row > svg, a.fact-line svg, .hub-add svg {
   width:1.125rem; height:1.125rem; flex:none; stroke:currentColor; stroke-width:1.75;
   fill:none; stroke-linecap:round; stroke-linejoin:round
 }
 @container project (max-width:28rem) {
   .quick-report { column-gap:.875rem; padding-top:.125rem; margin-bottom:.125rem }
-  .quick-report .row-link { font-size:.875rem; text-decoration:underline; text-underline-offset:.2em }
+  .quick-report .row-link { font-size:var(--text-caption); text-decoration:underline; text-underline-offset:.2em }
   .quick-report .row-link svg { display:none }
   .quick-report .check-label { display:none }
-  .project-head h2 { font-size:1.25rem }
+  .project-head h2 { font-size:var(--text-section) }
   .project-head { margin-block:.5rem .125rem; column-gap:.5rem }
-  .project-head .project-stack { font-size:.8125rem }
+  .project-head .project-stack { font-size:var(--text-caption) }
   #projects .project-head:has(+ .project-activity:not([hidden])) .project-mark { width:2.5rem }
 }
 
@@ -115,8 +120,8 @@
 .index-row:focus-visible { outline-offset:-3px }
 .index-row > svg { margin-left:auto }
 .index-text { min-width:0; flex:1 }
-.index-text bdi { font-size:1.125rem; letter-spacing:-.02em }
-.index-sub { margin-top:.125rem; font-size:.875rem; gap:.3rem .875rem; color:var(--muted) }
+.index-text bdi { font-size:var(--text-lead); letter-spacing:-.02em }
+.index-sub { margin-top:.125rem; font-size:var(--text-ui); gap:.3rem .875rem; color:var(--muted) }
 #hub-list > .caption { padding:.5rem .75rem }
 #hub-notice { color:var(--muted); padding:var(--padding); margin:0 0 var(--gutter); background:var(--surface); border-radius:var(--radius) }
 #hub-notice button { color:var(--action) }
@@ -130,10 +135,10 @@
 .lead-row > * { min-width:0; max-width:100% }
 .report-title { min-width:0 }
 .report-title h2 { min-width:0 }
-.report-origin { padding-top:.35rem; border-top:1px solid var(--line); font-size:.9375rem }
+.report-origin { padding-top:.35rem; border-top:1px solid var(--line); font-size:var(--text-ui) }
 .report-origin:has(details[open]) { display:block; padding-top:.875rem }
 .report > details { margin:0; padding:.35rem var(--padding); background:var(--surface); border-radius:var(--radius) }
-.report > details summary { font-size:1.0625rem; gap:.75rem; letter-spacing:-.015em }
+.report > details summary { font-size:var(--text-lead); gap:.75rem; letter-spacing:-.015em }
 .report > details[open] summary { border-bottom:1px solid var(--line); margin-bottom:.25rem }
 .report > details[open] { padding-bottom:.875rem }
 .report details summary::after { flex:none }
@@ -141,9 +146,9 @@
 .report .identity-line { justify-content:flex-start }
 .report .report-controls { justify-content:flex-start }
 .report-lead .run-title { border-bottom:0; padding-bottom:0 }
-.report-lead .run-title .signal { font-size:1.25rem; letter-spacing:-.025em }
+.report-lead .run-title .signal { font-size:var(--text-section); letter-spacing:-.025em }
 #projects .diverged, .report .diverged { color:var(--wait) }
-.report-heading .row-link { font-size:.9375rem }
+.report-heading .row-link { font-size:var(--text-ui) }
 .report .report-heading { gap:.5rem 1rem }
 .report-heading .package-tools { margin:0; min-width:0; flex:1 1 24rem; max-width:36rem }
 .report .fact-line > bdi { text-align:left }
@@ -162,28 +167,28 @@
 
 .identity-line, .report-heading, .report-controls, .run-title { justify-content:space-between }
 .report-title { flex-wrap:nowrap }
-.report-title h2, .report-lead h2 { font-size:clamp(1.6rem,2.4vw,2.6rem); font-weight:400; letter-spacing:-.035em }
+.report-title h2, .report-lead h2 { font-size:var(--text-heading); font-weight:400; letter-spacing:-.035em }
 .identity-line > code { color:var(--muted) }
 .report-heading { margin:0 0 .875rem }
-.report-heading h3 { margin:0; font-size:1.4rem; font-weight:450; line-height:1.2; letter-spacing:-.025em }
+.report-heading h3 { margin:0; font-size:var(--text-section); font-weight:450; line-height:1.2; letter-spacing:-.025em }
 .report-links { padding-top:.4rem; border-top:1px solid var(--line) }
-.caption, .report .caption { font-size:.9375rem; color:var(--muted); max-width:65ch }
+.caption, .report .caption { font-size:var(--text-ui); color:var(--muted); max-width:65ch }
 .report-section > .caption:not(:first-child) { margin-top:.75rem }
 .service .caption, .service .error { width:100% }
 .report .error { color:var(--bad) }
 .warning-text { color:var(--wait) }
-.report .fact-line { padding:.5rem 0; min-height:2.75rem; font-size:.9375rem; color:var(--muted); justify-content:flex-start }
+.report .fact-line { padding:.5rem 0; min-height:2.75rem; font-size:var(--text-ui); color:var(--muted); justify-content:flex-start }
 .fact-line > :first-child { color:var(--ink); margin-right:auto }
 .fact-line > code:first-child, .fact-line > bdi { flex:1 1 11rem }
 .fact-line + .fact-line, .service, .run-log li, .package { border-top:1px solid var(--line) }
 .fact-line svg, a.fact-line bdi { color:var(--action) }
-.signal { display:inline-flex; align-items:center; gap:.4rem; font-size:.9rem; font-weight:500; color:var(--muted) }
+.signal { display:inline-flex; align-items:center; gap:.4rem; font-size:var(--text-ui); font-weight:500; color:var(--muted) }
 .signal::before { content:""; width:.5rem; height:.5rem; background:currentColor; flex:none; border-radius:50% }
 [data-tone="pass"], .positive { color:var(--ok) }
 [data-tone="working"], .newer code { color:var(--action) }
 [data-tone="stale"], [data-tone="waiting"] { color:var(--wait) }
 [data-tone="fail"], .negative { color:var(--bad) }
-.report-lead .signal { font-size:1rem }
+.report-lead .signal { font-size:var(--text-body) }
 .center-actions, .report-filters { gap:.25rem }
 .center-actions button, .report-filters button { background:var(--soft) }
 .center-actions button:hover, .report-filters button[aria-pressed=false]:enabled:hover, .hub-add:hover { background:var(--line) }
@@ -191,11 +196,11 @@
 .center-actions .primary:hover { background:var(--hover) }
 .report-filters button[aria-pressed=true] { background:var(--ink); color:var(--bg) }
 .run-title { border-block:1px solid var(--line); padding:.75rem 0 }
-.run-title code { font-size:1rem }
+.run-title code { font-size:var(--text-body) }
 .count-line { margin-bottom:.8rem; color:var(--muted) }
 .run-log { padding:0; margin:.5rem 0; list-style:none }
 .run-log li { display:grid; grid-template-columns:minmax(7rem,1.15fr) 1fr 1.15fr .75fr minmax(10rem,1fr);
-  align-items:center; column-gap:.75rem; font-size:.875rem; min-height:3.25rem; padding:.25rem 0 }
+  align-items:center; column-gap:.75rem; font-size:var(--text-ui); min-height:3.25rem; padding:.25rem 0 }
 .run-log li > * { min-width:0 }
 .run-log .caption { grid-column:1/-1; margin-bottom:.5rem }
 .run-log a { justify-self:start }
@@ -211,7 +216,7 @@
 .report-select { flex:0 1 13rem }
 .package-head,.package { display:grid; grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));
   padding:.75rem 0; gap:1rem; align-items:baseline }
-.package-head,.package-key > span,.version-cell span { font-size:.8125rem; color:var(--muted) }
+.package-head,.package-key > span,.version-cell span { font-size:var(--text-caption); color:var(--muted) }
 .package-key, .version-cell { display:grid; gap:.2rem }
 .version-cell span { display:none }
 .package-key .signal { color:var(--wait) }
@@ -231,7 +236,7 @@
   [data-page="agents"] #filters { justify-content:flex-start; flex-wrap:wrap }
   [data-page="agents"] #filters button { flex:none }
   [data-page="agents"] .search { flex:1 1 22rem }
-  [data-page="agents"] .session-head h2 { font-size:2rem }
+  [data-page="agents"] .session-head h2 { font-size:var(--text-page) }
   [data-page="agents"] #sessions li { grid-template-columns:3rem minmax(0,1fr) minmax(12rem,.55fr) 8rem; align-items:center }
   [data-page="agents"] .identity { grid-column:2; grid-row:1 }
   [data-page="agents"] .progress { grid-column:3; grid-row:1 }
@@ -239,7 +244,7 @@
 }
 @media (max-width:65rem) {
   .desk #agents { max-height:calc(100dvh - 9rem) }
-  .desk .brand { margin-left:.25rem; font-size:1.2rem }
+  .desk .brand { margin-left:.25rem; font-size:var(--text-lead) }
   #sections { order:4; width:100%; justify-content:space-between; margin-top:.25rem }
   #sections a { flex:1; padding-inline:.5rem }
 }
@@ -254,7 +259,21 @@
   .run-log li > :nth-child(4) { grid-column:1/3 }
 }
 @media (max-width:38rem) {
-  .desk #agents { max-height:calc(100dvh - 11.25rem); padding:1rem }
+  .desk #agents { padding:1rem }
+  .desk .bar { gap:.25rem; padding-block:0 .25rem }
+  .desk .workspace .intro, .desk .session-head, .hub-head {
+    min-height:44px; margin-block:0 .5rem; padding:0 .5rem; gap:.375rem
+  }
+  .desk .workspace .intro { padding-right:0 }
+  .desk .workspace .intro h1, .hub-head h1 { font-size:var(--text-title) }
+  #projects article:has(.project-activity:not([hidden])) .project-head { padding-block:.375rem }
+  #projects .project-check { margin:.25rem 0 .625rem }
+  .desk .workspace { margin-bottom:.875rem }
+  #projects .project-actions { padding-block:.5rem }
+  #agent-scope { padding-inline:.5rem }
+  #agent-scope label, [data-page="home"] #agent-scope label { padding-left:.5rem }
+  #agent-scope a { min-height:44px }
+  #hub-body .service { row-gap:.75rem }
   .report > details { padding-inline:1rem }
   .report .package-key { grid-column:1/-1 }
   .report .local-versions .package { grid-template-columns:repeat(2,minmax(0,1fr)) }
@@ -263,20 +282,23 @@
   .report .service .center-actions { margin-left:0 }
   .report .service .service-state { display:flex; flex-wrap:wrap; width:100%; gap:.75rem }
   .report .service-name { flex-basis:9rem }
-  .desk #connect-actions { margin-left:0; justify-content:flex-start; gap:.375rem }
-  #connect-actions #connect { margin-left:0 }
-  #connect-actions #more-actions { margin-left:auto }
-  #connect-actions #connect, #add-worktree { padding-inline:.75rem; font-size:.875rem }
+  .desk #connect-actions:has(#connect:not([hidden])) { width:auto; margin-left:0; gap:.25rem }
+  #connect-actions #connect { margin:0; width:44px; padding:0 }
+  #connect span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #to-sessions { margin-left:auto }
+  #to-sessions, #to-projects { gap:.25rem; padding-inline:.625rem }
+  #dashboard-menu #add-worktree { padding-inline:.75rem; background:transparent }
+  #dashboard-menu #add-worktree:hover { background:var(--soft) }
   .report .fact-line > bdi { flex:1 1 100% }
   .report .fact-line svg { margin-left:auto }
   .report .fact-line { gap:.3rem .875rem }
-  .report-title h2 { font-size:1.5rem }
+  .report-title h2 { font-size:var(--text-title) }
   .report .report-heading .report-filters button { padding-inline:.65rem }
   .report .report-heading .report-filters { flex-wrap:wrap }
-  .report .report-filters button { font-size:.875rem }
+  .report .report-filters button { font-size:var(--text-caption) }
 
-  #sections { display:grid; gap:0; grid-template-columns:repeat(3,minmax(0,1fr)) }
-  #sections a { padding-inline:.25rem; font-size:.9rem }
+  #sections { display:grid; margin:0; grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #sections a { padding-inline:.25rem; font-size:var(--text-ui) }
   .report-lead, .report-section { padding:1rem }
   .report .center-actions { margin:0; gap:.375rem }
   .report button { padding-inline:.8rem }
@@ -289,12 +311,34 @@
   .package-key { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.5rem; align-items:center }
   .version-cell span { display:block }
   .report-select { flex:1 1 12rem }
-  .desk .brand { font-size:1.0625rem; margin:0 auto 0 0 }
+  .desk .brand { font-size:var(--text-lead); margin:0 auto 0 0 }
   .desk .session-head { padding:0 .5rem; flex-wrap:wrap }
   #agent-filter { flex:1 1 9rem }
 }
 @media (max-width:21rem) {
-  #sections a { font-size:.8rem; padding-inline:.125rem }
-  .desk .brand { font-size:.9rem }
+  #sections a { font-size:var(--text-caption); padding-inline:.125rem }
+  .desk .brand { font-size:var(--text-body) }
   .desk .bar { gap:.25rem }
+}
+
+/* At large text sizes, keep the full navigation names on one line. */
+.desk .bar { container:toolbar / inline-size }
+@container toolbar (max-width:20rem) {
+  #sections a { font-size:var(--text-caption) }
+  .desk .brand { font-size:var(--text-body) }
+  #agents-toggle .agent-prefix { display:none }
+  #agents-toggle { text-transform:capitalize; padding-inline:.625rem }
+}
+@container toolbar (max-width:17rem) {
+  .desk .brand { gap:0 }
+  .desk .brand span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .desk .brand svg { width:42px; height:32px }
+  #sections { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:38rem), (max-height:32rem) {
+  .desk #agents { position:fixed; inset:auto .5rem .5rem auto; max-height:calc(100dvh - 1rem);
+    width:min(35rem,100% - 1rem); padding:1rem }
+}
+@media (max-width:38rem) and (min-height:32rem) {
+  .desk #agents { inset:3.75rem .5rem auto auto; max-height:calc(100dvh - 4.25rem) }
 }

@@ -292,6 +292,7 @@ const center = (() => {
     if (!sourcesPanel.hidden) setSources(false);
     if (view !== 'home' && wasEmpty === false && !$('#setup').hidden && !choosing) toggleSetup(false);
     desk.dataset.page = view;
+    $('#sessions-title').setAttribute('aria-level',view === 'agents' ? '1' : '2');
     const centerPage = Object.hasOwnProperty.call(titles,view);
     hub.hidden = !centerPage;
     if (centerPage) $('#hub-title').textContent = titles[view];
@@ -308,6 +309,17 @@ const center = (() => {
       if (page !== 'connect-project') remembered = '';
       if (model) sync(model);
       if (previous !== 'review' && model?.state === 'connected') render();
+    }
+    // Some fragment names are also element IDs. Safari and Chrome may move
+    // focus to an offscreen or hidden section after following those links.
+    if (previous && previous !== view && previous !== 'review' && valid) {
+      const current = view;
+      requestAnimationFrame(() => {
+        if (view !== current) return;
+        const heading = $(centerPage ? '#hub-title' : view === 'agents' ? '#sessions-title' : '#dashboard-title');
+        heading.focus({preventScroll:true});
+        if (heading.getBoundingClientRect().bottom > innerHeight) heading.scrollIntoView({block:'nearest'});
+      });
     }
     closeMenus();
     // Keep the report mounted during a session review. Revalidate it on return.
