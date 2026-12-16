@@ -70,6 +70,7 @@ docs/VERIFY.md
 docs/demo.mp4
 docs/demo.png
 docs/diagnosis.png
+docs/dispatch.gif
 docs/dispatch.svg
 docs/projects.png
 docs/review.png

@@ -1,102 +1,99 @@
 # ![Dispatch](docs/dispatch.svg)
 
-**Follow a change from the agent’s first edit to a checked preview.** See which files changed, which tests failed and whether the fix passed. Give two agents separate Git worktrees to compare their versions side by side.
+**Review your coding agents’ work in one local dashboard.** See what changed, which checks passed and how the app looks. Compare two Git branches side by side, each with its own preview and port.
 
-Dispatch runs locally. Follow Codex, [Claude Code and DeepSeek TUI](docs/AGENTS-SETUP.md), other command-line agents and [trusted cloud branches](docs/AGENT.md#cloud-branch). Review the files and test results each client reports alongside a separate check of the actual checkout.
+**[Download Dispatch for macOS or Linux (ZIP)](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.9/dispatch-0.1.0-rc.9.zip)** · [Quick start](#quick-start) · [Agent setup](#connect-an-agent) · [SHA-256](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.9/dispatch-0.1.0-rc.9.zip.sha256) · [Verify RC9](docs/VERIFY.md)
 
-**RC9 quick start.** Extract `dispatch-0.1.0-rc.9.zip` or open this checkout. From the folder containing `dispatch.py`, run `python3 dispatch.py`. Select **Choose folder**, review the commands and open **Agent sources**. If a project is already connected, use **Connect project** to add another. If you already have this folder, you have everything needed to run Dispatch.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/projects.png">
+  <img src="docs/dispatch.gif" alt="Two Tidepool previews. The agent finishes, a local assertion fails, then the corrected version passes and is ready to preview." width="100%">
+</picture>
 
-[Connect an agent](#connect-an-agent) · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
+*Dispatch running on two local Git checkouts with simulated Codex sessions. The previews, failed check and successful retry are real.* [View the full dashboard](docs/projects.png)
 
-![Two Tidepool branches with separate preview ports and checks. A Codex session is waiting for input.](docs/projects.png)
+## Quick start
 
-*Two live Git checkouts with synthetic Codex activity. Match a session to its project by the folder initials and name. Select a session to see its work and checks.*
+You need **Python 3.9+ with SQLite**, **Git 2.28+** and a browser. Dispatch runs on macOS and Linux using the Python standard library. The demo needs no agent, account or API key.
+
+1. Download [`dispatch-0.1.0-rc.9.zip`](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.9/dispatch-0.1.0-rc.9.zip) and extract it. If you already cloned this repo, use that folder.
+2. Open a terminal in the folder containing `dispatch.py` and run
+
+   ```sh
+   python3 dispatch.py
+   ```
+
+3. Keep the terminal open. Your browser opens on `127.0.0.1`. Select **Choose folder** for [your project](#connect-a-project) or **Try demo** for [two sample branches](#try-the-demo).
+
+Press **Ctrl+C** in the terminal to stop Dispatch and its managed previews.
+
+## Connect a project
+
+Choose a trusted Git repository with at least one commit and its dependencies installed. Dispatch recognizes static HTML and common Next.js, Vite and Astro projects. For another stack or a desktop without a folder picker, see [terminal setup](docs/GUIDE.md#start-with-a-folder).
+
+1. Select **Choose folder**. Already connected a project? Use **Connect project** or **+** on a narrow screen.
+2. Review the suggested check and preview commands. Leave both options enabled for automatic checks and the first preview. **Trust and connect** authorizes project code to run as your user, including future edits. [Review the permissions](SECURITY.md).
+3. When the check passes, choose **Open preview**. If it fails, open **Quality** to inspect the failure. Fix the issue and select **Run check**.
+
+**Try it with Codex.** Give Codex an ordinary task in that folder, such as “Add a clear button to the search field and test it.” Open its session in **Agents**. Follow the file edits and tests under **Work stages**. When Dispatch recognizes the completed turn, it checks the matching checkout. Choose **View result** from the session list, then **Open preview** to try the change. [Missing a result?](docs/GUIDE.md#attach-a-result-from-a-real-agent)
+
+**Done** means the agent finished its turn. **Project check passed** means the approved command succeeded on that version of the files. A tracked edit makes the old result stale, even before a commit. Check the [suggested command](docs/GUIDE.md#what-runs) to see whether it runs tests, a build or a smoke check.
+
+## Connect an agent
+
+Dispatch reads compatible local Codex sessions automatically. For other clients, open **Agent sources**, select your project and follow the setup instructions. Keep Dispatch running while the agent works.
+
+| Source | How to connect | What you can see |
+| --- | --- | --- |
+| [Codex](docs/GUIDE.md#review-codex-sessions) | Use the same local Codex home | Sessions, plans, recognized edits and test results |
+| [Claude Code](docs/AGENTS-SETUP.md#claude-code) | Launch the installed client with temporary hooks | Turns, permission requests, edits and shell checks |
+| [DeepSeek TUI / Codewhale](docs/AGENTS-SETUP.md#deepseek-tui-and-codewhale) | Enable the generated hooks | Turn events, shell results and Git changes |
+| [Another CLI](docs/AGENT.md#local-command) | Run it through Dispatch | Process status and changes in the checkout |
+| [Cloud agent](docs/AGENT.md#cloud-branch) | Follow a trusted Git branch in a dedicated checkout | Commits and files after each push |
+| [Custom integration](docs/AGENT.md#custom-event-stream) | Send JSON lines from an adapter | The events your integration reports |
+
+Using DeepSeek through another client? [Connect the client that edits your files](docs/AGENTS-SETUP.md#deepseek-as-the-model). Your client handles model access and credentials.
+
+Cloud branches require Git 2.29+. **Only follow branches whose writers you trust.** Incoming code can execute locally with your permissions.
+
+## Compare two agents
+
+Choose **Add worktree** to create a second folder from the selected commit. Prepare its dependencies, then give one folder to each agent. Separate folders let Dispatch match each result to the right files.
+
+Open **Side by side** to compare both versions. Select **Review** to focus on one. **Stop** closes only that preview.
+
+| To answer this question | Open |
+| --- | --- |
+| Which agent needs my input? | **Overview** for waiting sessions and live previews |
+| What did the agent edit or retry? | [**Agents**](docs/GUIDE.md#read-the-activity-feed) for the session timeline |
+| Which files differ from HEAD? | [**Projects**](docs/INSIGHTS.md) for Git changes, commits and worktrees |
+| Did this checkout pass? | **Quality** for the approved command, revision and check history |
+| Which versions does the lockfile pin? | [**Radar**](docs/RADAR.md) for requested and locked versions, plus optional npm reports |
+| What’s still running? | **Resources** for active checks, preview ports and stop controls |
 
 ## Try the demo
 
-You need **macOS or Linux**, Python 3.9+ with SQLite, Git 2.28+ and a browser. Dispatch needs no extra packages, API keys or accounts.
-
-On first launch, choose **Try demo** beside the folder picker. Once you connect a project, find the demo in **More actions** beside **Connect project**.
-
-To launch the demo directly, open a terminal in the writable folder containing `dispatch.py`. No installer or `pip` step is needed. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
+Run this in a writable copy of the Dispatch folder and open the printed address.
 
 ```sh
 python3 dispatch.py demo
 ```
 
-Open the printed `http://127.0.0.1:…` address. Dispatch creates a sample Git repository and starts two previews. The handoffs and tide data are fictional. Demo mode leaves your Codex sessions alone.
+Dispatch creates a sample Git repo and runs two real previews. Tasks and tide measurements are fictional. This mode leaves your Codex sessions alone.
 
 1. Find the time zone question under **Next high tide**.
-2. Click **Stop** on that card. Open **Daily tidal range** and reload it.
-3. Switch to **Review** to inspect the running version and its check.
+2. Stop that preview. Open **Daily tidal range** and reload it. The second version stays live.
+3. [Edit a sample file](docs/GUIDE.md#try-two-worktrees-in-one-command) and watch only its check become outdated.
 
-<details>
-<summary>See the demo board and what happens after an edit</summary>
+![Tidepool demo board with two previews, separate ports and a time zone question.](docs/demo.png)
 
-![The two demo tasks with a question, checks, Git revisions and independent controls.](docs/demo.png)
+[Watch the 34-second demo](docs/demo.mp4) · [Follow the walkthrough](docs/GUIDE.md#try-two-worktrees-in-one-command)
 
-![Stopping one preview, opening its peer and editing a file to invalidate the first check.](docs/walkthrough.gif)
+Press **Ctrl+C** to stop. Run the same command to resume, or move `.dispatch-demo` to the Trash to discard the sample. In the main dashboard, **Try demo** moves to **More actions** once you connect a project.
 
-[Reproduce the edit in a second terminal](docs/GUIDE.md#try-two-worktrees-in-one-command)
+## Release and support
 
-</details>
+**0.1.0-rc.9** is a release candidate for one user on a trusted workstation. Keep Dispatch on localhost. Windows is unsupported. Client event formats can change, and some commands provide no reliable outcome.
 
-Press **Ctrl+C** to stop the dashboard and previews. Run the same command to resume, or move `.dispatch-demo` to the Trash to discard the sample.
+**Upgrading from RC7 or RC8?** Stop the previous dashboard, extract the new ZIP into a separate folder and use the same user and state settings. Keep the old folder if it contains worktrees or custom commands. [Upgrade notes](docs/GUIDE.md#upgrading-from-rc7)
 
-## Connect a project
-
-```sh
-python3 dispatch.py
-```
-
-The dashboard opens in your browser and discovers local Codex sessions when a compatible index is available. You can use projects without Codex.
-
-1. Choose **Connect project → Choose folder** or use **Choose folder** on the welcome screen. Pick a trusted Git checkout with at least one commit.
-2. Review the suggested commands. **Trust and connect** runs project code as your user, including future edits. [Review the permissions](SECURITY.md) before approving.
-3. Leave both options on. Dispatch checks the project, starts a local preview if the check passes and checks again after a recognized agent completion. Choose **Open preview** to use the app.
-
-Dispatch recognizes static sites and common Next.js, Vite and Astro projects, including dev scripts with a fixed port. Have your app’s dependencies ready. Dispatch assigns its own port without editing your files or installing packages.
-
-**Another stack?** Choose **Use the terminal**. Enter the project folder and paste the generated command in a terminal in the Dispatch folder. Supply any missing commands at the prompts. After approval, choose **Start preview** and then **Open preview**. [See a custom setup](docs/GUIDE.md#what-runs).
-
-**Other clients?** Open **Agent sources**, select the connected project and copy the command for your client. Run it in the Dispatch folder. [Choose a source](docs/AGENT.md#mix-local-and-remote-agents) or [build an adapter](docs/AGENT.md#custom-event-stream). Remote branches require separate approval because incoming code can execute locally.
-
-**Two agents?** Choose **Add worktree**. This creates a sibling checkout from the latest commit. Open a separate agent or chat in each folder and give it a task. If you see **Setup needed**, prepare dependencies in that folder. Choose **Run check** when it says **Ready to check**, then compare under **Side by side**.
-
-Open **Details** on a working chat or **View result** on a linked one. **Work stages** shows file edits, recognized checks, failures and retries automatically. Give Codex an ordinary task. No progress commands are required. Choose **Show all** for older events. The **Checks** panel shows the verdict for the selected checkout. If a link is missing, [ask the agent to run `recheck`](docs/AGENT.md). Editing a tracked file makes the previous check stale.
-
-[Supported projects](docs/GUIDE.md#what-runs) · [Codex sessions](docs/GUIDE.md#review-codex-sessions) · [Troubleshooting](docs/GUIDE.md#limits-and-troubleshooting)
-
-## Follow a change
-
-Start in **Overview** with your connected projects and live sessions. Click a project name or a session to follow the work.
-
-| Open | What you can do |
-| --- | --- |
-| **Agents** | Filter by checkout. Open a session, follow its plan and jump from a changed file to the last edit the client reported. |
-| **Projects** | Compare working files with HEAD, inspect branches and worktrees, then [find the related sessions](docs/INSIGHTS.md). |
-| **Quality** | Filter the last 30 completed checks, inspect a failure and rerun the approved check. Only a current pass can open a preview. |
-| **Radar** | Compare requested and locked dependencies. [Import existing npm reports](docs/RADAR.md) for available versions or advisories. No automatic registry queries. |
-| **Resources** | Find the port of a managed preview, open it or stop it, and see which checks are running. |
-
-## Connect an agent
-
-Use one connected checkout per agent. Run one of these examples from the Dispatch folder. Replace the sample path with your checkout, or copy a project-specific command from **Agent sources**.
-
-| Client | First step |
-| --- | --- |
-| Codex | Start a task in the connected folder. Existing local sessions appear automatically. |
-| Claude Code | `python3 dispatch.py agent launch claude /path/to/app` starts the installed client with temporary hooks. |
-| DeepSeek TUI (Codewhale) | `python3 dispatch.py agent add deepseek /path/to/app` prints the [hooks to enable](docs/AGENTS-SETUP.md#deepseek-tui-and-codewhale). |
-| Another CLI | `python3 dispatch.py agent run /path/to/app -- my-agent` observes a foreground command until exit. |
-| Cloud worker | [Connect its trusted Git branch](docs/AGENT.md#cloud-branch) in a dedicated checkout. Incoming code can run as your user. |
-
-Give the agent its usual task. Open **View result**. Client events show what the agent reported. **Project check** shows what Dispatch verified locally. Choose **Open preview** after it passes. Clients and model credentials are managed separately.
-
-## Project status
-
-[0.1.0-rc.9](docs/VERIFY.md) is a release candidate for macOS and Linux. Windows is unsupported. Dispatch is for one user on a trusted machine. Keep it on localhost. It does not host models, provision cloud agents or require their API keys.
-
-**Updating from RC7 or RC8?** Stop the previous dashboard, extract RC9 into a new folder and run `python3 dispatch.py` there with the same user and state settings. Keep the old folder if you have custom commands or worktrees inside it. [Upgrade notes](docs/GUIDE.md#upgrading-from-rc7).
-
-[User guide](docs/GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[User guide](docs/GUIDE.md) · [Troubleshooting](docs/GUIDE.md#limits-and-troubleshooting) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

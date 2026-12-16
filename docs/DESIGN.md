@@ -86,6 +86,8 @@ Use flat, aligned rows for long lists. The reviewer's next action, branch, revis
 
 Use the layout and spacing principles of the Astryx table filter and work item detail templates. Group related controls, align the sources, filter counts and matching rows, and give actions, current selection, focus and press distinct roles. Implement with native HTML and local styles so an unpacked ZIP stays self-contained. No reference artwork, fonts or component code ships.
 
+**README, 17 December 2026.** Lead with what an engineer can verify and a direct ZIP download. Show the real interface in a short animation. Follow one session through a failed check, a correction and the checked preview. Label synthetic activity. Use the branching mark, high-contrast captions and static dashboard artwork for reduced motion. Keep the setup path readable with images disabled.
+
 **Project identity and demo placement, 17 December 2026.** The owner wants the main screen to show real projects and agent work. Offer **Try demo** alongside folder selection until the first project connects. After that, keep all demo actions in **More actions** beside **Connect project**, even while adding a folder or after disconnecting the last project. The demo runs in its own tab. Keep it separate from the live index.
 
 Use a flat folder silhouette with initials from the checkout name. Match the shape, letters and color across the session and project. A folder means a checkout. The branch symbol identifies the Git branch. Dots beside activity and checks carry state with text. A right arrow stays in Dispatch, a diagonal arrow opens a preview. Leave the two-column layout, themes and type intact.
