@@ -1,8 +1,8 @@
 # Contributing to Dispatch
 
-Use macOS or Linux with Python 3.9+ and Git. The dashboard and its tests need
+Use macOS or Linux with Python 3.9+ with SQLite and Git 2.28+. The dashboard and its tests need
 no package installation, agent account or API key. Start with the
-[demo](README.md) and [architecture](docs/ARCHITECTURE.md).
+[demo](README.md#try-the-demo) and [architecture](docs/ARCHITECTURE.md).
 
 ## Test a change
 
@@ -45,7 +45,7 @@ python3 -IBS tools/release.py "$out"
 echo "$out"
 ```
 
-Follow the [archive instructions](README.md) to verify and unpack the result.
+Follow the [archive instructions](docs/VERIFY.md) to verify and unpack the result.
 From the unpacked directory, compare `REVISION` with the intended commit and
 run the same suite in a fresh home. On Linux x86_64 use
 

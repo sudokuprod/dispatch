@@ -25,7 +25,7 @@ browser ── loopback HTTP ── Board ── Previews ── supervisor ─�
 | [source](../dispatch_core/source.py) | Create a fresh branch at a resolved commit and identify the checkout | Reads files and the Git index without refreshing the index on disk. A removed checkout cannot fall back to a parent repository. |
 | [Board](../dispatch_core/board.py) | Combine the last report, current files and the live run | No commands, absolute checkout paths, logs or PIDs in the browser model. |
 | [Previews](../dispatch_core/previews.py) | Allocate ports, launch, probe, reuse and stop | Only an in-memory run can receive a stop request. |
-| [HTTP](../dispatch_core/server.py) | Serve fixed assets, read the board, accept three actions | The browser can select an existing task or visible session and a fixed action. |
+| [HTTP](../dispatch_core/server.py) | Serve fixed assets, read the board, route actions for projects, tasks and sessions | The browser can select a connected project, existing task or visible session and a fixed action. |
 | [Demo](../dispatch_core/demo.py) | Seed two real branches and synthetic reports | Uses the same task, check and process operations. Refuses incomplete or incompatible state. |
 | [CodexSessions](../dispatch_core/codex.py) | Project local user threads and count active direct helpers | Read-only SQLite connection. Never registers commands, reports or workspace paths. |
 | [ActivityReader](../dispatch_core/activity.py) | Infer turn activity from bounded event tails | Only fixed state labels, timestamps and file identity enter the cache. |
@@ -87,7 +87,7 @@ Only an explicit absolute `DISPATCH_COMPANION_DIR` enables the companion reader.
 
 ## Three independent signals
 
-**Handoff** comes from the last explicit CLI report. A person or a process can set the label and say a change is ready. Codex activity has no effect on a handoff or a check.
+**Handoff** comes from the last explicit CLI report. A person or a process can set the label and say a change is ready. Codex activity alone does not set a task handoff or prove a check passed. A turn completion can trigger an approved check for a connected project.
 
 **Full check** comes from executing the one command selected at initialization. The latest run replaces the previous verdict, including on failure. The runner strips inherited Git overrides. While a check is in progress other tasks can report or run their checks. A leftover running record without its lock shows an interruption when the checked files still match. No agent-supplied verdict or partial run can mark a checkout green.
 

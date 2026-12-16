@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a reproducible problem with Dispatch.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Reproduce the problem with the demo or a disposable repository.
+        Leave out real session content, paths, screenshots of private projects, tokens and raw logs.
+        For vulnerabilities, follow SECURITY.md instead.
+  - type: input
+    id: version
+    attributes:
+      label: Dispatch version or Git revision
+      placeholder: 0.1.0-rc.6
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, architecture, Python, Git and browser versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with the launch command. Use invented names and sample data.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the short check label or exit code if relevant.
+    validations:
+      required: true

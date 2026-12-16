@@ -14,6 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = frozenset("""
+.github/ISSUE_TEMPLATE/bug_report.yml
+.github/ISSUE_TEMPLATE/feature_request.yml
+.github/pull_request_template.md
 .github/workflows/verify.yml
 .gitignore
 CONTRIBUTING.md
@@ -48,10 +51,13 @@ dispatch_core/workspace.py
 docs/AGENT.md
 docs/ARCHITECTURE.md
 docs/DESIGN.md
+docs/GUIDE.md
 docs/PROVENANCE.md
+docs/VERIFY.md
 docs/demo.mp4
 docs/demo.png
 docs/diagnosis.png
+docs/dispatch.svg
 docs/projects.png
 docs/review.png
 docs/sessions.png

@@ -1,0 +1,20 @@
+name: Feature request
+description: Describe a workflow Dispatch could improve.
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Use invented examples and leave out real session data.
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to review?
+      description: Describe the step that is difficult today and any workaround you use.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: How would you know it works?
+      description: Give one example we could reproduce with a disposable project.
+    validations:
+      required: true
