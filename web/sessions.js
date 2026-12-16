@@ -20,10 +20,12 @@ $('#to-projects').insertAdjacentHTML('beforeend', icon('next'));
 
 const sourcesButton = $('#agents-toggle');
 const sourcesPanel = $('#agents');
+const setupAgents = $('#setup-agents');
+let sourcesTrigger = sourcesButton;
 $('#source-alert').insertAdjacentHTML('beforeend', icon('warning'));
 function setSources(open, restore = false) {
   sourcesPanel.hidden = !open;
-  sourcesButton.setAttribute('aria-expanded', String(open));
+  for (const trigger of [sourcesButton,setupAgents]) trigger.setAttribute('aria-expanded', String(open));
   if (open) {
     closeMenus();
     const id = center.currentProject();
@@ -34,13 +36,17 @@ function setSources(open, restore = false) {
     }
     sourcesPanel.scrollTop = 0;
     sourcesPanel.querySelector('h2').focus({preventScroll:true});
-  } else if (restore) sourcesButton.focus({preventScroll:true});
+  } else if (restore) (sourcesTrigger.getClientRects().length ? sourcesTrigger : sourcesButton).focus();
 }
-sourcesButton.onclick = () => setSources(sourcesPanel.hidden);
+for (const trigger of [sourcesButton,setupAgents]) trigger.onclick = () => {
+  sourcesTrigger = trigger;
+  if (trigger === setupAgents) window.scrollTo(0,0);
+  setSources(sourcesPanel.hidden);
+};
 $('#close-sources').onclick = () => setSources(false,true);
 function leaveSources(event) {
   if (!sourcesPanel.hidden && !sourcesPanel.contains(event.target) &&
-      !sourcesButton.contains(event.target)) setSources(false);
+      !sourcesButton.contains(event.target) && !setupAgents.contains(event.target)) setSources(false);
 }
 document.addEventListener('focusin', leaveSources);
 document.addEventListener('click', leaveSources);
@@ -356,6 +362,7 @@ function unavailable(state) {
   list.replaceChildren();
   message(...messages[state]);
   if (state === 'offline') {
+    $('.desk').classList.remove('first-project');
     showSources({state:'offline'});
     $('#comparison').hidden = true;
     for (const card of connectedCards.values()) card.suspend();

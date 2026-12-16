@@ -186,7 +186,14 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             html = self.get("/")
             self.assertIn("latest address", html)
             assets = re.findall(r'(?:href|src)="(/[^"]+\.(?:js|css))"', html)
-            self.assertTrue({"/style.css", "/sessions.js", "/review.js"}.issubset(assets))
+            expected = {"/style.css", "/sessions.js", "/review.js", "/setup.css", "/setup.js", "/center.css"}
+            self.assertTrue(expected.issubset(assets))
+            # Both entry points must control the same agent setup panel in an offline ZIP.
+            for trigger in ("agents-toggle", "setup-agents"):
+                self.assertRegex(html, rf'<button id="{trigger}"[^>]*aria-controls="agents"')
+            self.assertEqual(html.count('id="agents"'), 1)
+            self.assertIn('id="choose"', html)
+            self.assertIn('id="try-demo"', html)
             for path in assets:
                 with closing(http.client.HTTPConnection("127.0.0.1", urlsplit(self.origin).port, timeout=5)) as client:
                     client.request("GET", path)

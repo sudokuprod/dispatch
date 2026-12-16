@@ -263,9 +263,13 @@ function updateSetup(data) {
   }
   $('#connect-actions').hidden = firstRun;
   $('#connect').hidden = empty;
+  const fresh = firstRun && (data.state === 'missing' || (data.state === 'connected' && !data.sessions.length));
+  $('.desk').classList.toggle('first-project', fresh);
+  $('.first-sources').hidden = !fresh;
   $('.guide').hidden = !firstRun;
+  $('.choose').classList.toggle('welcome', firstRun);
   if (!demoBusy) showDemo(data.demoUrl);
-  $('#dashboard-title').textContent = firstRun ? 'Compare live branches' : 'Projects';
+  $('#dashboard-title').textContent = firstRun ? 'Get started' : 'Projects';
   if (wasEmpty !== empty) {
     wasEmpty = empty;
     toggleSetup(empty);

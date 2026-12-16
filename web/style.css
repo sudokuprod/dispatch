@@ -7,24 +7,26 @@
   --ink: #fafafa;
   --muted: #b5b5b5;
   --faint: #a2a2a2;
-  --action: #a9c2ff;
-  --on-action: #0d1941;
-  --hover: #cfdeff;
+  --action: #f3b99f;
+  --on-action: #271b16;
+  --hover: #ffd6c3;
   --ok: #78e6a9;
   --wait: #ffce72;
   --bad: #ff9b90;
-  --focus: #7caaff;
-  /* Identity colors and embedded content keep their own contrast in both themes. */
-  --folder-orange: #ff8051;
-  --folder-pink: #fbaed2;
-  --folder-blue: #96baff;
-  --folder-lime: #deed64;
-  --folder-mint: #95dfb6;
-  --folder-violet: #bfabff;
+  --focus: #f3b99f;
+  /* Keep folder colors stable across themes. */
+  --folder-orange: #f3a681;
+  --folder-pink: #dfaec1;
+  --folder-blue: #9db8d3;
+  --folder-lime: #d9ce93;
+  --folder-mint: #9ec9b3;
+  --folder-violet: #c3b4d7;
   --folder-ink: #111;
   --folder-label: 18px; /* Scales with the SVG viewBox. */
-  --art-ground: #2049fc;
-  --art-ink: #e7f27d;
+  --art-ground: #141515;
+  --art-ink: #dfdfdb;
+  --art-track: #707475;
+  --art-tip: #f3b99f;
   --backdrop: rgb(0 0 0 / .65);
   --preview-bg: #fff;
   --radius: 12px;
@@ -43,6 +45,7 @@
   --text-section: 1.375rem;
   --text-title: 1.625rem;
   --text-heading: clamp(var(--text-title), 2.4vw, 2.5rem);
+  --text-welcome: clamp(1.75rem, 4.55cqw, 3.25rem);
   --text-page: clamp(2rem, 3.2vw, 2.5rem);
   font-family: var(--sans);
   line-height: 1.4;
@@ -57,13 +60,17 @@
   --ink: #141414;
   --muted: #585858;
   --faint: #626262;
-  --action: #203fce;
+  --action: #913e22;
   --on-action: #fff;
-  --hover: #122688;
-  --focus: #193bd1;
+  --hover: #6d2b16;
+  --focus: #a4421e;
   --ok: #126541;
   --wait: #925300;
   --bad: #a63734;
+  --art-ground: #fff;
+  --art-ink: #292a29;
+  --art-track: #b4b6b5;
+  --art-tip: #c76139;
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }

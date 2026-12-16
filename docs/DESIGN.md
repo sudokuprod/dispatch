@@ -9,10 +9,10 @@ colors:
   ink: "#fafafa"
   muted: "#b5b5b5"
   faint: "#a2a2a2"
-  hover: "#cfdeff"
-  focus: "#7caaff"
-  action: "#a9c2ff"
-  on-action: "#0d1941"
+  hover: "#ffd6c3"
+  focus: "#f3b99f"
+  action: "#f3b99f"
+  on-action: "#271b16"
   ok: "#78e6a9"
   wait: "#ffce72"
   bad: "#ff9b90"
@@ -23,22 +23,28 @@ colors:
   ink-light: "#141414"
   muted-light: "#585858"
   faint-light: "#626262"
-  hover-light: "#122688"
-  focus-light: "#193bd1"
-  action-light: "#203fce"
+  hover-light: "#6d2b16"
+  focus-light: "#a4421e"
+  action-light: "#913e22"
   on-action-light: "#ffffff"
   ok-light: "#126541"
   wait-light: "#925300"
   bad-light: "#a63734"
-  folder-orange: "#ff8051"
-  folder-pink: "#fbaed2"
-  folder-blue: "#96baff"
-  folder-lime: "#deed64"
-  folder-mint: "#95dfb6"
-  folder-violet: "#bfabff"
+  folder-orange: "#f3a681"
+  folder-pink: "#dfaec1"
+  folder-blue: "#9db8d3"
+  folder-lime: "#d9ce93"
+  folder-mint: "#9ec9b3"
+  folder-violet: "#c3b4d7"
   folder-ink: "#111111"
-  art-ground: "#2049fc"
-  art-ink: "#e7f27d"
+  art-ground: "#141515"
+  art-ink: "#dfdfdb"
+  art-track: "#707475"
+  art-tip: "#f3b99f"
+  art-ground-light: "#ffffff"
+  art-ink-light: "#292a29"
+  art-track-light: "#b4b6b5"
+  art-tip-light: "#c76139"
   preview-bg: "#ffffff"
   backdrop: "rgb(0 0 0 / .65)"
 typography:
@@ -47,6 +53,8 @@ typography:
   lead: {fontSize: "1.125rem", lineHeight: 1.4}
   section: {fontSize: "1.375rem", lineHeight: 1.2, letterSpacing: "-.025em"}
   project: {fontSize: "2.5rem", fontWeight: 400, lineHeight: 1.12, letterSpacing: "-.035em"}
+  setup-compact: {fontSize: "1.75rem", lineHeight: 1.12, letterSpacing: "-.04em"}
+  setup-wide: {fontSize: "3.25rem", lineHeight: 1.12, letterSpacing: "-.04em"}
   task: {fontSize: "1.625rem", fontWeight: 400, lineHeight: 1.12, letterSpacing: "-.03em"}
   body:
     fontFamily: '"Helvetica Neue", Helvetica, Arial, system-ui, sans-serif'
@@ -74,9 +82,11 @@ components:
 
 ## Overview
 
+**First launch, 17 December 2026.** Lead with **Choose folder** and an explanation of what runs. Use the README branch drawing beside it on wide screens and above it on narrow screens. Give the graph an ink-on-paper version in the light theme. On a fresh profile with no sessions, use the whole workspace and offer agent setup and the optional demo in two quiet rows. As soon as sessions arrive, show them in the usual index. Always show index errors. After a successful connection, remove the welcome drawing and keep the demo in **More actions**.
+
 **Checkout review, 17 December 2026.** A reviewer opening one connected project should reach its sessions, current evidence and preview without scrolling through unrelated folders. Put sessions before worktrees and commits. Show a project selector only where it offers a choice. Keep the checkout in report links, including when names collide. Hide empty filters and unsupported import instructions. Keep the last known report readable while returning from a session and check its freshness on return. Preserve expanded sections and keyboard focus during refresh. Agent sources opens above the page, follows the active checkout and closes on Escape.
 
-**Development center, 17 December 2026.** The owner wants deeper project, agent, quality and version information in one place. Keep the compact project index, tight type, quiet navigation and saturated folder colors. Give Overview, Agents, Projects, Quality, Radar and Resources stable local URLs. From a project the reviewer can move between Git changes, matching sessions and evidence without selecting the folder again. A separate-tab site still deserves a useful overview. Use recorded activity and actual verification evidence when a live frame is unavailable. Never manufacture activity for decoration.
+**Development center, 17 December 2026.** The owner wants deeper project, agent, quality and version information in one place. Keep the compact project index, tight type, quiet navigation and distinct folder colors. Give Overview, Agents, Projects, Quality, Radar and Resources stable local URLs. From a project the reviewer can move between Git changes, matching sessions and evidence without selecting the folder again. A separate-tab site still deserves a useful overview. Use recorded activity and actual verification evidence when a live frame is unavailable. Never manufacture activity for decoration.
 
 Use flat, aligned rows for long lists. The reviewer's next action, branch, revision and verdict should be readable at a glance. Status always has a text label. Distinguish an observed session, a check of the checkout, a cached Git reference and an imported package report. Report missing data honestly. Keep external queries and package installation outside the default dashboard.
 
@@ -96,11 +106,11 @@ Use a flat folder silhouette with initials from the checkout name. Match the sha
 
 **Multiple agents, 16 December 2026.** The owner wants local and cloud agents to appear in the same list with their work, checks and previews. Identify the source on the project, in each session row and beside its timeline events. Keep Dispatch verification separate from the agent’s own reports. Search includes the agent name. Show the Codex deep link only for Codex sessions. Keep **Agent sources** in the masthead with status and setup instructions available on demand. The browser never configures hooks or approves an incoming cloud branch.
 
-**Session review decision, 16 December 2026.** The owner wants to open previews and see stages and checks directly from the session. Selecting a row now opens [the session review](../web/review.js). Keep the direct link to Codex in the header. Give **Open preview** the blue primary action, keep its version and independent check nearby, and place the work timeline beside it. At narrow widths, stack result, checks and stages in that order. Show **Details** for sessions without a registered result and **View result** for registrations. Connection loss hides stale controls.
+**Session review decision, 16 December 2026.** The owner wants to open previews and see stages and checks directly from the session. Selecting a row now opens [the session review](../web/review.js). Keep the direct link to Codex in the header. Give **Open preview** the primary action, keep its version and independent check nearby, and place the work timeline beside it. At narrow widths, stack result, checks and stages in that order. Show **Details** for sessions without a registered result and **View result** for registrations. Connection loss hides stale controls.
 
 An engineer reviewing two changes needs to spot the open question, identify the exact checkout that passed and open either version. Keep each task’s branch, check and preview controls together. The masthead identifies synthetic demo tasks or local CLI reports.
 
-**Independent launch, 16 December 2026.** The owner wants an engineer's own projects to be as clear as the demo. Start with **Choose folder** next to **Try demo**. Review the proposed launch and check actions in the dashboard. Keep a terminal option for custom commands or a desktop without a picker. Let the reviewer approve automatic checks and first preview startup independently.
+**Independent launch, 16 December 2026.** The owner wants an engineer's own projects to be as clear as the demo. Start with **Choose folder** and keep **Try demo** secondary. Review the proposed launch and check actions in the dashboard. Keep a terminal option for custom commands or a desktop without a picker. Let the reviewer approve automatic checks and first preview startup independently.
 
 **Project selection, 16 December 2026.** A reviewer should only need to choose a supported folder and approve the proposed commands. Keep both options enabled initially. The first successful check can start a preview even after the reviewer leaves the project view. Keep the app’s usual development port free.
 
@@ -110,13 +120,13 @@ An engineer reviewing two changes needs to spot the open question, identify the 
 
 ## Colors
 
-The default is near-black with charcoal panels. Light mode uses a cool neutral ground and white panels. Blue marks the main action, keyboard focus and review readiness. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words. Use the theme’s muted ink for secondary data and faint ink for placeholders. The six folder colors identify projects across themes. Pair them with dark lettering. Keep the blue and lime artwork on the first-run guide.
+The default is near-black with charcoal panels. Light mode uses a cool neutral ground and white panels. Peach marks the main action and keyboard focus on dark surfaces. Use deep copper for the same roles on light surfaces. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words. Use the theme’s muted ink for secondary data and faint ink for placeholders. The six folder colors identify projects across themes. Pair them with dark lettering. Keep project colors on the folder silhouettes. Use a neutral header when project activity replaces a preview.
 
 ## Typography
 
 Use the local Helvetica Neue stack throughout the interface. At the default browser size, reserve 14px for compact captions and counters. Use 15px for controls and metadata, 16px for reading and form inputs, and 18px for prominent rows. Use the 15px system monospace stack for file paths, branches, commits, ports and commands. Keep questions and notes within 56ch. Let long names wrap.
 
-Use 22px section headings and 26px task titles. Project headings scale from 26 to 40px and page titles from 32 to 40px. Keep the scale in rem so it follows the browser’s text settings. The lettering inside folder symbols scales with the SVG.
+Reserve a fluid 28–52px heading for the first project on the welcome screen. Use 22px section headings and 26px task titles. Project headings scale from 26 to 40px and page titles from 32 to 40px. Keep the scale in rem so it follows the browser’s text settings. The lettering inside folder symbols scales with the SVG.
 
 ## Layout
 
@@ -161,6 +171,8 @@ Below desktop width use document scrolling, stack the project and session areas 
 **Automatic activity feed, 16 December 2026.** A reviewer needs to see which files changed, which checks ran and whether a previous failure passed on retry without prompting the agent to report progress. Keep the primary preview action next to the current verdict. Show the newest seven events first with their source and time, let the reviewer expand the rest, and preserve focus across refreshes. Use filenames, line counts and fixed diagnostic labels. Never put command lines, patches or transcripts on the screen. Keep the structured plan and explicit updates separate.
 
 ### Rejected
+
+17 December 2026 · “А в самом приложении эта желто-синяя иллюстрация осталась? Давай там тоже приведи всё к единому стилю”. Retire the blue and yellow stripes from first launch. Carry the graphite, ivory and peach of the README into setup and both Tidepool previews. Preserve text and distinct colors for pass, wait and fail.
 
 17 December 2026 · “Это желто синяя вырвиглазная иллюстрация очень плохая”. Keep the README masthead quiet. Set the wordmark and a thin Git graph on one graphite field. A single muted peach commit picks up the color of the preview below. Reserve motion for the product walkthrough.
 

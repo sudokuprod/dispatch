@@ -1,26 +1,52 @@
 .snippet,.demo-actions,.modal-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .8rem }
-#setup { display:grid; gap:var(--gutter); margin-bottom:var(--gutter); grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
-#setup:has(.guide[hidden]) { grid-template-columns: minmax(0,1fr) }
-#setup:has(.guide[hidden]) .choose { padding:var(--padding) }
-#setup:has(.guide[hidden]) #terminal { max-width:52rem }
-.choose,.guide { padding:clamp(1.25rem,2.3vw,2.5rem); min-width:0; background:var(--surface); border-radius:var(--radius) }
-.choose { display:flex; flex-direction:column; justify-content:center; align-items:flex-start }
-#setup h2 { font-size:var(--text-heading) }
+/* Let the first project lead until there are sessions for the left column. */
+.desk[data-page="home"].first-project:has(#review[hidden]) { display:block; height:auto }
+.first-project[data-page="home"] .workspace {
+  width:min(100%,69rem); margin:clamp(1rem,7vh,5rem) auto; overflow:visible
+}
+.first-project[data-page="home"] .library, .first-project[data-page="home"] .jump { display:none }
+.first-project[data-page="home"] .workspace .intro { position:absolute; width:1px; min-height:0;
+  height:1px; margin:0; padding:0; overflow:hidden; clip-path:inset(50%) }
+#setup { margin-bottom:var(--gutter); --inset:clamp(1.25rem,4cqw,3rem) }
+.choose { padding:var(--padding); background:var(--surface); border-radius:var(--radius); min-width:0 }
+.choose #setup-title { font-size:var(--text-heading) }
 #setup p,dialog p { margin:.82rem 0 0; max-width:52ch; color:var(--muted) }
-#choose { margin-top:1.4rem }
-#terminal { width:100%; margin-top:.8rem }
-#terminal summary { color:var(--action); width:fit-content; gap:1.25rem }
-#terminal summary:hover { background:transparent; color:var(--hover) }
+.choose.welcome {
+  display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+  column-gap:var(--inset); align-items:center;
+  padding-block:clamp(2rem,6cqw,4.5rem); padding-inline:var(--inset) 0;
+  background:var(--art-ground)
+}
+.choose.welcome #setup-title { font-size:var(--text-welcome); letter-spacing:-.04em }
+.choose-copy { min-width:0 }
+#setup .choose-copy > p { max-width:44ch; text-wrap:pretty }
+.choose:not(.welcome) .branch-art { display:none }
+.branch-art { width:100%; display:block; stroke:var(--art-track); overflow:hidden }
+.branch-art .active-branch { stroke:var(--art-ink) }
+.branch-art .commits { fill:var(--art-ground) }
+.branch-tip { fill:var(--art-tip) }
+.setup-controls { display:flex; flex-wrap:wrap; align-items:start; gap:.5rem 1.5rem; margin-top:1.5rem }
+#terminal { min-width:0; max-width:52rem; margin:0 }
+#terminal[open] { width:100% }
+#terminal summary { color:var(--muted); font-size:var(--text-ui); width:fit-content; gap:.8rem }
+#terminal summary:hover { background:transparent; color:var(--ink) }
+.choose.welcome:has(#terminal[open]) { display:block; padding:var(--inset) }
+#setup:has(#terminal[open]) .branch-art { display:none }
 #terminal label,#worktree-fields label[for] { display:block; font-size:var(--text-ui); font-weight:500; margin:1rem 0 .45rem }
 #checkout,#worktree-name { width:100%; min-height:46px; border:1px solid var(--line); border-radius:var(--radius);
   background:var(--bg); color:var(--ink); padding:.55rem .85rem; font:inherit; caret-color:var(--action) }
 #checkout::placeholder,#worktree-name::placeholder { color:var(--faint) }
-.guide { overflow:hidden; padding:var(--padding) }
-.sample-art { margin:calc(-1 * var(--padding)) calc(-1 * var(--padding)) var(--padding); background:var(--art-ground); color:var(--art-ink) }
-.sample-art svg { width:100%; display:block; aspect-ratio:2.1; max-height:32vh }
-.guide #try-demo { background:var(--ink); color:var(--bg) }
-.guide #try-demo:hover { background:var(--muted) }
-.demo-actions { margin-top:1.25rem }
+.guide,.first-sources {
+  display:flex; gap:1rem 2rem; flex-wrap:wrap; align-items:center;
+  padding:clamp(1.25rem,2.6cqw,2rem) var(--inset)
+}
+.first-sources { border-bottom:1px solid var(--line) }
+.guide > div:first-child,.first-sources > div { flex:1 1 19rem }
+.guide h2,.first-sources h2 { font-size:var(--text-section); letter-spacing:-.025em }
+#setup :is(.guide,.first-sources) p { max-width:68ch; margin-top:.4rem; text-wrap:pretty }
+#setup :is(.demo-actions button,#setup-agents) { min-width:min(100%,8.5rem); border:1px solid var(--faint) }
+.demo-actions { min-width:min(100%,8.5rem); max-width:100% }
+#sample-error { flex-basis:100% }
 #setup #copy-status,#worktree-target { margin-top:.5rem; font-size:var(--text-ui); line-height:1.45 }
 .snippet { display:flex; background:var(--soft); border-radius:var(--radius); padding:.25rem .25rem .25rem .85rem; margin-top:.55rem }
 .snippet code { flex:1 1 13rem; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere }
@@ -42,16 +68,18 @@ dialog input[type=checkbox] { width:1.1rem; height:1.1rem; margin:0; accent-colo
 #approval p:last-of-type { margin-bottom:.8rem }
 .modal-actions { margin-top:1.25rem; justify-content:flex-end }
 #setup-status { margin:.75rem }
-@container workspace (max-width: 42rem) {
-  #setup { grid-template-columns:minmax(0,1fr) }
-  .sample-art svg { max-height:12rem }
+@container workspace (max-width: 41rem) {
+  .choose.welcome { display:flex; flex-direction:column; padding:0 0 1.5rem; align-items:end }
+  .branch-art { width:82%; max-width:22rem; order:-1 }
+  .choose-copy { width:100% }
+  .choose.welcome .choose-copy { padding-inline:var(--inset) }
+  .choose.welcome:has(#terminal[open]) { padding:var(--inset) 0 }
+  .setup-controls { column-gap:1rem; margin-top:1rem }
 }
 @media (max-width: 34rem) {
-  #setup { grid-template-columns:minmax(0,1fr) }
-  dialog, .choose, .guide { --padding:1rem; padding:var(--padding) }
-  dialog { max-height:calc(100dvh - 1rem); width:calc(100% - 1rem) }
+  .first-project[data-page="home"] .workspace { margin-block:.5rem }
+  dialog { --padding:1rem; padding:var(--padding); max-height:calc(100dvh - 1rem); width:calc(100% - 1rem) }
   .modal-actions { gap:.4rem; margin-top:1rem }
   .modal-actions button { padding-inline:.75rem }
   #connect-actions button { padding-inline:.75rem }
-  .sample-art svg { max-height:8rem }
 }

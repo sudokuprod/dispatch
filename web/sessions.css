@@ -94,7 +94,7 @@
   grid-template-columns: 3rem minmax(0,1fr) auto; align-items: start;
   border-radius: var(--radius); background: var(--surface)
 }
-.project-mark,.project-head { --paper:var(--folder-orange) }
+.project-mark { --paper:var(--folder-orange) }
 [data-mark="1"] { --paper:var(--folder-pink) }
 [data-mark="2"] { --paper:var(--folder-blue) }
 [data-mark="3"] { --paper:var(--folder-lime) }

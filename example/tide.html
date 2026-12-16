@@ -6,13 +6,12 @@
 <style>
 *{box-sizing:border-box}
 body {
-  --sky:#203fd6; --sea:#b0d1ff; --deep:#10163e; --point:#efff70;
-  background:var(--sky); color:white; margin:0;
+  --sky:#141515; --sea:#414747; --deep:#f3f2ee; --point:#f3b99f;
+  background:var(--sky); color:var(--deep); margin:0;
   font:400 clamp(14px,2.2vw,24px)/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif
 }
 .tidal-range body {
-  --sky:#ffc2ac; --sea:#fe5723; --deep:#441321; --point:#fff;
-  color:var(--deep)
+  --sky:#f3eee8; --sea:#f3b99f; --deep:#291c16; --point:#141515
 }
 main { display:flex; flex-direction:column; width:min(100%,1600px); min-height:100vh; margin:auto }
 header,section,footer {
@@ -27,7 +26,7 @@ svg { display:block; position:absolute; width:100%; height:100% }
 path { vector-effect:non-scaling-stroke }
 i {
   position:absolute; background:var(--point); width:clamp(12px,2.2vw,32px); aspect-ratio:1;
-  border:2px solid var(--deep); border-radius:50%; transform:translate(-50%,-50%)
+  border:2px solid var(--sky); border-radius:50%; transform:translate(-50%,-50%)
 }
 .low { left:37.5%; top:89% }
 .high { left:62.5%; top:10% }

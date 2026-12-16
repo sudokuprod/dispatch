@@ -106,10 +106,8 @@ const center = (() => {
     const strip = card.item.querySelector('.quick-report');
     const snap = card.read(), r = snap.result;
     const frame = card.item.querySelector('.project-frame');
-    const marked = card.item.querySelector('.project-mark').dataset.mark;
     plate.hidden = !(p.available && single && snap.fresh && rows.length && !frame.dataset.version);
     if (!plate.hidden) {
-      card.item.querySelector('.project-head').dataset.mark = marked;
       replace(plate,[p.name,rows.map(s=>s.status)],
         () => reports.activity(p,rows));
     }
@@ -316,7 +314,8 @@ const center = (() => {
       const current = view;
       requestAnimationFrame(() => {
         if (view !== current) return;
-        const heading = $(centerPage ? '#hub-title' : view === 'agents' ? '#sessions-title' : '#dashboard-title');
+        const homeHeading = desk.classList.contains('first-project') ? '#setup-title' : '#dashboard-title';
+        const heading = $(centerPage ? '#hub-title' : view === 'agents' ? '#sessions-title' : homeHeading);
         heading.focus({preventScroll:true});
         if (heading.getBoundingClientRect().bottom > innerHeight) heading.scrollIntoView({block:'nearest'});
       });

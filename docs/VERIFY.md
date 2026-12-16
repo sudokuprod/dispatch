@@ -1,6 +1,6 @@
 # Verify Dispatch
 
-Use `dispatch-0.1.0-rc.9.zip` and its matching SHA-256 file. A local candidate can be built from a clean checkout using `python3 -IBS tools/release.py ../release-output`. GitHub’s automatic source archives have a different layout and digest.
+Use `dispatch-0.1.0-rc.10.zip` and its matching SHA-256 file. A local candidate can be built from a clean checkout using `python3 -IBS tools/release.py ../release-output`. GitHub’s automatic source archives have a different layout and digest.
 
 The offline suite includes mixed-client hooks on synthetic payloads, an independent foreground process, a JSON stream and a real Git remote on disk. A successful run does not certify third-party clients, accounts or networks.
 
@@ -9,20 +9,20 @@ The offline suite includes mixed-client hooks on synthetic payloads, an independ
 Use macOS or Linux with Python 3.9+ including SQLite, Git 2.28+ and a modern browser. Compare the digest in the checksum file to the value supplied with this build. On macOS run
 
 ```sh
-shasum -a 256 -c dispatch-0.1.0-rc.9.zip.sha256
+shasum -a 256 -c dispatch-0.1.0-rc.10.zip.sha256
 ```
 
 On Linux run
 
 ```sh
-sha256sum -c dispatch-0.1.0-rc.9.zip.sha256
+sha256sum -c dispatch-0.1.0-rc.10.zip.sha256
 ```
 
 Only continue if verification prints `OK`.
 
 ```sh
-unzip -q dispatch-0.1.0-rc.9.zip
-cd dispatch-0.1.0-rc.9
+unzip -q dispatch-0.1.0-rc.10.zip
+cd dispatch-0.1.0-rc.10
 cat REVISION
 ```
 

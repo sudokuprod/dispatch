@@ -66,20 +66,6 @@
 #review .context .row-link { min-height:2.75rem }
 #projects .project-activity { padding-inline:var(--padding) }
 #projects .project-frame:not([data-version]) { display:none }
-#projects article:has(.project-activity:not([hidden])) .project-head {
-  color:var(--folder-ink); background:var(--paper); margin:0 0 .25rem;
-  padding-block:1rem; border-radius:var(--radius) var(--radius) 0 0
-}
-#projects .project-head:has(+ .project-activity:not([hidden])) .project-mark {
-  color:var(--folder-ink); width:3rem
-}
-#projects .project-head:has(+ .project-activity:not([hidden])) .project-mark text { fill:var(--paper) }
-#projects .project-head:has(+ .project-activity:not([hidden])) .project-stack { color:inherit }
-#projects .project-head:has(+ .project-activity:not([hidden])) .project-link:focus-visible,
-#projects .project-head:has(+ .project-activity:not([hidden])) button.more:focus-visible { outline-color:currentColor }
-#projects .project-head:has(+ .project-activity:not([hidden])) .project-menu { color:var(--ink) }
-#projects .project-head:has(+ .project-activity:not([hidden])) .more { color:inherit }
-#projects .project-head:has(+ .project-activity:not([hidden])) .more:is(:hover,[aria-expanded=true]) { color:var(--ink); background:var(--soft) }
 #projects article:only-child .project-activity .row-link { font-weight:500 }
 #add-worktree { background:var(--surface); padding-inline:1rem }
 #project-tools:has([role=group][hidden]):has(#attention[hidden]) { display:none }
@@ -98,7 +84,7 @@
   .project-head h2 { font-size:var(--text-section) }
   .project-head { margin-block:.5rem .125rem; column-gap:.5rem }
   .project-head .project-stack { font-size:var(--text-caption) }
-  #projects .project-head:has(+ .project-activity:not([hidden])) .project-mark { width:2.5rem }
+  #projects .project-head .project-mark { width:2.5rem }
 }
 
 #hub { display:grid; grid-template-columns:var(--rail) minmax(0,1fr); gap:var(--gutter); align-items:start }
@@ -269,7 +255,6 @@
   }
   .desk .workspace .intro { padding-right:0 }
   .desk .workspace .intro h1, .hub-head h1 { font-size:var(--text-title) }
-  #projects article:has(.project-activity:not([hidden])) .project-head { padding-block:.375rem }
   #projects .project-check { margin:.25rem 0 .625rem }
   .desk .workspace { margin-bottom:.875rem }
   #projects .project-actions { padding-block:.5rem }

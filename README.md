@@ -2,7 +2,7 @@
 
 **Review your coding agents’ work in one local dashboard.** See what changed, which checks passed and how the app looks. Compare two Git branches side by side, each with its own preview and port.
 
-**[Download Dispatch for macOS or Linux (ZIP)](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.9/dispatch-0.1.0-rc.9.zip)** · [Quick start](#quick-start) · [Agent setup](#connect-an-agent) · [SHA-256](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.9/dispatch-0.1.0-rc.9.zip.sha256) · [Verify RC9](docs/VERIFY.md)
+**[Download Dispatch for macOS or Linux (ZIP)](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.10/dispatch-0.1.0-rc.10.zip)** · [Quick start](#quick-start) · [Agent setup](#connect-an-agent) · [SHA-256](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.10/dispatch-0.1.0-rc.10.zip.sha256) · [Verify RC10](docs/VERIFY.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/projects.png">
@@ -15,14 +15,14 @@
 
 You need **Python 3.9+ with SQLite**, **Git 2.28+** and a browser. Dispatch runs on macOS and Linux using the Python standard library. The demo needs no agent, account or API key.
 
-1. Download [`dispatch-0.1.0-rc.9.zip`](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.9/dispatch-0.1.0-rc.9.zip) and extract it. If you already cloned this repo, use that folder.
+1. Download [`dispatch-0.1.0-rc.10.zip`](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.10/dispatch-0.1.0-rc.10.zip) and extract it. If you already cloned this repo, use that folder.
 2. Open a terminal in the folder containing `dispatch.py` and run
 
    ```sh
    python3 dispatch.py
    ```
 
-3. Keep the terminal open. Your browser opens on `127.0.0.1`. Select **Choose folder** for [your project](#connect-a-project) or **Try demo** for [two sample branches](#try-the-demo).
+3. Keep the terminal open. Your browser opens on `127.0.0.1`. Select **Choose folder** for [your project](#connect-a-project). To explore without connecting a folder, select **Try demo** for [two sample branches](#try-the-demo).
 
 Press **Ctrl+C** in the terminal to stop Dispatch and its managed previews.
 
@@ -92,7 +92,7 @@ Press **Ctrl+C** to stop. Run the same command to resume, or move `.dispatch-dem
 
 ## Release and support
 
-**0.1.0-rc.9** is a release candidate for one user on a trusted workstation. Keep Dispatch on localhost. Windows is unsupported. Client event formats can change, and some commands provide no reliable outcome.
+**0.1.0-rc.10** is a release candidate for one user on a trusted workstation. Keep Dispatch on localhost. Windows is unsupported. Client event formats can change, and some commands provide no reliable outcome.
 
 **Upgrading from RC7 or RC8?** Stop the previous dashboard, extract the new ZIP into a separate folder and use the same user and state settings. Keep the old folder if it contains worktrees or custom commands. [Upgrade notes](docs/GUIDE.md#upgrading-from-rc7)
 

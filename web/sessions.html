@@ -130,40 +130,47 @@
         </div>
         <section id="setup" aria-labelledby="setup-title" hidden>
           <div class="choose">
-            <h2 id="setup-title">Connect a Git project</h2>
-            <p>Choose a trusted folder with at least one commit. Review its launch and check commands before anything runs.</p>
-            <button id="choose" class="primary">Choose folder</button>
-            <details id="terminal">
-              <summary>Use the terminal</summary>
-              <p id="custom-help" role="status" hidden><strong>Custom setup needed.</strong> Enter the selected folder to continue in your terminal.</p>
-              <p>Use an absolute path or start with <code>~/</code>.</p>
-              <label for="checkout">Project folder</label>
-              <input id="checkout" placeholder="~/code/my-app" autocapitalize="off" autocomplete="off" spellcheck="false">
-              <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
-              <p id="copy-status" role="status"></p>
-              <p>For a custom preview, use a foreground server on <code>127.0.0.1</code> with <code>{port}</code>. Your check must exit when finished.</p>
-            </details>
+            <div class="choose-copy">
+              <h2 id="setup-title" tabindex="-1">Connect a Git project</h2>
+              <p>Pick a trusted folder with at least one commit. Review the check and preview commands before they run.</p>
+              <div class="setup-controls">
+                <button id="choose" class="primary">Choose folder</button>
+                <details id="terminal">
+                  <summary>Use the terminal</summary>
+                  <p id="custom-help" role="status" hidden><strong>Custom setup needed.</strong> Enter the selected folder to continue in your terminal.</p>
+                  <p>Use an absolute path or start with <code>~/</code>.</p>
+                  <label for="checkout">Project folder</label>
+                  <input id="checkout" placeholder="~/code/my-app" autocapitalize="off" autocomplete="off" spellcheck="false">
+                  <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
+                  <p id="copy-status" role="status"></p>
+                  <p>For a custom preview, use a foreground server on <code>127.0.0.1</code> with <code>{port}</code>. Your check must exit when finished.</p>
+                </details>
+              </div>
+            </div>
+            <svg class="branch-art" aria-hidden="true" viewBox="0 0 400 180" fill="none" stroke-width="2.6">
+              <path d="M0 90h400M66 90c47 0 43-46 90-46h244M142 90c47 0 43 46 90 46h168"/>
+              <path class="active-branch" d="M22 90h44c47 0 43-46 90-46h124"/>
+              <g class="commits">
+                <circle class="active-branch" cx="22" cy="90" r="6.5"/>
+                <circle class="active-branch" cx="198" cy="44" r="6.5"/>
+                <circle cx="266" cy="136" r="6.5"/>
+                <circle cx="354" cy="90" r="6.5"/>
+              </g>
+              <circle class="branch-tip" cx="284" cy="44" r="10" stroke="none"/>
+            </svg>
+          </div>
+          <div class="first-sources" hidden>
+            <div>
+              <h2>Follow your agents</h2>
+              <p>Codex sessions appear automatically. Connect other agents here.</p>
+            </div>
+            <button id="setup-agents" aria-controls="agents" aria-expanded="false">Set up agents</button>
           </div>
           <div class="guide">
-            <div class="sample-art" aria-hidden="true">
-              <svg viewBox="0 0 600 300" fill="none" preserveAspectRatio="xMidYMid slice">
-                <g stroke="currentColor" stroke-width="10">
-                  <path d="M-5 0 H165 C314 0 274 -98 454 -98 H605 M-5 300 H165 C314 300 274 398 454 398 H605"/>
-                  <path d="M-5 16 H165 C309 16 277 -82 454 -82 H605 M-5 284 H165 C309 284 277 382 454 382 H605"/>
-                  <path d="M-5 32 H165 C304 32 280 -66 454 -66 H605 M-5 268 H165 C304 268 280 366 454 366 H605"/>
-                  <path d="M-5 48 H165 C299 48 283 -50 454 -50 H605 M-5 252 H165 C299 252 283 350 454 350 H605"/>
-                  <path d="M-5 64 H165 C294 64 286 -34 454 -34 H605 M-5 236 H165 C294 236 286 334 454 334 H605"/>
-                  <path d="M-5 80 H165 C289 80 289 -18 454 -18 H605 M-5 220 H165 C289 220 289 318 454 318 H605"/>
-                  <path d="M-5 96 H165 C284 96 292 -2 454 -2 H605 M-5 204 H165 C284 204 292 302 454 302 H605"/>
-                  <path d="M-5 112 H165 C279 112 295 14 454 14 H605 M-5 188 H165 C279 188 295 286 454 286 H605"/>
-                  <path d="M-5 128 H165 C274 128 298 30 454 30 H605 M-5 172 H165 C274 172 298 270 454 270 H605"/>
-                  <path d="M-5 144 H165 C269 144 301 46 454 46 H605 M-5 156 H165 C269 156 301 254 454 254 H605"/>
-                  <path d="M-5 150H605"/>
-                </g>
-              </svg>
+            <div>
+              <h2>Compare two branches</h2>
+              <p>See two live previews of a sample project side by side in a new tab.</p>
             </div>
-            <h2>Try two branches first</h2>
-            <p>Open two working previews of Tidepool. Stop one and keep the other running. End the demo to discard both.</p>
             <div class="demo-actions">
               <button id="try-demo">Try demo</button>
               <button id="close-demo" hidden>End demo</button>
