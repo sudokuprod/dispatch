@@ -4,9 +4,9 @@
 
 Dispatch runs locally. Follow Codex, [Claude Code and DeepSeek TUI](docs/AGENTS-SETUP.md), other command-line agents and [trusted cloud branches](docs/AGENT.md#cloud-branch). Review the files and test results each client reports alongside a separate check of the actual checkout.
 
-**RC9 preview.** The new Agent sources panel is in this checkout and the RC9 candidate archive. The public RC8 archive below supports automatic Codex discovery and manual handoffs.
+**RC9 quick start.** Extract `dispatch-0.1.0-rc.9.zip` or open this checkout. From the folder containing `dispatch.py`, run `python3 dispatch.py`. Choose **Connect project**, review the commands and open **Agent sources**. If you already have this folder, you have everything needed to run Dispatch.
 
-**[Download RC8 ZIP](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.8/dispatch-0.1.0-rc.8.zip)** · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
+[Connect an agent](#connect-an-agent) · [Try the demo](#try-the-demo) · [Connect a project](#connect-a-project) · [Watch the 34-second demo](docs/demo.mp4) · [Verify the release](docs/VERIFY.md)
 
 ![Two Tidepool branches with separate preview ports and checks. A Codex session is waiting for input.](docs/projects.png)
 
@@ -16,7 +16,7 @@ Dispatch runs locally. Follow Codex, [Claude Code and DeepSeek TUI](docs/AGENTS-
 
 You need **macOS or Linux**, Python 3.9+ with SQLite, Git 2.28+ and a browser. Dispatch needs no extra packages, API keys or accounts.
 
-Download [dispatch-0.1.0-rc.8.zip](https://github.com/sudokuprod/dispatch/releases/download/v0.1.0-rc.8/dispatch-0.1.0-rc.8.zip). Extract it to a writable folder and open a terminal where you see `dispatch.py`. No installer or `pip` step is needed. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
+Open a terminal in the writable folder containing `dispatch.py`. No installer or `pip` step is needed. To go straight to your own Codex sessions, [skip the demo](#connect-a-project).
 
 ```sh
 python3 dispatch.py demo
@@ -65,10 +65,24 @@ Open **Details** on a working chat or **View result** on a linked one. **Work st
 
 [Supported projects](docs/GUIDE.md#what-runs) · [Codex sessions](docs/GUIDE.md#review-codex-sessions) · [Troubleshooting](docs/GUIDE.md#limits-and-troubleshooting)
 
+## Connect an agent
+
+Use one connected checkout per agent. Run one of these examples from the Dispatch folder. Replace the sample path with your checkout, or copy a project-specific command from **Agent sources**.
+
+| Client | First step |
+| --- | --- |
+| Codex | Start a task in the connected folder. Existing local sessions appear automatically. |
+| Claude Code | `python3 dispatch.py agent launch claude /path/to/app` starts the installed client with temporary hooks. |
+| DeepSeek TUI (Codewhale) | `python3 dispatch.py agent add deepseek /path/to/app` prints the [hooks to enable](docs/AGENTS-SETUP.md#deepseek-tui-and-codewhale). |
+| Another CLI | `python3 dispatch.py agent run /path/to/app -- my-agent` observes a foreground command until exit. |
+| Cloud worker | [Connect its trusted Git branch](docs/AGENT.md#cloud-branch) in a dedicated checkout. Incoming code can run as your user. |
+
+Give the agent its usual task. Open **View result**. Client events show what the agent reported. **Project check** shows what Dispatch verified locally. Choose **Open preview** after it passes. Clients and model credentials are managed separately.
+
 ## Project status
 
-[0.1.0-rc.8](docs/VERIFY.md) is a release candidate for macOS and Linux. Windows is unsupported. Dispatch is for one user on a trusted machine. Keep it on localhost. It does not host models, provision cloud agents or require their API keys.
+[0.1.0-rc.9](docs/VERIFY.md) is a release candidate for macOS and Linux. Windows is unsupported. Dispatch is for one user on a trusted machine. Keep it on localhost. It does not host models, provision cloud agents or require their API keys.
 
-**Updating from RC7?** Stop the previous dashboard, extract RC8 into a new folder and run `python3 dispatch.py` there with the same user and state settings. Keep the old folder if you have custom commands or worktrees inside it. [Upgrade notes](docs/GUIDE.md#upgrading-from-rc7).
+**Updating from RC7 or RC8?** Stop the previous dashboard, extract RC9 into a new folder and run `python3 dispatch.py` there with the same user and state settings. Keep the old folder if you have custom commands or worktrees inside it. [Upgrade notes](docs/GUIDE.md#upgrading-from-rc7).
 
 [User guide](docs/GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
