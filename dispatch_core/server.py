@@ -53,8 +53,12 @@ class Handler(BaseHTTPRequestHandler):
                          "default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; "
                          "frame-ancestors 'none'; object-src 'none'; frame-src http://127.0.0.1:*")
         self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            # Navigation can cancel an in-flight poll after its work has completed.
+            self.close_connection = True
 
     def allowed(self, write=False):
         if self.headers.get_all("Host") != [self.server.address]:

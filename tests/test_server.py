@@ -11,11 +11,29 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 from urllib.parse import urlsplit
 
+from dispatch_core.server import Handler
 
 CLI = Path(__file__).resolve().parents[1] / "dispatch.py"
 PYTHON = [sys.executable, "-B", "-S"]
+
+
+class PollCancellationTest(unittest.TestCase):
+    def test_tab_closed_while_sending_headers_or_body(self):
+        for error in (BrokenPipeError, ConnectionResetError):
+            for destination in ("end_headers", "wfile.write"):
+                with self.subTest(error=error, destination=destination):
+                    handler = Mock(close_connection=False)
+                    handler.configure_mock(**{destination + ".side_effect": error()})
+                    Handler.send(handler, 200, {"sessions": []})
+                    self.assertTrue(handler.close_connection)
+                    handler.send_response.assert_called_once_with(200)
+        handler = Mock()
+        handler.wfile.write.side_effect = OSError("Unrelated failure")
+        with self.assertRaises(OSError):
+            Handler.send(handler, 200, {})
 
 
 class ServerTest(unittest.TestCase):

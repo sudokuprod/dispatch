@@ -2,7 +2,7 @@
 
 See your local Codex sessions as they work. Open a chat that needs an answer or review two agents’ changes to the same app. Each managed worktree gets its own port and a check for the files you’re looking at.
 
-**0.1.0-rc.4** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
+**0.1.0-rc.5** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
 
 ## Start locally
 
@@ -15,7 +15,7 @@ python3 dispatch.py
 Dispatch starts on 127.0.0.1 and opens your browser. Use `--no-open` to print the URL only. Stop with Ctrl+C. There is no package installation, account, API key, hook or other dashboard to set up.
 
 - **Try demo** opens two running versions of the sample app in a temporary workspace. Choose **End demo** in the original tab to stop both and discard the sample. [Watch the 34-second walkthrough](docs/demo.mp4) or [follow the terminal demo](#try-two-worktrees-in-one-command).
-- **Connect project** prepares a terminal command for your checkout. The path stays in the browser until you run the command yourself. You can open, check and stop previews without Codex.
+- **Connect a Git checkout** is already expanded on a clean first run. If it is hidden, choose **Connect project**. Enter the absolute path and copy the command into a second terminal. The path stays in the browser until you run the command yourself. You can open, check and stop previews without Codex.
 - **Codex sessions** appears automatically when a compatible local index exists. [Jump to session review](#review-codex-sessions).
 
 ## Connect a project
@@ -138,11 +138,11 @@ Pause between the two commands to see **Check outdated**. After a successful che
 
 ## Run from the release archive
 
-Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.4.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.4.tar.gz.sha256`.
+Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.5.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.5.tar.gz.sha256`.
 
 ```sh
-tar -xzf dispatch-0.1.0-rc.4.tar.gz
-cd dispatch-0.1.0-rc.4
+tar -xzf dispatch-0.1.0-rc.5.tar.gz
+cd dispatch-0.1.0-rc.5
 python3 dispatch.py
 ```
 
