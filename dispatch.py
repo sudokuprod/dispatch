@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from dispatch_core import VERSION
-from dispatch_core.demo import prepare
+from dispatch_core.demo import prepare, validate
 from dispatch_core.server import serve
 from dispatch_core.workspace import Workspace, recipe
 
@@ -64,6 +64,8 @@ def main():
         print(f"Connected {args.repo.name}. Create a task with the task subcommand.")
         return 0
     data = ws.read()
+    if data["demo"]:
+        validate(ws, data)
     if args.action in ("serve", "demo"):
         serve(ws, args.port, args.preview_port, demo)
     elif args.action == "status":

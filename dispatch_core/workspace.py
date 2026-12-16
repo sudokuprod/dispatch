@@ -13,7 +13,6 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-
 from .previews import validate_preview
 from .source import add_worktree, git, snapshot
 
@@ -31,7 +30,7 @@ def label(value: str, limit: int) -> str:
 def recipe(preview: str, check: str, route: str) -> dict:
     run, test = shlex.split(preview), shlex.split(check)
     validate_preview(run, route)
-    if not test:
+    if not test or not test[0] or any("\x00" in word for word in test):
         raise ValueError("Supply the full check command.")
     return {"preview": run, "check": test, "route": route}
 
@@ -58,7 +57,8 @@ class Workspace:
     def read(self):
         if not self.file.is_file():
             raise ValueError("Workspace not initialized. Run init or demo first.")
-        if self.path.is_symlink() or self.file.is_symlink() or self.path.stat().st_mode & 0o077:
+        if (self.path.is_symlink() or self.file.is_symlink()
+                or self.path.stat().st_uid != os.getuid() or self.path.stat().st_mode & 0o077):
             raise ValueError("Use a private state directory (mode 0700) without symlinks.")
         data = json.loads(self.file.read_text(encoding="utf-8"))
         if data.get("schema") != 1:
@@ -131,7 +131,10 @@ class Workspace:
             started = time.monotonic()
             result = "fail"
             try:
-                code = subprocess.run(data["commands"]["check"], cwd=root,
+                # Git hooks and agents may export a different repository or index.
+                env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+                env["PWD"] = str(root)
+                code = subprocess.run(data["commands"]["check"], cwd=root, env=env,
                                       stdin=subprocess.DEVNULL,
                                       stdout=subprocess.DEVNULL if quiet else None).returncode
                 if before != snapshot(root):
@@ -156,7 +159,8 @@ class Workspace:
         stale = current != saved
         state = "missing"
         if check:
-            state = check["state"] if check["version"] == current and not stale else "stale"
+            matches = check["version"] == current
+            state = check["state"] if matches and (not stale or check["state"] == "running") else "stale"
             if state == "running":
                 try:
                     with self.lock("check-" + key):

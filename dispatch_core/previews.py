@@ -33,24 +33,28 @@ def validate_preview(argv: list[str], route: str) -> None:
         raise ValueError("Use a local URL path, such as /index.html.")
 
 
-def _probe(port: int, route: str, result: queue.Queue) -> None:
+def _response(port: int, route: str, timeout: float) -> int:
     """Check the actual page. Never consult proxies or follow a redirect."""
+    connection = http.client.HTTPConnection(_HOST, port, timeout=timeout)
+    try:
+        connection.request("GET", route)
+        with connection.getresponse() as response:
+            return response.status
+    except (OSError, http.client.HTTPException):
+        return 0
+    finally:
+        connection.close()
+
+
+def _probe(port: int, route: str, result: queue.Queue) -> None:
     while True:
-        connection = http.client.HTTPConnection(_HOST, port, timeout=0.4)
-        try:
-            connection.request("GET", route)
-            with connection.getresponse() as response:
-                status = response.status
-            if 200 <= status < 300:
-                result.put("ready")
-                return
-            if status < 500 and status not in (408, 425, 429):
-                result.put(f"HTTP {status}. Check the preview path.")
-                return
-        except (OSError, http.client.HTTPException):
-            pass
-        finally:
-            connection.close()
+        status = _response(port, route, 0.4)
+        if 200 <= status < 300:
+            result.put("ready")
+            return
+        if status and status < 500 and status not in (408, 425, 429):
+            result.put(f"HTTP {status}. Check the preview path.")
+            return
         time.sleep(0.08)
 
 
@@ -198,6 +202,21 @@ class Previews:
                         url=f"http://{_HOST}:{run.port}{run.route}" if run.ready else None,
                         message="Preview ready." if run.ready else "Starting preview…",
                         stamp=run.stamp)
+
+    def confirm(self, task_id: str, stamp: str) -> None:
+        """A live wrapper alone does not establish that its HTTP server is still up."""
+        with self._lock:
+            run = self._runs.get(task_id)
+            if not run or not run.ready or run.stamp != stamp:
+                raise ValueError("Preview changed. Refresh the dashboard.")
+        status = _response(run.port, run.route, 2.0)
+        with self._lock:
+            if self._runs.get(task_id) is not run:
+                raise ValueError("Preview changed while opening.")
+            if not 200 <= status < 300 or run.process.poll() is not None:
+                self.stop(task_id)
+                self._errors[task_id] = "Preview stopped responding. Retry the launch."
+                raise ValueError(self._errors[task_id])
 
     def stop(self, task_id: str) -> dict:
         with self._lock:

@@ -86,6 +86,16 @@ class PreviewTest(unittest.TestCase):
         self.pool.close()
         self.assert_released(b["port"])
 
+    def test_open_checks_the_route_again_even_if_the_process_is_alive(self):
+        self.pool.start("a", self.root, SERVE, "/index.html", "page")
+        ready = self.wait()
+        self.pool.confirm("a", "page")
+        (self.root / "index.html").rename(self.root / "moved.html")
+        with self.assertRaises(ValueError):
+            self.pool.confirm("a", "page")
+        self.assertEqual(self.pool.status("a")["state"], "error")
+        self.assert_released(ready["port"])
+
     def test_busy_port_and_foreign_process(self):
         # This other server belongs to a different owner. Its PID and port
         # must never be treated as this pool's handles.

@@ -1,6 +1,8 @@
 """Integration tests for check evidence and independent CLI writers."""
 
 import json
+import os
+from unittest.mock import patch
 import shlex
 import subprocess
 import sys
@@ -83,6 +85,29 @@ class WorkspaceTest(unittest.TestCase):
             nested.create(self.repo, recipe(PREVIEW, self.check, "/"))
         self.assertFalse(nested.path.exists())
 
+    def test_check_ignores_callers_repository_override(self):
+        full = shlex.join([sys.executable, "-c",
+                           "import subprocess; from pathlib import Path; "
+                           "root = subprocess.check_output(['git', 'rev-parse', '--show-toplevel']); "
+                           "raise SystemExit(Path(root.decode().strip()) != Path.cwd())"])
+        self.ws.create(self.repo, recipe(PREVIEW, full, "/"))
+        self.ws.add("one", "First change")
+        with patch.dict(os.environ, GIT_DIR=str(self.repo / ".git"), GIT_WORK_TREE=str(self.repo)):
+            self.assertEqual(self.ws.check("one"), "pass")
+
+    def test_interrupted_or_modified_demo_never_trusted_on_restart(self):
+        from dispatch_core.demo import prepare
+        prepare(self.ws)
+        with self.ws.update() as data:
+            data.pop("complete")
+        with self.assertRaises(ValueError):
+            prepare(self.ws)
+        with self.ws.update() as data:
+            data["complete"] = True
+            data["commands"]["check"] = ["false"]
+        with self.assertRaises(ValueError):
+            prepare(self.ws)
+
     def test_setup_validates_recipe_and_task_ids_before_mutation(self):
         for route in ("https://example.invalid", "//example.invalid", "/\\host", "/a\nb", "/#x"):
             with self.subTest(route=route), self.assertRaises(ValueError):
@@ -126,6 +151,7 @@ class WorkspaceTest(unittest.TestCase):
 
     def test_edit_during_check_cannot_pass_and_handoff_survives(self):
         root = self.initialize()
+        (root / "app.txt").write_text("edited before check")
         (self.base / "pause").touch()
         with ThreadPoolExecutor(max_workers=1) as pool:
             run = pool.submit(self.ws.check, "one")

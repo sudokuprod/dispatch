@@ -47,7 +47,11 @@ class Board:
             commands = data["commands"]
             self.pool.start(key, self.workspace.root(key), commands["preview"],
                             commands["route"], version(data, key))
-        elif action != "open":
+        elif action == "open":
+            if self.workspace.describe(data, key)["stale"]:
+                raise ValueError("Source changed. Run a full check.")
+            self.pool.confirm(key, version(data, key))
+        else:
             raise ValueError("Unknown action.")
         row = self._row(self.workspace.read(), key)
         if action == "open" and row["preview"]["state"] != "ready":

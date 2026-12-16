@@ -22,11 +22,16 @@ def commands():
                   python + " -I -S " + shlex.quote(str(FIXTURES / "check.py")), "/")
 
 
+def validate(workspace, data):
+    if (not data["demo"] or not data.get("complete") or data["commands"] != commands()
+            or data["repo"] != str((workspace.path / "Tidepool").resolve())
+            or set(data["tasks"]) != {task[0] for task in TASKS}):
+        raise ValueError("Incomplete or incompatible demo. Choose a new --state directory.")
+
+
 def prepare(workspace):
     if workspace.path.exists():
-        data = workspace.read()
-        if not data["demo"] or data["commands"] != commands():
-            raise ValueError("Use a fresh demo directory for this installation.")
+        validate(workspace, workspace.read())
         return
     workspace.path.mkdir(mode=0o700, parents=True)
     repo = workspace.path / "Tidepool"
@@ -47,3 +52,5 @@ def prepare(workspace):
         if workspace.check(key, quiet=True) != "pass":
             raise ValueError("Sample check failed. Run check for " + key + ".")
         workspace.report(key, status, note, "Demo")
+    with workspace.update() as data:
+        data["complete"] = True
