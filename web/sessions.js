@@ -76,6 +76,14 @@ function included(session, filter) {
 }
 
 function render() {
+  const waiting = sessions.filter(s => s.status === 'waiting');
+  const attention = $('#attention');
+  attention.hidden = !waiting.length;
+  if (waiting.length) {
+    attention.href = '#session/' + waiting[0].id;
+    attention.querySelector('span').textContent = (waiting.length > 1 ? waiting.length + ' waiting' : 'Waiting') + ' ·';
+    attention.querySelector('bdi').textContent = waiting[0].title;
+  }
   const needle = search.value.trim().toLocaleLowerCase();
   const matches = sessions.filter(s =>
     [s.title, s.project, s.branch].some(value => value.toLocaleLowerCase().includes(needle)));
@@ -112,13 +120,14 @@ function render() {
 }
 
 function unavailable(state) {
+  $('#attention').hidden = true;
   const messages = {
-    missing:['Codex is optional', 'Start a local Codex session to see it here. You can already connect projects and open previews.'],
+    missing:['No local sessions yet', 'Start a Codex chat in a connected folder to see its stages and checks here. Projects also work without Codex.'],
     unavailable:['Can’t read the Codex index', 'Check the file permissions and Codex version. Dispatch will keep trying.'],
     offline:['Disconnected from Dispatch', 'Check the local server. If you restarted it, use the new URL in your terminal.'],
   };
-  $('#sync').textContent = state === 'missing' ? 'No local index' : 'Retrying…';
-  $('#sync').dataset.live = 'false';
+  $('#sync').textContent = state === 'missing' ? 'Optional' : 'Retrying…';
+  $('#sync').dataset.live = state === 'missing' ? 'optional' : 'false';
   $('.tools').hidden = true;
   $('#about').hidden = true;
   sessions = [];
@@ -126,7 +135,9 @@ function unavailable(state) {
   list.replaceChildren();
   message(...messages[state]);
   if (state === 'offline') {
-    $('#projects').hidden = true;
+    $('#comparison').hidden = true;
+    for (const card of connectedCards.values()) card.suspend();
+    layoutProjects();
     $('#connect-actions').hidden = true;
   }
   if ($('#announce').textContent !== messages[state][0]) $('#announce').textContent = messages[state][0];
@@ -157,7 +168,8 @@ async function refresh() {
   } finally {
     pending = false;
     clearTimeout(timeout);
-    timer = setTimeout(refresh, document.hidden ? 15000 : 2500);
+    const delay = choosing || connecting ? 350 : connectedCards.size ? 1200 : 2500;
+    timer = setTimeout(refresh, document.hidden ? 15000 : delay);
   }
 }
 

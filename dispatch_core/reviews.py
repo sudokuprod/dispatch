@@ -79,6 +79,16 @@ class SessionReviews:
             except (OSError, ValueError):
                 row["hasResult"] = False
         view["projects"] = self.connections.list()
+        if view["projects"]:
+            links = {project["id"]: key for key, project in connected.items()}
+            matches = self.connections.registry.matches({key: loc[0] for key, loc in locations.items()})
+            # A folder match can link activity, never grant another thread its result.
+            for row in view["sessions"]:
+                match = matches.get(row["id"])
+                if match:
+                    links.setdefault(match["id"], row["id"])
+            for project in view["projects"]:
+                project["sessionId"] = links.get(project["id"])
         return view
 
     def _workspace_result(self, task, action, expected):
@@ -118,6 +128,7 @@ class SessionReviews:
         if row is None:
             raise LookupError("Unknown session")
         cwd, log = locations[key]
+        matched = self.connections.registry.match(cwd) if cwd else None
         if sum(path == cwd for path, _ in locations.values()) > 1:
             cwd = ""  # A shared folder alone cannot identify a session's check.
         tasks = self._tasks(locations)
@@ -135,6 +146,7 @@ class SessionReviews:
         else:
             stages, source = activity, "events"
         return dict(row, result=result, stages=stages, stageSource=source,
+                    projectId=matched["id"] if matched else None,
                     updates=updates if plan else [])
 
 

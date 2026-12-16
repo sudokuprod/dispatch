@@ -1,43 +1,51 @@
 # Dispatch
 
-See your local Codex sessions as they work. Open a chat that needs an answer or review two agents’ changes to the same app. Each managed worktree gets its own port and a check for the files you’re looking at.
+**Compare two agents’ changes to the same app, side by side.** See which conversation needs your answer, which files passed checks and what each Git branch looks like running locally.
 
-**0.1.0-rc.5** · Local release candidate · [MIT](LICENSE) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md)
+[Watch the 34-second demo](docs/demo.mp4) · [Start locally](#start-locally) · [Connect a project](#connect-a-project) · [Agent guide](docs/AGENT.md) · [MIT](LICENSE)
+
+![Dispatch showing two live Git worktrees, a waiting conversation, separate checks and independent preview ports.](docs/projects.png)
+
+*The regular Projects screen with a disposable Git repository and synthetic Codex events. Both charts are live local apps.*
 
 ## Start locally
 
-Use Python 3.9+ with SQLite, Git 2.28+ and a modern browser. Tested locally on macOS. Independent Linux x86_64 verification is pending. [Verify the archive](#run-from-the-release-archive) before unpacking. On macOS, double-click **Dispatch.command**. From a terminal, run one command in the unpacked folder.
+Use Python 3.9+ with SQLite, Git 2.28+ and a modern browser. Download the source or [verify and extract the release archive](#run-from-the-release-archive). In the Dispatch folder run
 
 ```sh
 python3 dispatch.py
 ```
 
-Dispatch starts on 127.0.0.1 and opens your browser. Use `--no-open` to print the URL only. Stop with Ctrl+C. There is no package installation, account, API key, hook or other dashboard to set up.
+On macOS you can also open **Dispatch.command**. Dispatch opens a browser on `127.0.0.1`. No package install, API key, account or other dashboard is required. Use `--no-open` to print the URL. Ctrl+C stops the server and its previews.
 
-- **Try demo** opens two running versions of the sample app in a temporary workspace. Choose **End demo** in the original tab to stop both and discard the sample. [Watch the 34-second walkthrough](docs/demo.mp4) or [follow the terminal demo](#try-two-worktrees-in-one-command).
-- **Connect a Git checkout** is already expanded on a clean first run. If it is hidden, choose **Connect project**. Enter the absolute path and copy the command into a second terminal. The path stays in the browser until you run the command yourself. You can open, check and stop previews without Codex.
-- **Codex sessions** appears automatically when a compatible local index exists. [Jump to session review](#review-codex-sessions).
+- **Try demo** opens two running branches in a temporary workspace. Stop one, open the other, switch to **Review**. Choose **End demo** in the original tab to discard the sample. [Run the same example from the terminal](#try-two-worktrees-in-one-command).
+- **Choose folder** connects your own project. With existing projects or sessions, first select **Connect project**.
+- **Codex sessions** appear automatically when the local index is available. You can compare projects without Codex.
+
+**0.1.0-rc.6** · Local release candidate tested on macOS. Independent Linux x86_64 verification is pending. [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Security](SECURITY.md)
 
 ## Connect a project
 
-In a second terminal in the Dispatch folder, point to a trusted Git checkout with a commit. Replace the example path. Review the proposed commands before confirming. The first check runs immediately.
+1. Choose the top folder of a **trusted Git checkout** with at least one commit. Review the branch, revision, preview and check. Only approve code you control. Project scripts, including future edits, run as your user.
+2. Select **Trust and connect**. Dispatch runs the first check. Leave **Start preview** enabled to see the app when it passes. Use **Open preview** to interact in a separate tab. A failed check includes a next step and stays visible while you debug.
+3. Choose **Add worktree**, enter `search` and review the new branch and folder. For an app called `weather`, this creates `weather-search` beside it on branch `dispatch/search`. It starts at the selected commit with the same commands and check mode. Uncommitted edits and installed dependencies stay in the original checkout.
+4. Give one folder to each agent. Compare the live cards in **Side by side**. Switch to **Review** to enlarge one version. **Stop** affects only that card. After a restart, **Start both previews** is available when both checks pass and neither preview is running.
+5. Look for **Waiting** above the cards. Open a session to inspect its stages, branch, preview and check. After a manual edit use **Run check**, then **Restart preview** if needed. The project menu (**•••**) adds another worktree or disconnects this checkout. Git files and branches remain yours.
+
+### Start with a folder
+
+You can open the same approval screen directly. Replace the example path with your checkout.
+
+```sh
+python3 dispatch.py --project /path/to/app
+```
+
+The desktop picker uses the Mac folder dialog or an available Linux desktop picker (Zenity, KDialog or Tk). With no picker, use `--project`. For terminal approval, custom commands or automation, use these commands from the Dispatch folder. You can run them before starting the dashboard.
 
 ```sh
 python3 dispatch.py connect /path/to/app
-```
-
-Choose **Open preview** on the project. Start a Codex session in that checkout. When the turn completes, Dispatch runs the approved check, links it to the session and shows **View result**. Open it for stages, timings and a version-checked preview. Use **Run check** after further edits. A failed check stays visible so you can debug that version.
-
-![Two connected checkouts of a static site, one running preview, and a synthetic Codex session linked to the second branch.](docs/projects.png)
-
-**Two agents, two versions.** From the same terminal, create separate worktrees from HEAD. Open each agent in its printed directory. Each inherits the approved commands. Dependencies and uncommitted changes are not copied.
-
-```sh
 python3 dispatch.py fork /path/to/app search
-python3 dispatch.py fork /path/to/app units
 ```
-
-Open both previews, compare branches and stop one. The other should still respond. Connect more repositories with the same `connect` command. [Agent instructions and manual handoff](docs/AGENT.md).
 
 ### What runs
 
@@ -55,9 +63,9 @@ python3 dispatch.py connect /path/to/app --no-auto \
   --check 'python3 -m unittest discover' --route /
 ```
 
-A **project check** means the approved command exited successfully. Review its coverage. A **smoke check** is only a basic check. Dependencies must already be available in each checkout. If the first check fails, run the printed command in the project for diagnostics, then use **Run check**.
+A **project check** means the approved command exited successfully. Review its coverage. A **smoke check** is only a basic check. Dependencies must already be available in each checkout. If the first check fails, inspect the suggested fix. Run the approved command in the checkout for full output, then choose **Run check**.
 
-**Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Use `--no-auto` to disable completion-triggered checks. While the dashboard runs, it looks for a recent, timestamped Codex completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](SECURITY.md).
+**Trust and automatic checks.** Connecting grants permission to run local code, including future edits, under your account. Clear **Check after Codex finishes a turn** or use `connect --no-auto` to disable completion-triggered checks. While the dashboard runs, it looks for a recent, timestamped Codex completion after connection. It skips ambiguous activity and keeps the latest result per checkout. This requires a compatible local event log. No completion is inferred from silence. To link a result now, run `python3 /path/to/dispatch.py recheck` inside the connected checkout from the Codex session. [Security and privacy](SECURITY.md).
 
 ```sh
 python3 dispatch.py projects
@@ -69,16 +77,16 @@ Reconnect to change approved commands. Keep the unpacked Dispatch directory in p
 
 ## Review Codex sessions
 
-![Dispatch running against a synthetic Codex index. A chat needs input, two are working and one has two active agents.](docs/sessions.png)
+![The local session list with a waiting question, an active change and completed turns. All session data is synthetic.](docs/sessions.png)
 
-1. Start a chat in Codex on this computer. The list refreshes every 2.5 seconds while visible. **Waiting** comes first, then **Working**, then recent history. Search by name, project or branch.
+1. Start a chat in Codex on this computer. The visible list refreshes every 1.2 seconds with connected projects and every 2.5 seconds otherwise. **Waiting** comes first, then **Working**, then recent history. Search by name, project or branch.
 2. Select a session to see **Work stages**. Look for an agent plan, reported updates or a short history of recognized events. **Open in Codex** goes to the conversation via the local `codex://` handler.
 3. Use **Results** to find registered work. Choose **View result**, check the branch, revision and **Checks**, then **Open preview**. Dispatch starts the registered server if necessary and opens its page after checking the version and HTTP response. **Stop** closes only that managed preview.
-4. **Done** describes a turn. A full check independently verifies the code. Changed files disable stale previews. **All sessions** returns to the list with your search preserved.
+4. **Done** describes a turn. Read the check label to see the scope of verification. Changed files disable stale previews. **All sessions** returns to the list with your search preserved.
 
-![A session result with a branch, preview port, two individual check times and four work stages. Synthetic data, real local Git checkout and preview.](docs/review.png)
+![A session result with a live preview, branch, port, timed project check and four work stages. Synthetic data, real local Git checkout and preview.](docs/review.png)
 
-**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived user threads and counts active direct helpers. The local browser can display names, branches, plan text, agent updates, review instructions and check labels. These can be sensitive. Keep secrets out of handoffs. The API omits transcripts, launch commands and tool output.
+**Local access.** Dispatch reads the newest numbered `state_*.sqlite` under `CODEX_HOME` (default `~/.codex`) and bounded tails of session event files. It lists unarchived user threads and counts active direct helpers. The local browser can display names, branches, plan text, agent updates, review instructions and check labels. These can be sensitive. Keep secrets out of handoffs. The session list omits transcripts and tool output. A pending connection shows the suggested commands for approval.
 
 Activity is an estimate based on local files. A missing event log gives **History** with no activity data. A session without a safe name gets a short ID. Codex storage formats can change. If the index is missing, set the same `CODEX_HOME` as Codex or try the separate demo. See [the adapter and its limits](docs/ARCHITECTURE.md#codex-discovery).
 
@@ -138,11 +146,11 @@ Pause between the two commands to see **Check outdated**. After a successful che
 
 ## Run from the release archive
 
-Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.5.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.5.tar.gz.sha256`.
+Place the archive and trusted checksum sidecar in an empty directory. Verify before extracting. On macOS use `shasum -a 256 -c dispatch-0.1.0-rc.6.tar.gz.sha256`. On Linux use `sha256sum -c dispatch-0.1.0-rc.6.tar.gz.sha256`.
 
 ```sh
-tar -xzf dispatch-0.1.0-rc.5.tar.gz
-cd dispatch-0.1.0-rc.5
+tar -xzf dispatch-0.1.0-rc.6.tar.gz
+cd dispatch-0.1.0-rc.6
 python3 dispatch.py
 ```
 
@@ -186,14 +194,22 @@ python3 "$CLI" --state "$STATE" status
 
 Use `working`, `waiting` or `ready`. These are **self-reported CLI events**. Typing the example yourself creates a manual report under the supplied label. A report with `--agent Codex` uses the caller's `CODEX_THREAD_ID` when available. Run it from the assigned agent or specify `--session UUID` to link a particular thread. Reply through the original agent channel. The latest full check is independent of the report. It returns 0 on success, 1 for a failed or changed run, and 2 for a CLI or setup error. Run it again after every commit or edit you want to review.
 
-Use **Start preview** on either task. Real apps open in their own tabs. Only the demo embeds sandboxed samples. To reserve specific ports, use `--port 8000 --preview-port 8101 --preview-port 8102` after `serve` or `demo` with ports free for your use.
+Use **Start preview** on either task. Embeddable HTML appears in the card. Choose **Open preview** for an interactive tab. To reserve specific ports, use `--port 8000 --preview-port 8101 --preview-port 8102` after `serve` or `demo` with ports free for your use.
 
 **Finish a real project carefully.** Stop Dispatch, review and integrate each change, then use `git worktree list` in your repository. Remove each finished checkout with `git worktree remove /absolute/path/to/checkout` without force. Branches remain yours. Keep the state directory until you have accounted for all worktrees. Deleting a real workspace can lose uncommitted changes.
 
 ## Limits and troubleshooting
 
+![A failed project check identifies an assertion at line 5 in check.py. Run check retries after an edit.](docs/diagnosis.png)
+
+The check panel shows a fixed explanation, the failed step and an exit code or signal when available. It can recognize common test summaries and some line numbers. Raw terminal output stays out of the dashboard. Treat suggestions as clues and reproduce the failure locally for full details.
+
 | What you see | What to do |
 | --- | --- |
+| No suggested commands | Use `inspect` and supply `connect --preview … --check …` for an unsupported stack. |
+| Missing dependencies | Prepare that checkout with your normal trusted setup. Choose **Run check**. Dispatch never installs project dependencies. |
+| Separate tab required | The route may reject framing or return a non-HTML response. Choose **Open preview**. Keep the application’s security headers. |
+| No result on a finished turn | Confirm the session uses that checkout. Open its linked project or run `recheck` from the agent’s checkout. |
 | Check outdated | The version changed. Choose **Run check** for a connected checkout or run `check ID` on a task board. A later failing check supersedes an earlier pass. |
 | Worktree unavailable | Restore the original checkout or create a fresh task. A replacement at the same path cannot inherit its check. |
 | Preview failed or timed out | Confirm the command is installed, stays in the foreground and returns 2xx on the exact route within 30 seconds. Run it manually in that checkout on a free port to see its output. |

@@ -61,7 +61,9 @@ components:
 
 An engineer reviewing two changes needs to spot the open question, identify the exact checkout that passed and open either version. Keep each task’s branch, check and preview controls together. The masthead identifies synthetic demo tasks or local CLI reports.
 
-**Independent launch, 16 December 2026.** An engineer with a clean home directory needs a working first screen without another dashboard. Offer **Try demo** and a Git checkout command with a local-only path field. The terminal owns approval. Once connected, place each project's branch, port, check type and preview controls together above the Codex list. Keep the two projects side by side at desktop width and stack them on a phone. Keep a smoke check visibly distinct from a project check.
+**Independent launch, 16 December 2026.** The owner wants an engineer's own projects to be as clear as the demo. Start with **Choose folder** next to **Try demo**. Review the proposed launch and check actions in the dashboard. Keep a terminal option for custom commands or a desktop without a picker. Let the reviewer approve automatic checks and first preview startup independently.
+
+**Connected projects, 16 December 2026.** With one project, show **Add worktree** and place controls next to the live app on wide screens. With two, align each branch, check, port and actions under its preview. Place the first waiting conversation above the cards. Offer a link from each project to its session. Keep a smoke check visibly distinct from a project check. Stack projects on a phone. Keep the larger single-project review one click away.
 
 ## Colors
 
@@ -75,14 +77,15 @@ Use the system sans serif for project and task titles. Limit the width of questi
 
 **Side by side** is the default. In the [Tidepool demo](../example/tide.html), the reviewer can read the time zone question, compare the peak and range markers and open either version without changing selection. Two equal columns align the preview controls on a board up to 72rem wide.
 
-**Review** gives one task twice the width of its queue. It selects the first ready task with current files, falling back to the first task. The larger chart helps inspect the daily range, but reading the time zone question takes an extra click.
+**Review** gives one task twice the width of its queue. The task board selects the first ready task with current files, falling back to the first task. Projects begins with the first connected checkout. The larger chart helps inspect the daily range, but reading the time zone question takes an extra click.
 
 At 53rem and below, stack tasks with questions first. Review puts its queue above the selected task. Project and task titles shrink to 2.125rem and 1.5rem.
 
 ## Components
 
 - **Handoff.** Lead with status and task title. Show the branch, short commit and any edits above the check. Expand the verdict for the worktree, checked commit, file fingerprint and timing.
-- **Preview.** Only the demo embeds a read-only sample. Keep the port and **Stop** beside the primary action. If a new tab is blocked, open the preview in the current tab.
+- **Preview.** Show live, passive views of embeddable local pages. Offer a separate tab for interaction and explain framing restrictions. Remove a stale view immediately on detection. Keep the port and **Stop** beside the primary action. If a new tab is blocked, open the preview in the current tab.
+- **Failure.** Show the affected step, cause and next action next to **Run check**. Use safe summaries and omit raw logs.
 - **Feedback.** Give controls at least 44px of height and a 3px focus outline. Use 160ms transitions and briefly highlight the changed action row (280ms). Skip both with reduced motion.
 
 ## Do's and Don'ts
@@ -93,7 +96,7 @@ At 53rem and below, stack tasks with questions first. Review puts its queue abov
 
 ### Acceptance
 
-- Begin with no session index. Open and end the disposable demo. Connect two synthetic checkouts and inspect their cards. Start both previews, open one from the associated session, edit its source, recheck, restart and stop it. Confirm the other still responds.
+- Begin with no session index. Open and end the disposable demo. Review a proposal, cancel once and then approve it. Create a second checkout via **Add worktree**. Inspect both cards and test the waiting link with the keyboard. Start both previews, open one from the associated session, edit its source, recheck, restart and stop it. Confirm the other still responds.
 
 - Open the session list with a changing synthetic index. Check sorting, search, missing logs, empty and disconnected states, automatic recovery and keyboard focus when a row moves. Keep real conversations out of captures.
 - Compare both layouts in both themes at 1600, 1000 and 390px. Try long names, enlarged text and keyboard navigation. Keep focus visible across updates.

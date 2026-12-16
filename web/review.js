@@ -67,6 +67,7 @@ function showStages(data) {
 }
 
 function showCheck(result) {
+  showProblem($('#check-problem'), result);
   const check = result?.check || {state:'missing'};
   const state = result?.stale && check.state === 'pass' ? 'stale' : check.state;
   const verdict = $('#check');
@@ -89,18 +90,25 @@ function showPreview(data) {
   $('#recheck').hidden = r?.kind !== 'connected';
   $('#recheck').disabled = Boolean(busy || r?.queued || r?.gone || r?.check?.state === 'running');
   const stale = r?.stale || r?.gone;
-  const blocked = ['running','interrupted'].includes(r?.check.state);
+  const blocked = r?.queued || ['running','interrupted'].includes(r?.check.state);
   const ready = p.state === 'ready';
   const starting = p.state === 'starting';
   const attach = !r || r.kind === 'checks';
+  displayFrame($('#session-frame'), r, data.project, managed);
+  $('#link-project').hidden = !attach || !data.projectId;
+  $('#link-project').onclick = () => {
+    reviewProject(data.projectId);
+    savedScroll = 0;
+  };
   setText('#outcome-title', attach ? 'No preview attached' : providers[r.kind]);
   setText('#summary', r?.summary || (attach
-    ? 'This session has no registered preview. You can still follow its progress here.'
+    ? data.projectId ? 'This folder is connected. Open the project for its current preview and check.'
+      : 'This session has no registered preview. You can still follow its progress here.'
     : 'Open the version registered by the agent.'));
   setText('#version', [r?.branch, r?.rev?.slice(0,8)].filter(Boolean).join(' · '));
   $('#manual').hidden = !r?.verify;
   setText('#manual p', r?.verify || '');
-  $('#how').hidden = !attach;
+  $('#how').hidden = !attach || Boolean(data.projectId);
   $('#external').hidden = r?.kind !== 'companion';
   $('#external').classList.toggle('primary', !ready && !stale);
   setText('#external', ready || stale ? 'Review in local Dispatch' : 'Open in local Dispatch');
@@ -123,7 +131,8 @@ function showPreview(data) {
   else if (r?.issue) hint = 'Check failed to start. Confirm the checkout or reconnect it.';
   else if (stale && r.kind === 'connected') hint = 'The files changed. Run the check again to review this version.';
   else if (stale) hint = 'The files changed. Ask the agent to recheck this version and register it again.';
-  else if (blocked) hint = 'Wait for a complete check before opening this result.';
+  else if (r?.check.state === 'interrupted') hint = 'The check was interrupted. Run it again before reviewing.';
+  else if (blocked) hint = 'Wait for the check to finish before opening this result.';
   else if (p.state === 'error') hint = p.message || 'The preview could not start.';
   else if (p.state === 'outdated') hint = 'Opening will restart the preview with the new files.';
   else if (r?.kind === 'companion' && !ready) hint = 'The local Dispatch app manages this launch.';
@@ -152,6 +161,7 @@ function display(data) {
 }
 
 function failReview(message) {
+  clearFrame($('#session-frame'));
   $('#loading').hidden = true;
   $('#review-error').hidden = false;
   setText('#review-error', message);
@@ -178,7 +188,9 @@ async function callReview(id, action, token, resource = 'sessions') {
 function schedule(n) {
   clearTimeout(reviewTimer);
   if (n === version && active) {
-    reviewTimer = setTimeout(() => readReview(n), document.hidden ? 15000 : 2500);
+    const r = details?.result;
+    const delay = r?.queued || r?.check?.state === 'running' ? 350 : r?.kind === 'connected' ? 1200 : 2500;
+    reviewTimer = setTimeout(() => readReview(n), document.hidden ? 15000 : delay);
   }
 }
 
@@ -245,8 +257,11 @@ function navigate() {
   clearTimeout(timer);
   review.hidden = !active;
   overview.hidden = Boolean(active);
-  document.title = active ? 'Dispatch · Session review' : 'Dispatch · Codex sessions';
+  document.title = active ? 'Dispatch · Session review' : 'Dispatch · Local projects';
+  clearFrame($('#session-frame'));
   if (active) {
+    for (const card of connectedCards.values()) card.suspend();
+    layoutProjects();
     if (!previous) lastRow = key;
     $('#loading').hidden = false;
     $('#review-content').hidden = true;
@@ -257,14 +272,21 @@ function navigate() {
     readReview(version);
   } else {
     if (previous) {
-      rows.get(lastRow)?.link.focus({preventScroll:true});
+      const link = returnLink?.isConnected && !returnLink.hidden ? returnLink : rows.get(lastRow)?.link;
+      link?.focus({preventScroll:true});
       window.scrollTo(0,savedScroll);
     }
     refresh();
   }
 }
 
-list.addEventListener('click', () => { savedScroll = window.scrollY; });
+let returnLink;
+overview.addEventListener('click', e => {
+  const link = e.target.closest('a[href^="#session/"]');
+  if (!link) return;
+  returnLink = link;
+  savedScroll = window.scrollY;
+});
 primary.onclick = () => previewAction(false);
 stopButton.onclick = () => previewAction(true);
 $('#recheck').onclick = async () => {

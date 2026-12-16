@@ -1,4 +1,4 @@
-"""Loopback HTTP adapter. Only the CLI can register executables or paths."""
+"""Loopback HTTP adapter. Paths and executable arguments stay on the host."""
 
 from __future__ import annotations
 
@@ -14,16 +14,22 @@ from urllib.parse import urlsplit
 from .board import Board
 from .previews import Previews
 from .sample import Sample
+from .setup import ProjectSetup, SetupError
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 ASSETS = {"/style.css": ("style.css", "text/css"), "/base.js": ("base.js", "text/javascript"),
           "/review.js": ("review.js", "text/javascript"), "/review.css": ("review.css", "text/css"),
           "/app.js": ("app.js", "text/javascript"), "/sessions.css": ("sessions.css", "text/css"),
           "/sessions.js": ("sessions.js", "text/javascript"),
-          "/setup.css": ("setup.css", "text/css"), "/setup.js": ("setup.js", "text/javascript")}
+          "/setup.css": ("setup.css", "text/css"), "/setup.js": ("setup.js", "text/javascript"),
+          "/connect.js": ("connect.js", "text/javascript"),
+          "/frames.js": ("frames.js", "text/javascript"),
+          "/compare.js": ("compare.js", "text/javascript"),
+          "/compare.css": ("compare.css", "text/css")}
 ACTIONS = {"/api/start": "start", "/api/stop": "stop", "/api/open": "open"}
 SESSION = r"/api/sessions/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"
 PROJECT = SESSION.replace("/sessions/", "/projects/")
+DECISION = r"/api/setup/([0-9a-f]{32})/(auto|manual|cancel)"
 
 
 def unique_keys(pairs):
@@ -83,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
             elif key:
                 data = sessions.detail(key, action, expected)
             else:
-                data = dict(sessions.view(), demoUrl=self.server.sample.url)
+                data = dict(sessions.view(), demoUrl=self.server.sample.url, setup=self.server.setup.view())
         except LookupError:
             return self.send(404, {"error": "Session unavailable. It may have been archived."})
         except ValueError:
@@ -91,6 +97,28 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return self.send(503, {"error": "Cannot read the session or its result. Retry shortly."})
         return self.send(200, data)
+
+    def setup_request(self, decision, manage, payload):
+        setup = self.server.setup
+        try:
+            if manage and manage[2] == "fork":
+                if not isinstance(payload, dict) or set(payload) != {"name"}:
+                    return self.send(400, {"error": "Only a worktree name is accepted."})
+                result = setup.fork(manage[1], payload["name"], self.headers.get("X-Dispatch-Version"))
+            elif payload != {}:
+                return self.send(400, {"error": "Setup actions take an empty object."})
+            elif manage:
+                result = setup.disconnect(manage[1])
+            elif decision:
+                result = setup.decide(decision[1], decision[2])
+            else:
+                setup.choose()
+                result = setup.view()
+        except SetupError as error:
+            return self.send(409, {"error": str(error)})
+        except (ValueError, OSError, RuntimeError):
+            return self.send(409, {"error": "Check the selected folder and its permissions, then try again."})
+        return self.send(200, result)
 
     def do_GET(self):
         if not self.allowed():
@@ -126,12 +154,16 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "Unknown route."})
 
     def do_POST(self):
-        if not self.allowed(True) or self.headers.get_all("X-Dispatch") != ["1"]:
+        if (not self.allowed(True) or self.headers.get_all("X-Dispatch") != ["1"]
+                or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"])):
             return self.send(403, {"error": "Use the local dashboard."})
         match = re.fullmatch(SESSION + "/(start|open|stop)", self.path) if self.server.sessions else None
         project = re.fullmatch(PROJECT + "/(start|open|stop|check)", self.path) if self.server.sessions else None
         demo = re.fullmatch(r"/api/demo/(start|stop)", self.path) if self.server.sessions else None
-        if not (match or project or demo) and (not self.server.board or self.path not in ACTIONS):
+        decision = re.fullmatch(DECISION, self.path) if self.server.sessions else None
+        manage = re.fullmatch(PROJECT + "/(fork|disconnect)", self.path) if self.server.sessions else None
+        setup = self.server.sessions and (decision or manage or self.path == "/api/setup/choose")
+        if not (match or project or demo or setup) and (not self.server.board or self.path not in ACTIONS):
             return self.send(404, {"error": "Unknown action."})
         try:
             if ("Transfer-Encoding" in self.headers or self.headers.get_content_type() != "application/json"
@@ -141,6 +173,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 256:
                 raise ValueError
             payload = json.loads(self.rfile.read(size), object_pairs_hook=unique_keys)
+            if setup:
+                return self.setup_request(decision, manage, payload)
             if match or project or demo:
                 if payload != {}:
                     return self.send(400, {"error": "Session actions take an empty object."})
@@ -167,15 +201,16 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 32
     daemon_threads = False
 
-    def __init__(self, board, port, sessions=None):
+    def __init__(self, board, port, sessions=None, project=None):
         self.board = board
         self.sessions = sessions
+        self.setup = ProjectSetup(sessions.connections, project) if sessions else None
         self.sample = Sample()
         super().__init__(("127.0.0.1", port), Handler)
         self.address = "127.0.0.1:" + str(self.server_port)
 
 
-def serve(workspace, port, ports, demo, *, codex=False, launch=False):
+def serve(workspace, port, ports, demo, *, codex=False, launch=False, project=None):
     stopping = threading.Event()
     pool = Previews(ports=ports)
     board = Board(workspace, pool) if workspace else None
@@ -184,7 +219,7 @@ def serve(workspace, port, ports, demo, *, codex=False, launch=False):
         from .reviews import SessionReviews
         sessions = SessionReviews(board, pool)
     lock = workspace.lock("dashboard") if workspace else nullcontext()
-    with lock, Server(board, port, sessions) as server:
+    with lock, Server(board, port, sessions, project) as server:
         server.timeout = 0.15
         for signum in (signal.SIGTERM, signal.SIGINT):
             signal.signal(signum, lambda *_: stopping.set())

@@ -70,18 +70,18 @@ def _summary(project):
         "Build check" if project["smoke"] else "Project check")
 
 
-def run_check(argv, root, env, cancelled):
+def run_check(argv, root, env, cancelled, sink=subprocess.DEVNULL, timeout=900):
     """Own only this command group. A shutdown or timeout must not abandon its children."""
     env = {k: env[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "PWD") if k in env}
     env.update(CI="1", npm_config_offline="true", COREPACK_ENABLE_NETWORK="0")
     with subprocess.Popen(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                          stdout=sink, stderr=subprocess.STDOUT,
                           start_new_session=True) as process:
-        deadline = time.monotonic() + 900
+        deadline = time.monotonic() + timeout
         try:
             while not cancelled.is_set() and time.monotonic() < deadline:
                 try:
-                    return process.wait(timeout=0.25)
+                    return process.wait(timeout=min(0.25, deadline - time.monotonic()))
                 except subprocess.TimeoutExpired:
                     continue
         finally:
@@ -91,10 +91,16 @@ def run_check(argv, root, env, cancelled):
                         os.killpg(process.pid, sig)
                     except ProcessLookupError:
                         break
+                    except PermissionError:
+                        # macOS can return EPERM when only the unreaped leader remains.
+                        # Check for exit only after signalling the group, never reuse a reaped PID.
+                        if process.poll() is not None:
+                            break
+                        raise
                     if sig == signal.SIGTERM:
                         time.sleep(0.15)
                 process.wait()
-        return 1
+        return "cancelled" if cancelled.is_set() else "timeout"
 
 
 class Connections:
@@ -119,10 +125,10 @@ class Connections:
                            connected=project["connected"])
         label = _summary(project)
 
-        def run(argv, root, env):
+        def run(argv, root, env, sink):
             if self.stop.is_set() or not self._live(project):
-                return 1
-            return run_check(argv, root, env, self.stop)
+                return "cancelled"
+            return run_check(argv, root, env, self.stop, sink)
         return self.results.publish(
             key, Path(project["root"]), project["commands"],
             "Checked after Codex completed a turn." if turn else "Checked from the connected checkout.",
@@ -130,7 +136,28 @@ class Connections:
             steps=[(label, project["commands"]["check"])],
         )
 
+    def begin(self, project):
+        """Start the initial check using only the current, trusted registration."""
+        registered = self.registry.match(project["root"])
+        if not registered or registered != project:
+            raise ValueError("This checkout changed. Reconnect it explicitly.")
+        self._queue(registered)
+
     def _queue(self, project, owner=None, turn=None, completed=None):
+        key = project["id"]
+        with self.lock:
+            if self.stop.is_set():
+                return
+            if key in self.jobs:
+                # Reconnecting preserves the ID but replaces the registration. Run
+                # only the newest one once the current writer releases its lock.
+                worker, latest = self.jobs[key]
+                if project != latest and self._live(project):
+                    self.jobs[key] = worker, project
+                return
+            self._start_locked(project, owner, turn, completed)
+
+    def _start_locked(self, project, owner=None, turn=None, completed=None):
         key = project["id"]
 
         def work():
@@ -141,14 +168,14 @@ class Connections:
                     self.errors.add(key)
             finally:
                 with self.lock:
-                    self.jobs.pop(key, None)
+                    _, latest = self.jobs.pop(key)
+                    if latest != project and not self.stop.is_set():
+                        self._start_locked(latest)
 
-        with self.lock:
-            if key in self.jobs or self.stop.is_set():
-                return
-            self.errors.discard(key)
-            self.jobs[key] = threading.Thread(target=work, daemon=True)
-            self.jobs[key].start()
+        self.errors.discard(key)
+        worker = threading.Thread(target=work, daemon=True)
+        self.jobs[key] = worker, project
+        worker.start()
 
     def scan(self):
         projects = self.registry.list()
@@ -212,7 +239,7 @@ class Connections:
         if self.monitor:
             self.monitor.join(timeout=3)
         with self.lock:
-            jobs = list(self.jobs.values())
+            jobs = [worker for worker, _ in self.jobs.values()]
         for job in jobs:
             job.join(timeout=3)
 
@@ -238,9 +265,10 @@ class Connections:
             valid = live.get(key) == project
             with self.lock:
                 issue = key in self.errors
+                queued = key in self.jobs
             entries.append(dict(id=key, name=_text(Path(project["root"]).name) or "Local checkout",
                                 stack=project["stack"], auto=project["auto"], smoke=project["smoke"],
-                                available=valid, issue=issue))
+                                available=valid, issue=issue, queued=queued))
         return entries
 
     def result(self, project, action=None, expected=None, *, owner=None):
@@ -250,7 +278,18 @@ class Connections:
             self.results.pool.stop("project:" + key)
         if not self._live(project):
             raise ValueError("Checkout unavailable.")
-        if meta.get("connected") != project["connected"] or (owner and meta.get("owner") != owner):
+        if meta.get("connected") != project["connected"]:
+            # Setup may have stopped before publishing even its running record.
+            # Only a project action can start the first check, never a session.
+            if not owner and action == "check":
+                self.begin(project)
+                return None
+            if not owner and action is None:
+                with self.lock:
+                    if key in self.jobs:
+                        return None
+            raise ValueError("Registration changed.")
+        if owner and meta.get("owner") != owner:
             raise ValueError("Registration changed.")
         if action == "check":
             self._queue(project, meta.get("owner"))
@@ -264,6 +303,8 @@ class Connections:
         with self.lock:
             result["queued"] = key in self.jobs
             result["issue"] = key in self.errors
+        if result["queued"]:
+            result["check"].pop("problem", None)
         return result
 
     def detail(self, key, action=None, expected=None):

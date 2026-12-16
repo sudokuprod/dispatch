@@ -1,7 +1,7 @@
 'use strict';
 
-const connectedCards = new Map();
-let hasSeenSetup = false;
+
+let welcome;
 let demoBusy = false;
 
 function verdictText(result, state) {
@@ -22,18 +22,19 @@ function waitingTab() {
 }
 
 function visitPreview(tab, preview) {
-  const url = new URL(preview.url);
-  if (preview.state !== 'ready' || url.origin !== 'http://127.0.0.1:' + preview.port || url.username || url.password) {
+  const url = localPreview(preview);
+  if (!url) {
     throw new Error('Invalid local preview address.');
   }
   if (tab) tab.location.replace(url.href);
   else location.assign(url.href);
 }
 
-async function openChecked(id, result, resource, current) {
+async function openChecked(id, result, resource, current, onProgress) {
   const {token} = result;
   if (result.preview.state !== 'ready') {
     let data = await callReview(id, 'start', token, resource);
+    if (onProgress) onProgress(data.result);
     const deadline = Date.now() + 35000;
     while (data.result?.preview.state === 'starting' && Date.now() < deadline && current()) {
       await new Promise(resolve => setTimeout(resolve, 350));
@@ -51,42 +52,101 @@ function checkoutCard(project) {
   const item = $('#checkout-card').content.firstElementChild.cloneNode(true);
   const el = selector => item.querySelector(selector);
   const launch = el('.launch'), stop = el('.stop'), retry = el('.retry');
-  const error = el('.project-error');
-  let result, running = false, reading = false, seq = 0;
+  const error = el('.project-error'), frame = el('.project-frame');
+  const choice = document.createElement('button');
+  choice.className = 'select';
+  choice.innerHTML = '<strong></strong><code></code><span></span>';
+  choice.onclick = () => reviewProject(id);
+  el('.version-branch').insertAdjacentHTML('afterbegin', icon('branch'));
+  el('.related').insertAdjacentHTML('beforeend', icon('next'));
+  let result, running = false, reading = false, fresh = false, seq = 0, linked, jobTimer;
 
+  function canFork() {
+    return Boolean(fresh && project.available && result && !result.gone && !running && !result.queued &&
+      ['pass','fail'].includes(result.check.state));
+  }
+  function canStart() {
+    return canFork() && result.check.state === 'pass' && !['ready','starting'].includes(result.preview.state);
+  }
+  function renderFrame() {
+    displayFrame(frame, result, project.name, fresh && project.available && !item.hidden && !$('#overview').hidden);
+  }
+  function suspend() {
+    seq++;
+    fresh = false;
+    clearTimeout(jobTimer);
+    clearFrame(frame);
+    launch.disabled = stop.disabled = retry.disabled = el('.fork').disabled = true;
+  }
   function draw() {
     const p = result?.preview;
     const state = result?.check.state;
     const unavailable = !project.available || result?.gone;
-    const checking = result?.queued || state === 'running';
-    const versionLabel = result ? [result.branch, result.rev.slice(0,8)].filter(Boolean).join(' · ') : '';
-    el('bdi').textContent = project.name;
-    el('.project-head span').textContent = [project.stack === 'Unknown' ? 'Custom' : project.stack,
+    const checking = result?.queued || state === 'running' || (!result && project.queued);
+    const branch = result?.branch || '';
+    const rev = result?.rev?.slice(0,8) || '';
+    const label = unavailable ? 'Checkout missing. Reconnect the original folder.'
+      : result?.issue ? 'Check could not start. Verify the checkout.'
+      : checking ? 'Checking…' : result ? verdictText(result, state) : 'Reading check…';
+    el('h2 bdi').textContent = choice.querySelector('strong').textContent = project.name;
+    el('.project-stack').textContent = [project.stack === 'Unknown' ? 'Custom' : project.stack,
       project.auto ? 'Auto' : 'Manual'].join(' · ');
-    el('code').textContent = versionLabel;
-    el('.address').hidden = !p?.port;
-    el('.address').dataset.state = p?.state || '';
-    el('.address').textContent = p?.port ? '127.0.0.1:' + p.port : '';
+    el('.more').setAttribute('aria-label','Project actions for ' + project.name);
+    el('.fork').disabled = !canFork();
+    el('.related').hidden = !linked;
+    if (linked) {
+      el('.related').href = '#session/' + linked.id;
+      el('.related bdi').textContent = labels[linked.status] + ' · ' + linked.title;
+      el('.related').dataset.state = linked.status;
+    }
+    el('.version-branch code').textContent = branch;
+    el('.version-sha').textContent = rev;
+    choice.querySelector('code').textContent = [branch, rev].filter(Boolean).join(' · ');
+    choice.querySelector('span').textContent = label;
     const status = el('.project-verdict');
-    status.dataset.state = unavailable || result?.issue ? 'fail' : checking ? 'running' : state || 'missing';
-    const facts = [verdictText(result, state), clock(result?.check.at, true), duration(result?.check.ms)];
-    status.textContent = unavailable ? 'Checkout missing or replaced. Reconnect it to continue.'
-      : result?.issue ? 'Could not run the check. Verify the checkout.'
-      : result ? facts.filter(Boolean).join(' · ') : 'Reading check…';
-    launch.disabled = running || unavailable || checking || !['pass','fail'].includes(state);
-    launch.innerHTML = icon(p?.state === 'ready' ? 'arrow' : 'play');
-    launch.append(p?.state === 'starting' ? 'Starting…' : p?.state === 'outdated' && state !== 'stale'
-      ? 'Restart preview' : p?.state === 'error' ? 'Retry preview' : 'Open preview');
+    choice.dataset.state = status.dataset.state = unavailable || result?.issue ? 'fail' : checking ? 'running' : state || 'missing';
+    status.innerHTML = icon(status.dataset.state === 'pass' ? 'pass' :
+      ['running','missing'].includes(status.dataset.state) ? 'working' : 'warning');
+    status.append(label);
+    el('.project-time').textContent = checking ? '' : [clock(result?.check.at, true), duration(result?.check.ms)].filter(Boolean).join(' · ');
+    el('.address').dataset.state = p?.state || '';
+    el('.address').textContent = p?.port ? ':' + p.port : p?.state === 'error' ? 'Failed' : 'Stopped';
+    showProblem(el('.problem'), result);
+    if (!running && p?.state === 'error' && p.message) {
+      error.textContent = p.message;
+      error.hidden = false;
+      error.dataset.retry = 'true';
+    }
+    const ready = p?.state === 'ready';
+    launch.disabled = !canFork() || checking || p?.state === 'starting';
+    launch.innerHTML = icon(ready ? 'arrow' : 'play');
+    launch.append(p?.state === 'starting' ? 'Starting…' : ready ? 'Open preview' :
+      p?.state === 'outdated' && state !== 'stale' ? 'Restart preview' :
+      p?.state === 'error' ? 'Retry preview' : 'Start preview');
     stop.hidden = !p?.port;
     stop.disabled = running;
-    retry.disabled = running || unavailable || checking || !result;
+    retry.disabled = running || unavailable || checking;
+    layoutProjects();
   }
 
-  async function update(next) {
+  function followCheck() {
+    clearTimeout(jobTimer);
+    if (!item.isConnected || running) return;
+    if (result?.queued || result?.check.state === 'running' || (!result && project.queued) ||
+        result?.preview.state === 'starting') {
+      jobTimer = setTimeout(() => { if (!$('#overview').hidden) update(project, linked); },350);
+    } else if (pendingPreviews.has(id) && result) {
+      pendingPreviews.delete(id);
+      if (canStart()) action('start');
+    }
+  }
+
+  async function update(next, session) {
     project = next;
-    if (running) return;
+    linked = session;
+    if (running || $('#overview').hidden) return;
     if (!project.available) {
-      seq++;
+      suspend();
       result = null;
       error.hidden = true;
       draw();
@@ -98,76 +158,91 @@ function checkoutCard(project) {
     try {
       const data = await callReview(id, null, null, 'projects');
       if (tick !== seq) return;
+      fresh = true;
       result = data.result;
       if (error.dataset.retry) error.hidden = true;
     } catch {
       if (tick !== seq) return;
+      fresh = false;
       result = null;
       error.dataset.retry = 'true';
-      error.textContent = 'Check unavailable. Run recheck in the terminal if this persists.';
+      error.textContent = 'Check unavailable. Choose Run check to retry.';
       error.hidden = false;
-    } finally {
-      reading = false;
-    }
+    } finally { reading = false; }
     draw();
+    followCheck();
   }
 
   async function action(kind) {
-    if (running || !result) return;
-    seq++;
+    if (running || (!result && kind !== 'check')) return;
+    const tick = ++seq;
     running = true;
     error.hidden = true;
     delete error.dataset.retry;
     draw();
     const tab = kind === 'open' ? waitingTab() : null;
     try {
-      const data = kind === 'open'
-        ? await openChecked(id, result, 'projects', () => item.isConnected)
+      const data = kind === 'open' || kind === 'start'
+        ? await openChecked(id, result, 'projects', () => tick === seq, r => {
+            if (tick === seq) { result = r; draw(); }
+          })
         : await callReview(id, kind, null, 'projects');
+      if (tick !== seq) { tab?.close(); return; }
+      fresh = true;
       result = data.result;
       if (kind === 'open') visitPreview(tab, result.preview);
     } catch (reason) {
       tab?.close();
+      if (tick !== seq) return;
       error.textContent = reason.message;
       error.hidden = false;
     } finally {
       running = false;
-      draw();
-      if (kind === 'stop') launch.focus();
+      if (tick === seq) {
+        draw();
+        followCheck();
+        if (kind === 'stop') launch.focus();
+      }
     }
   }
 
-  launch.onclick = () => action('open');
+  launch.onclick = () => action(result?.preview.state === 'ready' ? 'open' : 'start');
   stop.onclick = () => action('stop');
   retry.onclick = () => action('check');
-  draw();
-  return {item, update};
-}
-
-function toggleSetup(open) {
-  $('#setup').hidden = !open;
-  $('#connect').setAttribute('aria-expanded', String(open));
-  $('#connect').textContent = open ? 'Hide setup' : 'Connect project';
-  $('#connect').classList.toggle('primary', !open);
-  $('#sample').classList.toggle('primary', open);
+  el('.more').onclick = () => {
+    const menu = el('.project-menu');
+    menu.hidden = !menu.hidden;
+    el('.more').setAttribute('aria-expanded', String(!menu.hidden));
+  };
+  el('.fork').onclick = () => manageProject(project,result,true);
+  el('.forget').onclick = () => manageProject(project,result,false);
+  const dispose = () => { suspend(); pendingPreviews.delete(id); item.remove(); choice.remove(); };
+  return {item, choice, update, renderFrame, suspend, dispose, canStart, canFork, start:() => action('start'),
+    fork:() => manageProject(project,result,true)};
 }
 
 function updateSetup(data) {
   const projects = data.projects || [];
   const visible = new Set(projects.map(p => p.id));
-  $('#source').textContent = data.state === 'connected' ? 'Local Codex' : 'Local only';
-  $('#connect-actions').hidden = false;
-  if (!demoBusy) showDemo(data.demoUrl);
   const hasSessions = Boolean(data.sessions?.length);
-  $('#dashboard-title').textContent = !projects.length && hasSessions ? 'Codex sessions' : 'Projects';
+  const empty = !projects.length && !hasSessions;
+  $('#source').textContent = data.state === 'connected' ? 'Local Codex' : 'Local only';
+  $('#connect-actions').hidden = empty;
+  if (!demoBusy) showDemo(data.demoUrl);
+  $('#dashboard-title').textContent = empty ? 'Compare live branches' : !projects.length ? 'Codex sessions' : 'Projects';
   $('#codex-title').hidden = !projects.length && hasSessions;
-  if (!hasSeenSetup || (projects.length && !connectedCards.size)) {
-    toggleSetup(!projects.length && !hasSessions);
-    hasSeenSetup = true;
+  if (welcome !== empty || (projects.length && !connectedCards.size)) {
+    welcome = empty;
+    toggleSetup(empty);
   }
-  for (const [id, card] of connectedCards) {
+  if (connecting && projects.length) {
+    connecting = false;
+    setupStatus();
+  }
+  selectProposal(data.setup);
+  for (const [id,card] of connectedCards) {
     if (!visible.has(id)) {
-      card.item.remove();
+      card.dispose();
       connectedCards.delete(id);
     }
   }
@@ -176,15 +251,17 @@ function updateSetup(data) {
       const card = checkoutCard(p);
       connectedCards.set(p.id, card);
       $('#projects').append(card.item);
+      $('#project-queue').append(card.choice);
     }
-    connectedCards.get(p.id).update(p);
+    connectedCards.get(p.id).update(p, data.sessions.find(s => s.id === p.sessionId));
   }
-  $('#projects').hidden = !projects.length;
+  $('#comparison').hidden = !projects.length;
+  layoutProjects();
 }
 
 function showDemo(url) {
-  $('#sample').textContent = url ? 'Open demo' : 'Try demo';
-  $('#end-demo').hidden = !url;
+  for (const el of [$('#sample'),$('#try-demo')]) el.textContent = url ? 'Open demo' : 'Try demo';
+  $('#end-demo').hidden = $('#close-demo').hidden = !url;
 }
 
 async function sampleAction(stop) {
@@ -192,46 +269,21 @@ async function sampleAction(stop) {
   demoBusy = true;
   const tab = stop ? null : waitingTab();
   $('#sample-error').hidden = true;
-  $('#sample').disabled = $('#end-demo').disabled = true;
+  const buttons = [$('#sample'),$('#end-demo'),$('#try-demo'),$('#close-demo')];
+  for (const button of buttons) button.disabled = true;
   try {
     const {url} = await callReview(null, stop ? 'stop' : 'start', null, 'demo');
     showDemo(url);
-    if (!stop) visitPreview(tab, {url, port:new URL(url).port, state:'ready'});
-    else $('#sample').focus();
+    if (!stop) visitPreview(tab, {url, port:Number(new URL(url).port), state:'ready'});
+    else (welcome ? $('#try-demo') : $('#sample')).focus();
   } catch {
     tab?.close();
     $('#sample-error').textContent = 'Demo unavailable. Check that Git is installed and temporary storage is writable.';
     $('#sample-error').hidden = false;
   } finally {
     demoBusy = false;
-    $('#sample').disabled = $('#end-demo').disabled = false;
+    for (const button of buttons) button.disabled = false;
   }
 }
-
-function updateCommand() {
-  const input = $('#checkout').value.trim();
-  const path = input.replace(/'/g, "'\\''");
-  const valid = path.startsWith('/') && !/[\u0000-\u001f\u007f]/.test(path);
-  const arg = valid ? "'" + path + "'" : '/path/to/project';
-  $('#connect-command').textContent = 'python3 dispatch.py connect ' + arg;
-  $('#copy-command').disabled = !valid;
-  $('#copy-status').textContent = !valid && input ? 'Use an absolute path starting with /.'
-    : 'Use the root of a trusted Git repository with at least one commit.';
-}
-
-$('#checkout').oninput = updateCommand;
-$('#connect').onclick = () => {
-  toggleSetup($('#setup').hidden);
-  if (!$('#setup').hidden) $('#checkout').focus();
-};
-$('#copy-command').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($('#connect-command').textContent);
-    $('#copy-status').textContent = 'Copied. Paste into a terminal in the Dispatch folder.';
-  } catch {
-    $('#copy-status').textContent = 'Copy the command above manually.';
-  }
-};
-$('#sample').onclick = () => sampleAction(false);
-$('#end-demo').onclick = () => sampleAction(true);
-updateCommand();
+$('#sample').onclick = $('#try-demo').onclick = () => sampleAction(false);
+$('#end-demo').onclick = $('#close-demo').onclick = () => sampleAction(true);

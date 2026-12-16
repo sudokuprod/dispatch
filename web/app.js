@@ -113,7 +113,10 @@ function update(task) {
   find('.issue').textContent = issue;
   find('.issue').hidden = !issue;
   const visual = find('.visual');
-  if (current.demo && ready && online) {
+  if (!current.demo) {
+    visual.classList.add('live');
+    displayFrame(visual, task, task.title, online);
+  } else if (ready && online) {
     if (visual.querySelector('iframe')?.src !== preview.url) {
       const frame = document.createElement('iframe');
       frame.title = task.title + ' sample';
@@ -127,7 +130,6 @@ function update(task) {
       task.stale || outdated ? 'Preview outdated' : preview.state === 'error' ?
       'Launch failed' : 'Preview stopped';
   }
-  visual.hidden = !current.demo;
   find('.address').textContent = preview.port ? ':' + preview.port :
     preview.state === 'error' ? 'Failed' : 'Stopped';
   find('.address').dataset.state = preview.state;
@@ -213,7 +215,8 @@ async function refresh() {
       el.querySelectorAll('button').forEach(button => button.disabled = true);
       find('.verdict').textContent = 'Check unavailable';
       find('.verdict').dataset.state = 'missing';
-      find('.visual').textContent = 'Offline';
+      if (current?.demo) find('.visual').textContent = 'Offline';
+      else clearFrame(find('.visual'));
       find('.address').textContent = 'Unknown';
       find('.address').dataset.state = 'off';
       find('.stop').hidden = true;
@@ -241,8 +244,8 @@ async function act(id, action) {
   try {
     const result = await request(action, id);
     if (action === 'open') {
-      const url = new URL(result.preview.url);
-      if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1') throw new Error('Invalid address.');
+      const url = localPreview(result.preview);
+      if (!url) throw new Error('Invalid address.');
       (tab || window).location.replace(url.href);
     }
   } catch (error) {

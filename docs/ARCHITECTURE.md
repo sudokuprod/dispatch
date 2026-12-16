@@ -9,6 +9,7 @@ developer / agent ── CLI ── Workspace ── source.snapshot ── Git 
                                 │
 browser ── loopback HTTP ── Board ── Previews ── supervisor ── app
                     │
+                    ├── ProjectSetup ── picker + detect ── Connections
                     └── SessionReviews ── CodexSessions + Timeline
                               │
                               ├── Handoffs ── source.snapshot + Previews
@@ -29,30 +30,44 @@ browser ── loopback HTTP ── Board ── Previews ── supervisor ─�
 | [CodexSessions](../dispatch_core/codex.py) | Project local user threads and count active direct helpers | Read-only SQLite connection. Never registers commands, reports or workspace paths. |
 | [ActivityReader](../dispatch_core/activity.py) | Infer turn activity from bounded event tails | Only fixed state labels, timestamps and file identity enter the cache. |
 | [SessionReviews](../dispatch_core/reviews.py) | Resolve one visible thread to its result and stages | A project name or a shared folder cannot select a task. |
-| [Handoffs](../dispatch_core/handoffs.py) | Register an existing worktree and run a full check | Only CLI writers can supply a recipe. A preview stays tied to the files and recipe. |
+| [Handoffs](../dispatch_core/handoffs.py) | Register an existing worktree and run a full check | The CLI or a confirmed server proposal supplies a recipe. A preview stays tied to the files and recipe. |
 | [Companion](../dispatch_core/companion.py) | Read compatible local handoffs and check records | Never execute imported commands or manage another process. |
 | [Detector](../dispatch_core/detect.py) | Suggest static and Node commands from local files | No package execution during inspection. |
+| [ProjectSetup](../dispatch_core/setup.py) | Hold a proposal in memory | Only the OS picker or CLI chooses the path. Review a new proposal after an identity or recipe change. |
+| [Diagnostics](../dispatch_core/diagnostics.py) | Classify a check failure from a bounded stream | Only fixed categories and numeric details survive. |
 | [Projects](../dispatch_core/projects.py) | Store operator-approved recipes and checkout identities | Refuse replaced folders, indirect paths and unknown worktrees. |
 | [Connections](../dispatch_core/connections.py) | Schedule trusted checks and attribute results | Deduplicate completions under the result writer lock. |
 | [Sample](../dispatch_core/sample.py) | Own one disposable board with synthetic worktrees | A separate loopback listener without a session reader or project registry. |
 
 ## Connected checkouts
 
-A developer runs `inspect` or `connect` in the CLI. Suggestions are based on local metadata. Only `connect` with confirmation or `--yes` saves executable arguments and starts the initial check. `fork` creates a sibling checkout from HEAD and registers the previously approved recipe. The browser never supplies a path or a command. Private state holds one registry and a separate last result per checkout. A stable project UUID indexes the card. Git directory identity and the checkout folder identity both have to match. A path inside a symlink or an unregistered nested checkout cannot acquire its parent's approval.
+The CLI accepts `inspect` for suggestions and `connect` for approval (interactive or `--yes`). The browser can request the [system picker](../dispatch_core/picker.py) through `POST /api/setup/choose` with `{}`. Starting with `--project` selects a directory without a picker. The server reads local metadata, builds a recipe and returns a five-minute, single-use proposal in `GET /api/sessions`. Approval uses `POST /api/setup/{ticket}/{manual|auto|cancel}` with `{}`. The server rechecks the proposal, checkout identity and HEAD before registration. Only the CLI can supply custom commands. Both modes queue the first check. The open page can request a preview on success.
+
+`POST /api/projects/{uuid}/fork` requires the observed version and only a short name such as `{"name":"search"}`. The server chooses a sibling path and branch, pins the checked commit and reuses the trusted recipe. `disconnect` accepts `{}`, stops the preview and removes the registration. Git files are left in place. Browser requests cannot specify a folder path or an executable command. All writes require the exact dashboard origin, a local Host, JSON and the Dispatch header.
+
+Private state holds one registry and a separate last result per checkout. A stable project UUID indexes the card. Git directory identity and the checkout folder identity both have to match. A path inside a symlink or an unregistered nested checkout cannot acquire its parent's approval.
 
 While the dashboard is running, the monitor scans every two seconds. It skips discovery without any automatic project. It groups visible Codex sessions by their connected checkout. Active helpers, working or waiting turns, ties and conflicting recent activity defer an automatic check. A candidate needs a timezone-aware `task_complete` in the final 1 MiB of a log after connection. An ambiguous or missing completion requires a manual check. The newest accepted completion time is retained across retries and restarts. A check observes the checkout when it runs. It cannot reconstruct files at the historical instant of a turn. Use a separate worktree for each concurrent agent.
 
-A worker runs the approved command with a 15-minute timeout. Its process group is cancelled on dashboard shutdown. File changes during a run make the evidence stale. Cards show the configured check level, time, branch, revision and preview. `GET /api/projects/{uuid}` returns the selected result. Its four POST actions, `start`, `open`, `stop` and `check`, take an empty object and use the same local request checks as sessions. The UI passes the observed version on launch and open. The project owns its preview even after the linked thread is archived. Disconnecting, losing the checkout or stopping Dispatch releases that preview. A CLI recheck can also record a thread UUID. The browser shows it on the session only if its indexed checkout matches.
+A worker runs the approved command with a 15-minute timeout. Its process group is cancelled on dashboard shutdown. File changes during a run make the evidence stale. Cards show the configured check level, time, branch, revision and preview. `GET /api/projects/{uuid}` returns the selected result. Its preview and check POST actions, `start`, `open`, `stop` and `check`, take an empty object and use the same local request checks as sessions. The UI passes the observed version on launch and open. The project owns its preview even after the linked thread is archived. Disconnecting, losing the checkout or stopping Dispatch releases that preview. A CLI recheck can also record a thread UUID. The browser shows it on the session only if its indexed checkout matches.
 
 The two empty-object POST actions `/api/demo/start` and `/api/demo/stop` manage a temporary demo. Shutdown closes the child listener and preview pool before removing its private temporary directory. The explicit `demo` subcommand instead retains state across restarts.
 
+### Live views and failure evidence
+
+The [frame renderer](../web/frames.js) accepts ready HTTP previews on the reported 127.0.0.1 port, distinct from the dashboard port. Connected cards, explicit tasks and managed session results share it. The preview loads directly, without a proxy. Scripts and the app’s origin are enabled for modules and storage. Frames are inert, with form submission, popups and top navigation restricted by the sandbox. The demo uses its own scriptless frames. A route that clearly forbids framing or returns a non-HTML response gets an **Open preview** fallback. Browser policies remain authoritative.
+
+Changing files, stopping or losing the connection removes the live view. A fresh response is required when returning from a session. The version check describes source files and process ownership. It cannot certify every pixel or the current state of a running app. A separate tab gets a fresh server probe before navigation.
+
+For connected and session checks, a reader drains the process output, keeping at most the last 32 KiB in memory. A failed stage may carry a category, exit code or signal, test totals and a line for a recognized direct failure in `check.py`. The public message comes from a fixed vocabulary. The raw output is discarded. Failure hints are estimates. Stale checks hide the old hint and preview errors expire with the affected version.
+
 ## Codex discovery
 
-The default launcher starts a server and asks the OS browser to open its loopback URL. `--no-open` skips the browser request. Automatic checks continue with the browser closed until the server exits. The visible page polls every 2.5 seconds and a hidden tab polls every 15 seconds. A configured `serve` enables both views unless given `--no-codex`. A demo workspace always disables discovery.
+The default launcher starts a server and asks the OS browser to open its loopback URL. `--no-open` skips the browser request. Automatic checks continue with the browser closed until the server exits. The visible overview polls every 2.5 seconds without projects and every 1.2 seconds with projects. Pending connections and active checks use shorter 350 ms updates. The background index poll slows to 15 seconds. A configured `serve` enables both views unless given `--no-codex`. A demo workspace always disables discovery.
 
 The adapter selects the highest numbered local state database. A read-only SQLite transaction includes committed changes in the active write-ahead log. A database without a WAL is opened as immutable for that read, avoiding sidecar creation. An unavailable or incompatible index yields a retry state. This is a local storage convention that can change with Codex versions.
 
-Unarchived user threads are ordered by waiting, working and remaining activity, newest first within each group. Names exclude likely copies of the opening prompt. The API has no transcript, tool output, command strings or full workspace paths. A valid UUID forms the link to the Codex app. Direct child threads updated within the last day contribute an active count. A child never becomes a separate task.
+Unarchived user threads are ordered by waiting, working and remaining activity, newest first within each group. Names exclude likely copies of the opening prompt. Session rows omit transcripts, tool output, command strings and full workspace paths. The separate setup proposal shows suggested commands or built-in actions for approval. A project can link to a conversation in its folder without attributing another session’s check to it. A valid UUID forms the link to the Codex app. Direct child threads updated within the last day contribute an active count. A child never becomes a separate task.
 
 The event reader follows no symlinks below the local sessions directory. It reads ordinary JSONL files backwards from 32 KiB up to 4 MiB and skips records larger than 512 KiB. A recent progress event can imply work for two minutes without a visible start marker. A start or input request expires after 15 quiet minutes. A completed or interrupted turn is a historical observation. Polling, long turns, missing or truncated logs and changes to event formats can all affect these estimates. Missing activity never proves a turn finished.
 

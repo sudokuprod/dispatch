@@ -1,50 +1,58 @@
-#connect-actions,.session-head,.snippet,.project-actions,.project-head,.project-version {
+#connect-actions,.session-head,.snippet,.demo-actions,.modal-actions {
   display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .8rem
 }
-.session-head,.project-head,.project-version { justify-content:space-between }
-.session-head { margin:2.2rem 0 1.25rem }
+.session-head { justify-content:space-between; margin:2.2rem 0 1.25rem }
 .session-head:has(h2[hidden]) { margin:-1rem 0 1rem }
-#setup,#projects { display:grid; gap:1.2rem; margin-bottom:1.5rem }
-#setup { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap:2.2rem;
-  padding:clamp(1.25rem,3vw,2.1rem); border:1px solid var(--line); background:var(--surface); border-radius:16px }
-#setup h3 { margin:0; font-size:1.15rem; font-weight:600; letter-spacing:-.02em }
-#setup p { margin:.85rem 0 0; max-width:60ch; color:var(--muted) }
-#setup label { display:block; font-size:.9375rem; font-weight:600; margin:1.5rem 0 .45rem }
-#checkout { width:100%; min-height:46px; border:1px solid var(--line); border-radius:var(--radius);
-  background:var(--bg); color:var(--ink); padding:.55rem .85rem; font:inherit }
-#checkout::placeholder { color:var(--faint) }
-.guide { padding-left:2.1rem; border-left:1px solid var(--line) }
-#setup #copy-status { margin-top:.5rem; font-size:.875rem; line-height:1.45 }
-.snippet { background:var(--soft); border-radius:var(--radius); padding:.25rem .25rem .25rem .85rem; margin-top:.55rem }
+#setup { display:grid; margin:1.75rem 0; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  border:1px solid var(--line); background:var(--surface); border-radius:16px; overflow:hidden }
+.choose,.guide { padding:clamp(1.35rem,3vw,2.4rem); min-width:0 }
+.choose { align-self:center }
+#setup h2 { font-size:clamp(1.4rem,2.2vw,1.8rem) }
+#setup p,dialog p { margin:.82rem 0 0; max-width:52ch; color:var(--muted) }
+#choose { margin-top:1.4rem }
+#terminal { margin-top:.8rem }
+#terminal summary { color:var(--action); width:fit-content; gap:1.25rem }
+#terminal summary:hover { background:transparent; color:var(--hover) }
+#terminal label,#worktree-fields label[for] { display:block; font-size:.9375rem; font-weight:600; margin:1rem 0 .45rem }
+#checkout,#worktree-name { width:100%; min-height:46px; border:1px solid var(--line); border-radius:var(--radius);
+  background:var(--bg); color:var(--ink); padding:.55rem .85rem; font:inherit; caret-color:var(--action) }
+#checkout::placeholder,#worktree-name::placeholder { color:var(--faint) }
+.guide { background:color-mix(in srgb,var(--soft) 48%, var(--surface)); border-left:1px solid var(--line) }
+.sample-art { margin-bottom:1.1rem; color:var(--faint) }
+.sample-art svg { width:100%; max-height:5.25rem; display:block; overflow:visible }
+.sample-art path.high,.sample-art path.range { stroke:var(--action); stroke-width:2.5; fill:none }
+.sample-art path.range { stroke:var(--ok) }
+.sample-art .guide-line { stroke:var(--muted); stroke-dasharray:3 3; fill:none }
+.demo-actions { margin-top:1.2rem }
+#try-demo { background:var(--surface); box-shadow:inset 0 0 0 1px var(--line) }
+#try-demo:hover { background:var(--soft) }
+#setup #copy-status,#worktree-target { margin-top:.5rem; font-size:.875rem; line-height:1.45 }
+.snippet { display:flex; background:var(--soft); border-radius:var(--radius); padding:.25rem .25rem .25rem .85rem; margin-top:.55rem }
 .snippet code { flex:1 1 13rem; min-width:0; white-space:pre-wrap }
 #copy-command { color:var(--action); margin-left:auto }
-#sample-error,.project-error { color:var(--bad); margin-block:.85rem; font-size:.94rem }
-#projects { grid-template-columns:repeat(2,minmax(0,1fr)) }
-#projects article { padding:1.25rem 1.45rem }
-#projects h2 { font-size:1.35rem; min-width:0 }
-.project-head span,.project-version { color:var(--muted); font-size:.875rem }
-.project-version { margin:.5rem 0 .8rem; flex:1 }
-.project-version .address { margin:0 }
-.project-verdict { font-size:.9375rem; color:var(--muted); font-variant-numeric:tabular-nums }
-.project-verdict[data-state=pass] { color:var(--ok) }
-.project-verdict[data-state=fail] { color:var(--bad) }
-.project-verdict[data-state=stale],.project-verdict[data-state=interrupted] { color:var(--wait) }
-.project-actions { gap:.4rem; border-top:1px solid var(--line); margin-top:1rem; padding-top:1rem }
-.project-actions .retry { margin-left:auto }
+#sample-error,#manage-error,.project-error { color:var(--bad); margin-block:.85rem; font-size:.94rem }
+#sync[data-live=optional]::before { display:none }
 #message:has(button[hidden]) { text-align:left; background:transparent; padding:1.25rem 0; border:0;
   border-top:1px solid var(--line); border-radius:0 }
 #message:has(button[hidden]) h2 { font-size:1.1rem }
-#message:has(button[hidden]) p { margin:.45rem 0; max-width:68ch }
-@media (max-width:52rem) {
-  #projects,#setup { grid-template-columns:minmax(0,1fr) }
-  #setup { gap:1.35rem }
-  .guide { border:0; border-top:1px solid var(--line); padding:1.2rem 0 0 }
+#message:has(button[hidden]) p { margin:.45rem 0; max-width:70ch }
+dialog { width:min(92vw,32rem); padding:clamp(1.25rem,3vw,2rem); background:var(--surface);
+  color:var(--ink); border:1px solid var(--line); border-radius:16px; max-height:90dvh }
+dialog::backdrop { background:rgb(8 14 21 / .62) }
+dialog label { display:flex; align-items:center; gap:.65rem; min-height:44px; cursor:pointer }
+dialog input[type=checkbox] { width:1.1rem; height:1.1rem; margin:0; accent-color:var(--action); flex:none }
+#approval dl { padding:.2rem 0 1rem; border-block:1px solid var(--line); margin-block:1rem 0 }
+#approval dt { margin-top:.6rem }
+#approval p:last-of-type { margin-bottom:.8rem }
+.modal-actions { margin-top:1.25rem; justify-content:flex-end }
+@media (max-width:53rem) {
+  #setup { grid-template-columns:minmax(0,1fr) }
+  .guide { border:0; border-top:1px solid var(--line) }
+  .sample-art svg { max-height:4rem }
 }
 @media (max-width:32rem) {
-  #connect-actions,.project-actions { gap:.25rem }
-  #connect-actions button,.project-actions button { padding-inline:.7rem }
-  #projects article { padding:1rem }
+  #connect-actions { gap:.25rem }
+  #connect-actions button { padding-inline:.7rem }
   .session-head { align-items:start; flex-direction:column }
-  .project-actions .retry { margin-left:0 }
-  .project-verdict { text-wrap:balance }
+  .choose,.guide { padding:1.25rem }
 }

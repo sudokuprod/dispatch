@@ -4,17 +4,23 @@ Dispatch is a single-user review tool for a trusted workstation. Use the most re
 
 ## Before connecting a checkout
 
-- Review its contents, Git configuration, dependency scripts and the exact commands shown in the terminal. Connection authorizes local execution as you, including future edits. A checkout can read your files and use the network. Only connect projects and agents you trust.
-- Use `--no-auto` to check only on connection and explicit requests. Use `inspect` to read suggestions without starting commands. Disconnect before checking out untrusted changes. Stop the dashboard first if a check is in progress. Disconnecting forgets the registration and leaves files, branches and historical check records on disk.
+- Review its contents, Git configuration, dependency scripts and the proposed actions in the confirmation dialog or terminal. The dialog labels built-in static serving and smoke checks in plain English. Connection authorizes local execution as you, including future edits. A checkout can read your files and use the network. Only connect projects and agents you trust.
+- Clear **Check after Codex finishes a turn** or use `connect --no-auto` to check only on connection and explicit requests. Use `inspect` to read suggestions without starting commands. Disconnect before checking out untrusted changes. Stop the dashboard first if a check is in progress. Disconnecting forgets the registration and leaves files, branches and historical check records on disk.
 - Use a dedicated test account for sensitive work. Keep credentials out of commands, paths, plan text, labels and review instructions. Filters catch only some patterns. The detector never installs dependencies. Offline npm settings do not isolate arbitrary programs.
 - Serve a dedicated public directory on 127.0.0.1. The included HTML server limits file types and paths. It cannot identify private content inside an allowed file. An app's own server has its own access rules.
 - Keep the dashboard and previews local. Never bind a preview to all interfaces, forward a port or place the dashboard behind a public proxy. The browser checks are no protection against another process on your machine.
+
+## Browser controls
+
+Only a local folder picker or the CLI supplies a path. A proposal expires after five minutes. The dashboard can confirm or cancel it once. Custom commands require the CLI. Creating a worktree writes a sibling checkout, creates a branch and authorizes the same commands there. The dashboard can check, start and stop trusted projects. Origin checks and one-use tickets do not authenticate other local processes.
+
+Treat the preview like visiting the app locally. A passive frame still runs JavaScript and can issue network requests or access the app’s own storage. Cookies on one host may span ports. The dashboard and app are separate origins. Dispatch does not bypass framing headers. Use a separate browser profile for sensitive work. **Open preview** opens an interactive page with its own permissions.
 
 ## Local data
 
 The default dashboard reads the local Codex index and bounded event tails. Session names, project labels, plans and other metadata can be sensitive. The browser can see them. Avoid screen sharing or screenshots of live sessions. Use the standalone demo for demonstrations. The optional companion is disabled unless an absolute directory is configured.
 
-Private state uses owner-only directories and files. Only the CLI records paths and launch commands. Connected checks retain their command arguments for subsequent runs. Session reports retain preview arguments and check evidence. The UI never needs the application's command strings. The source fingerprint excludes ignored files and external dependencies. Treat a passing result as evidence of the configured check at the time shown.
+Private state uses owner-only directories and files. The local service records approved paths and commands. Connected checks retain their command arguments for subsequent runs. Session reports retain preview arguments and check evidence. The pending proposal shows suggested actions. Failure summaries can include an exit code, test counts or a line number. Raw check output is discarded. The source fingerprint excludes ignored files and external dependencies. Treat a passing result as evidence of the configured check at the time shown.
 
 ## Reporting a problem
 

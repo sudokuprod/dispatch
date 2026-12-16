@@ -16,7 +16,7 @@ Engineers following local Codex sessions and reviewing changes by two agents in 
 
 ## Product Purpose
 
-Connect trusted Git checkouts and review previews without a separate service. Open local Codex sessions on launch when available. From a session, see progress, inspect the full check and open the agent’s registered preview. For managed tasks, give each task a Git worktree and an independently stoppable HTTP preview. Link the latest full check to that specific checkout and its contents.
+Connect a trusted Git checkout, create a sibling worktree and compare live previews on one page. Show the next action when a check or launch fails. Open local Codex sessions on launch when available. From a session, see progress, inspect the full check and open the agent’s registered preview. For managed tasks, give each task a Git worktree and an independently stoppable HTTP preview. Link the latest full check to that specific checkout and its contents.
 
 ## Operating Context
 

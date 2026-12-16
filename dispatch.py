@@ -28,6 +28,7 @@ def parser():
     cli.add_argument("--state", type=Path, help="Workspace location (before the subcommand)")
     cli.add_argument("--no-open", action="store_true", help="Print the local URL without opening a browser")
     cli.add_argument("--port", type=port, default=0, help="Local Codex dashboard port")
+    cli.add_argument("--project", type=Path, help="Open the dashboard and review this Git folder before connecting")
     commands = cli.add_subparsers(dest="action")
     onboarding.register(commands)
     stage = commands.add_parser("stage", help="Record a progress update for this Codex session")
@@ -73,6 +74,8 @@ def parser():
 
 def main():
     args = parser().parse_args()
+    if args.project and (args.action or args.state):
+        raise ValueError("Use --project with the dashboard only.")
     if args.action in onboarding.ACTIONS:
         return onboarding.run(args)
     if args.action in ("stage", "result"):
@@ -94,11 +97,15 @@ def main():
         commands = recipe(args.preview, args.check or args.step[0][1], args.route)
         verdict = handoffs.publish(key, Path.cwd().resolve(), commands, args.summary, args.verify, steps=steps)
         print(f"Session result recorded. Full check: {verdict}.")
+        if verdict == "fail":
+            problem = handoffs.problem(key)
+            if problem:
+                print(problem["title"], problem["action"])
         return int(verdict != "pass")
     if args.action is None:
         if args.state:
             raise ValueError("Use serve to open a workspace.")
-        serve(None, args.port, None, False, codex=True, launch=not args.no_open)
+        serve(None, args.port, None, False, codex=True, launch=not args.no_open, project=args.project)
         return 0
     if (args.action == "serve" and not args.no_codex and not args.state
             and not Path(".dispatch-state").exists()):

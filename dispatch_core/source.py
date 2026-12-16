@@ -44,7 +44,7 @@ def git(root: Path, *args: str) -> str:
     return os.fsdecode(_run(root, *args)).strip()
 
 
-def add_worktree(repo: Path, root: Path, branch: str) -> None:
+def add_worktree(repo: Path, root: Path, branch: str, *, expected=None) -> None:
     """Create a fresh branch at HEAD. Never reuse an existing directory or ref."""
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/-]*", branch) or branch == "HEAD":
         raise ValueError("Use a branch name starting with a letter or digit.")
@@ -55,6 +55,8 @@ def add_worktree(repo: Path, root: Path, branch: str) -> None:
     if not (repo / ".git").exists():
         raise ValueError("Expected the root of a Git repository.")
     revision = git(repo, "rev-parse", "--verify", "HEAD")
+    if expected is not None and revision != expected:
+        raise ValueError("HEAD changed. Review the current checkout.")
     entries = _run(repo, "ls-tree", "-r", "-z", revision)
     if any(entry.startswith(b"160000 ") for entry in entries.split(b"\0")):
         raise ValueError("Submodules are not supported.")

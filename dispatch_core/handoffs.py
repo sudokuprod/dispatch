@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote
 
+from .diagnostics import describe, diagnose
 from .previews import Previews, validate_preview
 from .source import snapshot
 from .workspace import label, now
@@ -160,6 +161,11 @@ def _current(root):
         return None
 
 
+def _run(argv, root, env, sink):
+    return subprocess.run(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
+                          stdout=sink, stderr=subprocess.STDOUT).returncode
+
+
 def _open_directory(path, write):
     """Keep creation and lookup anchored to directories opened without following links."""
     flags = os.O_DIRECTORY | os.O_RDONLY | os.O_NOFOLLOW
@@ -248,6 +254,17 @@ class Handoffs:
                 return {}
             return dict(_attribution(record), at=record["at"], state=record["state"])
 
+    def problem(self, session, expected=None):
+        """Return a current failure hint to the CLI without starting a preview pool."""
+        with self._directory(session) as directory:
+            record = _read(directory, session + ".json") if directory is not None else None
+            if (not record or record["session"] != session or record["state"] != "fail"
+                    or (expected is not None and _stamp(record) != expected)
+                    or not Path(record["version"]["root"]).is_absolute()
+                    or _current(Path(record["version"]["root"])) != record["version"]):
+                return None
+            return describe(record.get("problem"))
+
     def publish(self, session: str, root: Path, commands: dict, summary: str, verify: str = "",
                 *, steps=None, attribution=None, identity=None, runner=None) -> str:
         root, store = Path(root).resolve(), self.directory.resolve()
@@ -283,22 +300,16 @@ class Handoffs:
                 state = "pass"
                 for name, argv in checks:
                     before = time.monotonic()
-                    try:
-                        if runner:
-                            code = runner(argv, root, env)
-                        else:
-                            code = subprocess.run(argv, cwd=root, env=env, stdin=subprocess.DEVNULL,
-                                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
-                    except OSError:
-                        code = 1
+                    problem = diagnose(argv, root, env, runner or _run)
                     elapsed = round((time.monotonic() - before) * 1000)
                     if record["version"] != _current(root):
                         state = "stale"
                         record["steps"].clear()
                         break
                     if name:
-                        record["steps"].append({"name": name, "ok": code == 0, "ms": elapsed})
-                    if code:
+                        record["steps"].append({"name": name, "ok": problem is None, "ms": elapsed})
+                    if problem:
+                        record["problem"] = problem
                         state = "fail"
                         break
                     if len(record["steps"]) < len(checks) and name:
@@ -324,22 +335,33 @@ class Handoffs:
         elif state == "running":
             try:
                 with _lock(directory, session):
+                    # The writer may have finished during the snapshot above.
+                    # Only a still-unfinished record without its writer was interrupted.
+                    latest = _read(directory, session + ".json")
+                    if not latest:
+                        raise ValueError(_INVALID)
+                    if latest["state"] != "running":
+                        return self._view(directory, session, latest)
                     state = "interrupted"  # No publisher holds the lock anymore.
             except BlockingIOError:
                 pass
-        preview = self.pool.status(self.prefix + session)
+        token = _stamp(record)
+        expected = token if state in ("pass", "fail") else ""
+        preview = self.pool.status(self.prefix + session, expected=expected)
         stamp = preview.pop("stamp")
-        if stamp and (state not in ("pass", "fail") or stamp != _stamp(record)):
+        if stamp and stamp != expected:
             preview.update(state="outdated", url=None, message="Restart the preview after a fresh check.")
         branch = version["branch"]
         if not isinstance(branch, str) or not branch.isprintable() or len(branch) > 255 or _PRIVATE.search(branch):
             branch = ""
-        return {"kind": "result", "token": _stamp(record), "summary": _text(record["summary"], 600),
+        check = {"state": state, "at": _text(record["at"], 48), "ms": record["ms"],
+                 "rev": version["rev"], "steps": [] if stale else _step_results(record)}
+        if state == "fail":
+            check["problem"] = describe(record.get("problem"))
+        return {"kind": "result", "token": token, "summary": _text(record["summary"], 600),
                 "verify": _text(record["verify"], 1200) if record["verify"] else "",
                 "rev": version["rev"], "branch": branch,
-                "stale": stale, "gone": current is None, "preview": preview,
-                "check": {"state": state, "at": _text(record["at"], 48), "ms": record["ms"],
-                          "rev": version["rev"], "steps": [] if stale else _step_results(record)}}
+                "stale": stale, "gone": current is None, "preview": preview, "check": check}
 
     def detail(self, session: str) -> dict | None:
         with self._directory(session) as directory:

@@ -4,7 +4,9 @@ Use one trusted checkout per task. The developer runs Dispatch and approves the 
 
 ## Developer
 
-From the Dispatch folder, replace the path with the root of a Git repository.
+Run `python3 dispatch.py`. Choose **Connect project** if needed, then **Choose folder**. Trust the commands only after reviewing the repository. Select **Add worktree** for the second agent. You can also use **•••** on the original project to create another worktree. Compare the live cards side by side or switch to **Review** for a larger view.
+
+For an untouched original and two task checkouts, run these commands from the Dispatch folder. Replace the path with the root of your Git repository.
 
 ```sh
 python3 dispatch.py connect /path/to/app

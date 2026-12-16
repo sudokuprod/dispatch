@@ -76,6 +76,18 @@ def _suggest(args):
     return root, commands, proposal["stack"], proposal["smoke"] and not args.check, auto
 
 
+def fork_checkout(projects, project, name, *, path=None, manual=False, expected=None):
+    root = Path(project["root"])
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}", name):
+        raise ValueError("Use a short worktree name with letters, digits, hyphens or underscores.")
+    path = (path or root.with_name(root.name + "-" + name)).expanduser().absolute()
+    if path.is_symlink() or root in path.resolve().parents:
+        raise ValueError("Choose a new directory outside the original checkout.")
+    add_worktree(root, path, "dispatch/" + name, expected=expected)
+    return projects.connect(path, project["commands"], project["stack"],
+                            project["smoke"], project["auto"] and not manual)
+
+
 def run(args):
     if args.state:
         raise ValueError("Connected projects use DISPATCH_RESULTS_DIR. Omit --state.")
@@ -106,16 +118,8 @@ def run(args):
         if not project or project["root"] != str(root):
             raise ValueError("Connect this exact checkout first.")
         if args.action == "fork":
-            if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}", args.name):
-                raise ValueError("Use a short worktree name with letters, digits, hyphens or underscores.")
-            path = args.path or root.with_name(root.name + "-" + args.name)
-            path = path.expanduser().absolute()
-            if path.is_symlink() or root in path.resolve().parents:
-                raise ValueError("Choose a new directory outside the original checkout.")
-            add_worktree(root, path, "dispatch/" + args.name)
-            print(f"Created {path} from HEAD. Open the new agent in this directory.")
-            project = projects.connect(path, project["commands"], project["stack"],
-                                       project["smoke"], project["auto"] and not args.no_auto)
+            project = fork_checkout(projects, project, args.name, path=args.path, manual=args.no_auto)
+            print(f"Created {project['root']} from HEAD. Open the new agent in this directory.")
         else:
             owner = args.session or os.environ.get("CODEX_THREAD_ID") or None
             if owner:
@@ -127,5 +131,9 @@ def run(args):
     label = "Smoke check" if project["smoke"] else "Project check"
     print(f"{label}: {verdict}. Open Projects in Dispatch or run python3 dispatch.py.")
     if verdict != "pass":
-        print("Run the check in this checkout to see output. Verify dependencies, then run recheck.")
+        problem = service.results.problem(project["id"])
+        if problem:
+            print(problem["title"], problem["action"])
+        else:
+            print("Run the check again after your files stop changing.")
     return int(verdict != "pass")

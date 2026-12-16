@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Dispatch · Codex sessions</title>
+  <title>Dispatch · Local projects</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/sessions.css">
   <link rel="stylesheet" href="/review.css">
   <link rel="stylesheet" href="/setup.css">
+  <link rel="stylesheet" href="/compare.css">
   <script src="/base.js" defer></script>
+  <script src="/frames.js" defer></script>
+  <script src="/compare.js" defer></script>
+  <script src="/connect.js" defer></script>
   <script src="/setup.js" defer></script>
   <script src="/sessions.js" defer></script>
   <script src="/review.js" defer></script>
@@ -31,32 +35,68 @@
   </header>
   <main class="wrap">
     <div id="overview">
-    <div class="intro">
-      <h1 id="dashboard-title">Projects</h1>
-      <div id="connect-actions" hidden>
-        <button id="sample">Try demo</button>
-        <button id="end-demo" hidden>End demo</button>
-        <button id="connect" aria-expanded="false" aria-controls="setup">Connect project</button>
+      <div class="intro">
+        <h1 id="dashboard-title">Projects</h1>
+        <div id="connect-actions" hidden>
+          <button id="sample">Try demo</button>
+          <button id="end-demo" hidden>End demo</button>
+          <button id="connect" class="primary" aria-expanded="false" aria-controls="setup">Connect project</button>
+        </div>
       </div>
-    </div>
-    <p id="sample-error" hidden role="alert"></p>
-    <section id="setup" aria-labelledby="setup-title" hidden>
-      <div>
-        <h2 id="setup-title">Connect a Git checkout</h2>
-        <p>Run this from the Dispatch folder in a second terminal. Review the suggested commands before you approve them.</p>
-        <label for="checkout">Project folder</label>
-        <input id="checkout" placeholder="/path/to/project" autocapitalize="off" autocomplete="off" spellcheck="false">
-        <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
-        <p id="copy-status" role="status">Use the root of a trusted Git repository with at least one commit.</p>
-      </div>
-      <div class="guide">
-        <h3>What happens next</h3>
-        <p>Dispatch runs the first check and adds your checkout here. Open its preview when the check finishes.</p>
-        <p>Work in that folder with Codex. After each completed turn, Dispatch checks the files and links the result to the session.</p>
-        <p>Prefer manual checks? Add <code>--no-auto</code>.</p>
-      </div>
-    </section>
-    <section id="projects" aria-label="Connected projects" hidden></section>
+      <p id="sample-error" hidden role="alert"></p>
+      <section id="setup" aria-labelledby="setup-title" hidden>
+        <div class="choose">
+          <h2 id="setup-title">Connect a Git project</h2>
+          <p>Choose a trusted folder with at least one commit. Review its launch and check commands before anything runs.</p>
+          <button id="choose" class="primary">Choose folder</button>
+          <details id="terminal">
+            <summary>Use the terminal</summary>
+            <p>From the Dispatch folder, run this in another terminal. Use an absolute path or start with <code>~/</code>.</p>
+            <label for="checkout">Project folder</label>
+            <input id="checkout" placeholder="~/code/my-app" autocapitalize="off" autocomplete="off" spellcheck="false">
+            <div class="snippet"><code id="connect-command"></code><button id="copy-command">Copy</button></div>
+            <p id="copy-status" role="status"></p>
+            <p>For custom commands, run <code>python3 dispatch.py connect --help</code>.</p>
+          </details>
+        </div>
+        <div class="guide">
+          <div class="sample-art" aria-hidden="true">
+            <svg viewBox="0 0 400 90">
+              <g fill="none" stroke="currentColor" stroke-width="1" opacity=".3">
+                <path d="M0 22h400M0 46h400M0 70h400" stroke-dasharray="4 5"/>
+              </g>
+              <path class="high" d="M0 42Q28 0 54 28T109 56T164 32T194 19"/>
+              <path class="range" d="M206 64Q237 78 258 47T304 27T355 54T400 40"/>
+              <path class="guide-line" d="M32 15v64M285 20v59M348 55v24"/>
+              <circle cx="32" cy="17" r="4" fill="var(--action)"/>
+              <circle cx="285" cy="20" r="4" fill="var(--ok)"/>
+              <circle cx="348" cy="54" r="4" fill="var(--ok)"/>
+            </svg>
+          </div>
+          <h2>Try two branches first</h2>
+          <p>Open two working previews of Tidepool. Stop one and keep the other running. End the demo to discard both.</p>
+          <div class="demo-actions">
+            <button id="try-demo">Try demo</button>
+            <button id="close-demo" hidden>End demo</button>
+          </div>
+        </div>
+      </section>
+      <p id="setup-status" role="status" hidden></p>
+      <section id="comparison" aria-label="Project previews" hidden>
+        <div id="project-tools">
+          <div role="group" aria-label="Project layout">
+            <button id="together" aria-pressed="true">Side by side</button>
+            <button id="focus-project" aria-pressed="false">Review</button>
+          </div>
+          <button id="start-all">Start both previews</button>
+          <button id="add-worktree" hidden>Add worktree</button>
+          <a id="attention" hidden><span></span><bdi></bdi></a>
+        </div>
+        <div id="project-layout">
+          <div id="project-queue" aria-label="Choose a project" hidden></div>
+          <section id="projects" aria-label="Connected projects"></section>
+        </div>
+      </section>
     <div class="session-head">
       <h2 id="codex-title">Codex sessions</h2>
       <span id="sync">Checking local index…</span>
@@ -97,6 +137,8 @@
               <h2 id="outcome-title">Result</h2>
               <p id="summary"></p>
               <div id="version"></div>
+              <div id="session-frame" class="project-frame" hidden></div>
+              <a id="link-project" href="#sessions" hidden>Show connected project</a>
               <div class="review-actions">
                 <button id="launch" class="primary">Open preview</button>
                 <a id="external" class="primary" target="_blank" rel="noopener noreferrer" hidden>Open in local Dispatch</a>
@@ -108,7 +150,7 @@
               <div id="manual"><h3>What to try</h3><p></p></div>
               <details id="how">
                 <summary>How to attach a result</summary>
-                <p>Connect this checkout from the Dispatch folder. Future completed turns will trigger a check.</p>
+                <p>Choose Connect project on the main screen and select this checkout. You can also use the terminal.</p>
                 <code>python3 dispatch.py connect /path/to/project</code>
                 <p>To link the current version now, run this inside the agent session from the connected checkout.</p>
                 <code>python3 /path/to/dispatch.py recheck</code>
@@ -118,6 +160,7 @@
               <h2 id="check-title">Checks</h2>
               <div id="check" class="verdict"></div>
               <p id="checked"></p>
+              <div id="check-problem" class="problem" role="status" hidden><strong></strong><p></p></div>
               <ul id="steps"></ul>
             </section>
           </div>
@@ -136,17 +179,52 @@
     </div>
     <noscript>Enable JavaScript to see your local sessions.</noscript>
   </main>
+  <dialog id="approval" aria-labelledby="trust-title">
+    <h2 id="trust-title">Connect this project?</h2>
+    <p id="selection"></p>
+    <dl><dt>Preview</dt><dd id="suggested-preview"></dd>
+        <dt id="check-label">Check</dt><dd id="suggested-check"></dd></dl>
+    <p>Only trust code you control. Project scripts, including future edits, run as your user.</p>
+    <label><input id="auto-check" type="checkbox" checked> Check after Codex finishes a turn</label>
+    <label><input id="auto-preview" type="checkbox" checked> Start preview when the first check passes</label>
+    <div class="modal-actions"><button id="reject" autofocus>Cancel</button><button id="approve" class="primary">Trust and connect</button></div>
+  </dialog>
+  <dialog id="manage" aria-labelledby="manage-title">
+    <h2 id="manage-title">Add a worktree</h2>
+    <p id="manage-source"></p>
+    <div id="worktree-fields">
+      <label for="worktree-name">Worktree name</label>
+      <input id="worktree-name" placeholder="search" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <p id="worktree-target"></p>
+      <p>Uses the same commands and check mode. Uncommitted edits and installed dependencies stay in the original folder.</p>
+      <label><input id="worktree-preview" type="checkbox" checked> Start preview when the first check passes</label>
+    </div>
+    <p id="manage-error" role="alert" hidden></p>
+    <div class="modal-actions"><button id="manage-cancel">Cancel</button><button id="manage-confirm" class="primary">Create and check</button></div>
+  </dialog>
   <template id="checkout-card">
     <article>
-      <div class="project-head"><h2><bdi></bdi></h2><span></span></div>
-      <div class="project-version"><code></code><span class="address"></span></div>
-      <p class="project-verdict" role="status"></p>
-      <div class="project-actions">
-        <button class="launch primary" disabled>Open preview</button>
-        <button class="stop" hidden>Stop</button>
-        <button class="retry" disabled>Run check</button>
+      <div class="project-head">
+        <h2><bdi></bdi></h2>
+        <span class="project-stack"></span>
+        <button class="more icon" aria-label="Project actions" aria-expanded="false">•••</button>
+        <div class="project-menu" hidden>
+          <button class="fork">Add worktree</button>
+          <button class="forget">Disconnect</button>
+        </div>
       </div>
+      <a class="related" hidden><bdi></bdi></a>
+      <div class="project-frame" hidden></div>
+      <div class="project-version"><span class="version-branch"><code></code></span><code class="version-sha"></code></div>
+      <div class="project-check"><span class="project-verdict" role="status"></span><span class="project-time"></span></div>
+      <div class="problem" role="status" hidden><strong></strong><p></p></div>
       <p class="project-error" role="alert" hidden></p>
+      <div class="project-actions">
+        <span class="address"></span>
+        <button class="retry" disabled>Run check</button>
+        <button class="stop" hidden>Stop</button>
+        <button class="launch primary" disabled>Start preview</button>
+      </div>
     </article>
   </template>
   <template id="session">

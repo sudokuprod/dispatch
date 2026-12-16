@@ -25,7 +25,9 @@ a restart. A successful run exits with status 0.
 - Include a regression test for a bug fix. For process or Git changes, exercise
   the real lifecycle, including cleanup after failure.
 - For UI changes, follow [the design guide](docs/DESIGN.md) and check keyboard
-  navigation, narrow windows and both themes with the demo.
+  navigation, narrow windows and both themes. Test both the demo and a
+  disposable Git checkout with `python3 dispatch.py --project /path/to/checkout`.
+  Check approval, adding a worktree, independent stops and failure recovery.
 - When adding, renaming or removing a tracked file, review the distribution
   list in [tools/release.py](tools/release.py) and update
   [provenance](docs/PROVENANCE.md) where needed.

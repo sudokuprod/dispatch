@@ -158,7 +158,7 @@ class Projects:
             raise ValueError(_INVALID) from None
 
     def connect(self, root: Path, commands: dict, stack: str, smoke: bool = False,
-                auto: bool = True) -> dict:
+                auto: bool = True, *, expected_checkout=None, expected_head=None) -> dict:
         _commands(commands)
         stack = _text(stack, 120)
         root = Path(root).resolve(strict=True)
@@ -167,12 +167,16 @@ class Projects:
             raise ValueError("Keep project state outside the checkout.")
         if (root / ".git").is_symlink() or not (root / ".git").exists():
             raise ValueError("Select the root of a Git checkout.")
-        top, admin, _ = git(root, "rev-parse", "--show-toplevel", "--absolute-git-dir", "HEAD").splitlines()
+        top, admin, head = git(root, "rev-parse", "--show-toplevel", "--absolute-git-dir", "HEAD").splitlines()
         if top != str(root):
             raise ValueError("Select the root of a Git checkout with a commit.")
         with self._store(write=True, create=True) as directory:
-            identity, folder = _checkout(root, Path(admin))
             rows = _load(directory)
+            identity, folder = _checkout(root, Path(admin))
+            # Bind a dashboard approval to the actual identities being persisted.
+            if ((expected_checkout is not None and (identity, folder) != expected_checkout)
+                    or (expected_head is not None and head != expected_head)):
+                raise ValueError("The selected checkout changed. Review it again.")
             previous = next((r for r in rows if r["root"] == str(root)), None)
             same = previous and previous["identity"] == identity and previous["folder"] == folder
             key = previous["id"] if same else str(uuid.uuid4())

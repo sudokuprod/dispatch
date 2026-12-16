@@ -23,9 +23,10 @@ class Board:
 
     def _row(self, data, key):
         row = self.workspace.describe(data, key)
-        run = self.pool.status(key).copy()
+        expected = "" if row["stale"] else version(data, key)
+        run = self.pool.status(key, expected=expected).copy()
         stamp = run.pop("stamp")
-        if row["stale"] or (stamp and stamp != version(data, key)):
+        if row["stale"] or (stamp and stamp != expected):
             run["url"] = None
             if run["state"] in ("starting", "ready"):
                 run["state"] = "outdated"
