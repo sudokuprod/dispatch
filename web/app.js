@@ -24,6 +24,8 @@ const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24">' + icons[name
 let current, selected, online = true, generation = 0, timer;
 
 function theme(dark) {
+  document.documentElement.classList.add('theme-switch');
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('theme-switch')));
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   $('#theme').innerHTML = icon(dark ? 'sun' : 'moon');
   $('#theme').title = 'Switch to ' + (dark ? 'light' : 'dark') + ' theme';
@@ -109,8 +111,9 @@ function update(task) {
   const entry = entries.get(id);
   const {el, find, selector} = entry;
   const digest = JSON.stringify(task);
-  if (digest === entry.digest) return;
-  if (entry.digest) {
+  if (digest === entry.digest && !entry.redraw) return;
+  entry.redraw = false;
+  if (entry.digest && digest !== entry.digest) {
     $('#announce').textContent = task.title + '. ' + statusText[status] + '. ' +
       checks[check.state] + '. ' + preview.message;
     el.classList.remove('updated');
@@ -132,6 +135,7 @@ function update(task) {
   const ready = preview.state === 'ready', starting = preview.state === 'starting';
   const outdated = preview.state === 'outdated';
   const issue = task.gone ? 'Worktree unavailable. Restore it or create a new task.' :
+    check.state === 'running' ? '' :
     task.stale ? 'Files changed. Run a full check for ' + id + ' before opening.' :
     outdated ? 'Preview uses older files. Restart it to see this version.' :
     preview.state === 'error' ? preview.message : '';
@@ -163,13 +167,17 @@ function update(task) {
     starting ? 'Starting…' : icon('play') + (outdated ? 'Restart' :
       preview.state === 'error' ? 'Retry' : 'Start preview');
   primary.dataset.action = ready ? 'open' : 'start';
-  primary.disabled = task.stale || starting || !online;
+  primary.disabled = task.stale || !online;
+  primary.setAttribute('aria-disabled', String(starting || primary.disabled));
+  primary.setAttribute('aria-label', primary.textContent.trim() + ' for ' + task.title);
   stop.disabled = !online;
   if (stop.hidden && entry.restoreFocus && !primary.disabled) primary.focus({preventScroll:true});
-  selector.innerHTML = '<strong></strong><span></span>';
+  selector.innerHTML = '<strong></strong><span><b></b><span></span></span>';
   selector.firstChild.textContent = task.title;
-  selector.lastChild.textContent = statusText[status] + ' · ' +
-      (preview.port ? ':' + preview.port : 'Stopped') + ' · ' + checks[check.state];
+  selector.querySelector('b').textContent = statusText[status];
+  const previewText = {starting:'Starting', error:'Failed', off:'Stopped',
+    outdated:'Outdated', ready:':' + preview.port};
+  selector.lastChild.lastChild.textContent = ' · ' + previewText[preview.state] + ' · ' + checks[check.state];
   selector.dataset.status = status;
 }
 
@@ -191,6 +199,7 @@ function layout() {
 
 function render(data) {
   const first = !current || !current.tasks.length;
+  if (first) data.tasks.sort((a,b) => Number(b.status === 'waiting') - Number(a.status === 'waiting'));
   current = data;
   $('#project').textContent = data.project;
   $('#source').textContent = data.demo ? 'Demo · Synthetic tasks' : 'Local · CLI reports';
@@ -200,7 +209,7 @@ function render(data) {
   } else {
     if (first) {
       board.innerHTML = '<aside id="queue" aria-label="Select a task"></aside>';
-      selected = (data.tasks.find(t => t.status === 'waiting') || data.tasks[0]).id;
+      selected = (data.tasks.find(t => t.status === 'ready' && !t.stale) || data.tasks[0]).id;
     }
     for (const task of data.tasks) {
       if (!entries.has(task.id)) entries.set(task.id, createEntry(task));
@@ -228,12 +237,17 @@ async function refresh() {
     online = false;
     $('#connection').textContent = 'Dashboard offline. Reconnecting…';
     $('#connection').hidden = false;
-    for (const {el, find} of entries.values()) {
+    for (const {el, find, selector} of entries.values()) {
+      selector.lastChild.textContent = 'Offline';
       el.querySelectorAll('button').forEach(button => button.disabled = true);
       find('.verdict').textContent = 'Check unavailable';
       find('.verdict').dataset.state = 'missing';
       find('.visual').textContent = 'Offline';
+      find('.address').textContent = 'Unknown';
+      find('.address').dataset.state = 'off';
+      find('.stop').hidden = true;
     }
+    if (!current) board.textContent = '';
     for (const entry of entries.values()) entry.digest = '';
   }
   if (pass === generation) schedule(current?.tasks.some(t => t.preview.state === 'starting') ? 350 : 2200);
@@ -241,6 +255,7 @@ async function refresh() {
 
 async function act(id, action) {
   if (busy.has(id) || !online) return;
+  if (action === 'start' && entries.get(id).find('.primary').getAttribute('aria-disabled') === 'true') return;
   const entry = entries.get(id);
   const {find} = entry;
   busy.add(id);
@@ -268,7 +283,7 @@ async function act(id, action) {
     button.removeAttribute('aria-disabled');
     find('.stop').innerHTML = icon('stop') + 'Stop';
     busy.delete(id);
-    entry.digest = '';
+    entry.redraw = true;
     await refresh();
     entry.restoreFocus = false;
   }

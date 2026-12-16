@@ -12,7 +12,12 @@ header,section,footer{display:flex;align-items:baseline;justify-content:space-be
 header{margin-bottom:3vh}
 b{font-size:1.04em}
 strong{font-size:clamp(22px,5vw,56px);font-weight:620;letter-spacing:-.03em}
-svg{display:block;width:100%;height:clamp(74px,29vh,300px);margin:.3em auto}
+.plot{position:relative;height:clamp(74px,29vh,300px);margin:.3em auto}
+svg{display:block;width:100%;height:100%}
+path{vector-effect:non-scaling-stroke}
+i{position:absolute;background:var(--deep);width:11px;height:11px;border:1.5px solid white;border-radius:50%;transform:translate(-50%,-50%)}
+.low{left:37.5%;top:89%}
+.high{left:62.5%;top:10%}
 footer{font:500 12px/1.2 ui-monospace,monospace}
 section,.range,.peak{display:none}
 .high-tide .peak,.tidal-range .range,.base .initial{display:flex}
@@ -24,13 +29,16 @@ g.range,g.peak{stroke:var(--deep);stroke-width:1.5;fill:var(--deep)}
 <section class="initial"><strong>Today's tides</strong></section>
 <section class="peak"><strong>High at 15:00</strong><span>Peak 3.2 m</span></section>
 <section class="range"><strong>2.4 m range</strong><span>0.8 – 3.2 m</span></section>
+<div class="plot">
 <svg viewBox="0 0 480 100" preserveAspectRatio="none" role="img" aria-label="Two tides. Low at 09:00 and high at 15:00 UTC.">
   <path d="M0 10H480M0 49H480M0 89H480" stroke="currentColor" opacity=".23" stroke-dasharray="3 5"/>
   <path d="M0 54Q30 21 60 21C110 21 130 89 180 89S250 10 300 10S370 77 420 77Q451 77 480 46V100H0Z" fill="var(--water)" opacity=".42"/>
   <path d="M0 54Q30 21 60 21C110 21 130 89 180 89S250 10 300 10S370 77 420 77Q451 77 480 46" stroke="var(--deep)" stroke-width="2.5" fill="none"/>
-  <g class="peak"><path d="M300 10V100" stroke-dasharray="4 3"/><circle cx="300" cy="10" r="6" stroke="white" stroke-width="2"/></g>
-  <g class="range"><path d="M180 89H300V10" fill="none" stroke-dasharray="4 3"/><circle cx="180" cy="89" r="5"/><circle cx="300" cy="10" r="5"/></g>
+  <g class="peak"><path d="M300 10V100" stroke-dasharray="4 3"/></g>
+  <g class="range"><path d="M180 89H300V10" fill="none" stroke-dasharray="4 3"/></g>
 </svg>
+<i class="peak high"></i><i class="range high"></i><i class="range low"></i>
+</div>
 <footer><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></footer>
 </main>
 </html>

@@ -1,0 +1,93 @@
+---
+name: Dispatch
+description: Review two Git worktrees and open either local preview.
+colors:
+  bg: "#191b1f"
+  surface: "#22252a"
+  soft: "#2b2f36"
+  line: "#393e46"
+  ink: "#f0f2f5"
+  muted: "#b1b8c2"
+  action: "#b5cfea"
+  on-action: "#152537"
+  ok: "#88d9b3"
+  wait: "#f5c074"
+  bad: "#ffa8a0"
+  bg-light: "#f5f3ee"
+  surface-light: "#fffefa"
+  soft-light: "#eeeee9"
+  line-light: "#d8d8d1"
+  ink-light: "#1c232b"
+  muted-light: "#515c66"
+  action-light: "#3c5571"
+  on-action-light: "white"
+  ok-light: "#126541"
+  wait-light: "#925300"
+  bad-light: "#a63734"
+typography:
+  project: {fontSize: "2.75rem", fontWeight: 630, lineHeight: 1.12, letterSpacing: "-.038em"}
+  task: {fontSize: "1.75rem", fontWeight: 630, lineHeight: 1.12, letterSpacing: "-.03em"}
+  body:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  reference:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: ".875rem"
+    lineHeight: 1.5
+rounded: {control: "9px", panel: "16px"}
+spacing: {panel: "1.65rem", columns: "1.4rem", controls: ".5rem"}
+components:
+  preview-button:
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.on-action}"
+    rounded: "{rounded.control}"
+    padding: ".5rem 1.15rem"
+  task-panel:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.panel}"
+---
+
+# Dispatch review board
+
+## Overview
+
+**Draft · 16 December 2026** · [Style tokens](../web/style.css) · [Board behavior](../web/app.js)
+
+An engineer reviewing two changes needs to spot the open question, identify the exact checkout that passed and open either version. Keep each task’s branch, check and preview controls together. The masthead identifies synthetic demo tasks or local CLI reports.
+
+## Colors
+
+Graphite is the default. The light theme uses warm paper and brighter task panels. Blue marks the main action, keyboard focus and review readiness. Amber flags questions and outdated evidence. Green marks a passing check or a ready preview. Red signals failure. Label each state in words.
+
+## Typography
+
+Use the system sans serif for project and task titles. Limit the width of questions and review notes to 56ch. Use monospace for branches, commits, ports and check details. Let long names wrap.
+
+## Layout
+
+**Side by side** is the default. In the [Tidepool demo](../example/tide.html), the reviewer can read the time zone question, compare the peak and range markers and open either version without changing selection. Two equal columns align the preview controls on a board up to 72rem wide.
+
+**Review** gives one task twice the width of its queue. It selects the first ready task with current files, falling back to the first task. The larger chart helps inspect the daily range, but reading the time zone question takes an extra click.
+
+At 53rem and below, stack tasks with questions first. Review puts its queue above the selected task. Project and task titles shrink to 2.125rem and 1.5rem.
+
+## Components
+
+- **Handoff.** Lead with status and task title. Show the branch, short commit and any edits above the check. Expand the verdict for the worktree, checked commit, file fingerprint and timing.
+- **Preview.** Only the demo embeds a read-only sample. Keep the port and **Stop** beside the primary action. If a new tab is blocked, open the preview in the current tab.
+- **Feedback.** Give controls at least 44px of height and a 3px focus outline. Use 160ms transitions and briefly highlight the changed action row (280ms). Skip both with reduced motion.
+
+## Do's and Don'ts
+
+**Kept.** Show the question and check result independently. A task may need a human decision even when all checks pass.
+
+**Rejected for this board.** A combined activity and diagnostics feed buries the question. Keep paths and timestamps in the check details. Use the running previews for comparison. Leave screenshot galleries and pixel baselines out of the review workflow.
+
+### Acceptance
+
+- Compare both layouts in both themes at 1600, 1000 and 390px. Try long names, enlarged text and keyboard navigation. Keep focus visible across updates.
+- Start both previews. Stop one and verify the other still opens. Check launch progress, failure and retry.
+- Edit a checked file. Replace the old pass with **Check outdated**. Require a fresh check before opening and offer **Restart** if the preview still serves older files.
+- When offline, mark the check unavailable and disable preview actions. On an empty board, show the command to create the first task.

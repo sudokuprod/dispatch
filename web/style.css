@@ -58,11 +58,11 @@ code,.address,dd { font: 400 .875rem/1.5 ui-monospace, SFMono-Regular, Menlo, Co
 .mast { border-bottom: 1px solid var(--line) }
 .bar,.brand,.intro,nav,.topline,.status,.actions,.address,.verdict,.code { display: flex; align-items: center }
 .bar { min-height: 4.65rem; gap: 1.25rem }
-.brand { font-size: 1.3rem; font-weight: 650; letter-spacing: -.035em; gap: .65rem }
+.brand { white-space: nowrap; flex: none; font-size: 1.3rem; font-weight: 650; letter-spacing: -.035em; gap: .65rem }
 .brand svg { color: var(--action); width: 2rem }
 #source,.agent { color: var(--muted); font-size: .875rem }
 #source { margin-left: auto }
-.icon { width: 44px; padding: 0; color: var(--muted) }
+.icon { flex: none; width: 44px; padding: 0; color: var(--muted) }
 .icon svg { width: 1.35rem; height: 1.35rem }
 .intro { gap: 1rem; justify-content: space-between; flex-wrap: wrap; margin-block: 2.65rem 1.8rem }
 nav { gap: .15rem; flex-wrap: wrap; color: var(--muted) }
@@ -73,15 +73,15 @@ article { display: flex; flex-direction: column }
 .handoff { padding: var(--padding) var(--padding) 1.35rem; flex: 1 }
 .topline { justify-content: space-between; flex-wrap: wrap; gap: .25rem .75rem; margin-bottom: .85rem }
 .status,.verdict { font-size: .9375rem; font-weight: 550; gap: .5rem; color: var(--muted) }
-[data-status=waiting] .status,[data-status=waiting].select span,.issue,.verdict[data-state=stale] { color: var(--wait) }
+[data-status=waiting] .status,[data-status=waiting].select b,.issue,.verdict[data-state=stale] { color: var(--wait) }
 [data-status=ready] .status { color: var(--action) }
 .note { color: var(--muted); margin-top: .75rem; line-height: 1.5; max-width: 56ch }
 .visual { background: var(--soft); color: var(--muted); margin-inline: var(--padding); border-radius: var(--radius);
-  height: 12.5rem; display: grid; place-items: center; overflow: hidden }
+  height: min(12.5rem, 220px); display: grid; place-items: center; overflow: hidden }
 .visual iframe { border: none; display: block; width: 100%; height: 100%; min-width: 0; pointer-events: none }
 .evidence { padding: 1.25rem var(--padding) .65rem }
 .code { color: var(--muted); flex-wrap: wrap; gap: .3rem .6rem }
-.branch { color: var(--ink) }
+.branch { min-width: 0; flex: 1 1 9rem; color: var(--ink) }
 .sha { margin-left: auto; font-variant-numeric: slashed-zero }
 details { margin-top: .35rem }
 summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; list-style: none }
@@ -106,6 +106,7 @@ dd { margin: .15rem 0 }
 #board.review { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) }
 #queue { display: flex; flex-direction: column; gap: .5rem }
 .select { text-align: left; align-items: start; flex-direction: column; gap: .3rem; padding: 1.1rem }
+.select b { font-weight: inherit }
 .select strong { font-size: 1.075rem; font-weight: 600 }
 .select span { font-size: .875rem; color: var(--muted) }
 .select[aria-pressed=true] { background: var(--soft) }
@@ -148,9 +149,21 @@ dd { margin: .15rem 0 }
   .actions { gap: .35rem }
   .actions button { padding-inline: .65rem }
   .address { gap: .35rem }
-  .visual { height: 11.5rem }
+  .visual { height: min(11.5rem, 204px) }
 }
 @media (max-width:23rem) {
   .address { width: 100%; margin-bottom: .4rem }
-  .visual { height: 14rem }
+  .visual { height: 198px }
 }
+
+@media (max-width: 54rem) {
+  article[data-status=waiting] { order: -1 }
+  #queue { order: -2 }
+  .bar { flex-wrap: wrap; gap: .2rem .7rem; padding-block: .45rem }
+  .icon { margin-left: auto }
+  #source { margin-left: 0 }
+}
+@media (max-width: 25rem) {
+  #source { order: 1; width: 100%; text-align: left; padding-bottom: .15rem }
+}
+.theme-switch * { transition: none }

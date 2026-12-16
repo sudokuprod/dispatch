@@ -18,8 +18,8 @@ class TideChart(HTMLParser):
             self.variant = attributes["class"]
         if tag == "svg":
             self.chart = attributes.get("aria-label")
-        if tag == "circle":
-            self.markers.add(int(attributes["cx"]))
+        if tag == "i":
+            self.markers.add(attributes["class"])
 
     def handle_data(self, data):
         self.labels.append(data.strip())
@@ -32,5 +32,5 @@ if chart.variant not in {"high-tide", "tidal-range"} or not chart.chart:
     raise SystemExit("Missing tide view or chart description.")
 if not {"High at 15:00", "2.4 m range", "0.8 – 3.2 m"}.issubset(chart.labels):
     raise SystemExit("Unexpected forecast.")
-if chart.markers != {180, 300}:
+if chart.markers != {"peak high", "range high", "range low"}:
     raise SystemExit("Expected markers at 09:00 and 15:00.")
